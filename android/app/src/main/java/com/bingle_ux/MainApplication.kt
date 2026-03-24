@@ -1,4 +1,4 @@
-package com.untitled
+package com.bingle_ux
 
 import android.app.Application
 import com.facebook.react.PackageList

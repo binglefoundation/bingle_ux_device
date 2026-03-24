@@ -1,0 +1,55 @@
+import React from 'react';
+import { Svg, Path, Circle, Rect } from 'react-native-svg';
+
+export interface IconProps {
+  size?: number;
+  color?: string;
+}
+
+export const AttachmentIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M12 5V19M5 12H19" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
+export const AvatarPlaceholder = ({ size = 50 }: { size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 50 50" fill="none">
+    <Circle cx="25" cy="25" r="25" fill="#E5E5EA"/>
+    <Circle cx="25" cy="20" r="8" fill="#8E8E93"/>
+    <Path d="M10 42C10 34.268 16.268 28 24 28H26C33.732 28 40 34.268 40 42V45H10V42Z" fill="#8E8E93"/>
+  </Svg>
+);
+
+export const BackIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M15 19L8 12L15 5" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
+export const CameraIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M4 19H20C21.1 19 22 18.1 22 17V7C22 5.9 21.1 5 20 5H17L15.17 3H8.83L7 5H4C2.9 5 2 5.9 2 7V17C2 18.1 2.9 19 4 19Z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth="2"/>
+  </Svg>
+);
+
+export const ComposeIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="3" width="18" height="18" rx="2" stroke={color} strokeWidth="2"/>
+    <Path d="M7 11L11 7M11 7L17 13M11 7L13 9M17 13L13 17M17 13L15 11M13 17L7 11" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
+export const InfoIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth="2"/>
+    <Path d="M12 16V12M12 8H12.01" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
+export const SendIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="11" fill={color}/>
+    <Path d="M12 17V7M12 7L8 11M12 7L16 11" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
