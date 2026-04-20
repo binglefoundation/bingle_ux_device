@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,28 +13,45 @@ import {
 import {
   BackIcon,
   InfoIcon,
-  CameraIcon,
-  AttachmentIcon,
   SendIcon,
   AvatarPlaceholder,
 } from '../components/Icons';
-import { Conversation, Message } from '../mockData';
+import { client, Message } from '../api/client';
+import { useErrorBoundary } from 'react-error-boundary';
 
 const ChatScreen = ({ route, navigation }: any) => {
-  const { conversation }: { conversation: Conversation } = route.params;
-  const [messages, setMessages] = useState<Message[]>(conversation.messages);
+  const { handle, name } = route.params;
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
+  const { showBoundary } = useErrorBoundary();
 
-  const handleSend = () => {
+  useEffect(() => {
+    const fetchMessages = async () => {
+      try {
+        const data = await client.getMessages(handle);
+        setMessages(data);
+      } catch (error) {
+        showBoundary(error);
+      }
+    };
+    fetchMessages();
+  }, [handle, showBoundary]);
+
+  const handleSend = async () => {
     if (inputText.trim()) {
-      const newMessage: Message = {
-        id: Date.now().toString(),
-        text: inputText,
-        sender: 'me',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages([...messages, newMessage]);
-      setInputText('');
+      try {
+        await client.sendMessageToHandle(handle, inputText);
+        const newMessage: Message = {
+          id: Date.now().toString(),
+          text: inputText,
+          sender: 'me',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages([...messages, newMessage]);
+        setInputText('');
+      } catch (error) {
+        showBoundary(error);
+      }
     }
   };
 
@@ -70,11 +87,11 @@ const ChatScreen = ({ route, navigation }: any) => {
           onPress={() => navigation.goBack()}
         >
           <BackIcon size={24} />
-          <Text style={styles.backText}>Messages</Text>
+          <Text style={styles.backText}>Bingle Messages</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
-          <Text style={styles.headerName}>{conversation.name}</Text>
+          <Text style={styles.headerName}>{name}</Text>
         </View>
         <TouchableOpacity style={styles.infoButton}>
           <InfoIcon size={24} />
@@ -84,7 +101,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoidingView}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         <FlatList
           data={[...messages].reverse()} // Reverse for inverted FlatList
@@ -96,18 +113,12 @@ const ChatScreen = ({ route, navigation }: any) => {
         />
 
         <View style={styles.inputToolbar}>
-          <TouchableOpacity style={styles.inputAction}>
-            <CameraIcon size={24} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.inputAction}>
-            <AttachmentIcon size={24} />
-          </TouchableOpacity>
           <View style={styles.inputFieldContainer}>
             <TextInput
               style={styles.inputField}
               value={inputText}
               onChangeText={setInputText}
-              placeholder=""
+              placeholder="Bingle message"
               multiline
             />
             <TouchableOpacity onPress={handleSend} disabled={!inputText.trim()}>
@@ -132,7 +143,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
@@ -142,7 +153,7 @@ const styles = StyleSheet.create({
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 100,
+    width: 140,
   },
   backText: {
     color: '#007AFF',
@@ -155,14 +166,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerName: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     marginTop: 2,
   },
   infoButton: {
-    width: 100,
+    width: 40,
     alignItems: 'flex-end',
-    paddingRight: 8,
   },
   thread: {
     flex: 1,
@@ -212,9 +222,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
     borderTopWidth: 0.5,
     borderTopColor: '#C6C6C8',
-  },
-  inputAction: {
-    paddingHorizontal: 6,
   },
   inputFieldContainer: {
     flex: 1,

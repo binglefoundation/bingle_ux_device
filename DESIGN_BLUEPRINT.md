@@ -17,12 +17,12 @@ The entry point of the app, displaying a list of recent messages.
 
 ### Layout Hierarchy
 1.  **Header (Sticky)**
-    *   **Container:** View (Height: 44px + Notch padding, Row, Space-Between)
-    *   **Left:** Text "Edit" (Blue, 17pt)
-    *   **Center:** Text "Messages" (Bold, 17pt)
+    *   **Container:** View (Min-Height: 44px + Notch padding, Row, Space-Between)
+    *   **Left:** NAT Status Icon (Zap/Shield/WifiOff/HelpCircle)
+    *   **Center:** Text "Bingle Messages" (Bold, 17pt)
     *   **Right:** Image (`compose_icon.svg`)
 2.  **Search Bar**
-    *   **Container:** View (Padding: 10px, Background: White)
+    *   **Container:** View (Padding: 10px, Background: White, Sticky at top)
     *   **Input:** View (Height: 36px, Rounded: 10px, Background: `#E3E3E8`, Row, Padding-Left: 8px)
     *   **Icon:** Magnifying Glass (Grey)
     *   **Text:** "Search" (Grey, 17pt)
@@ -47,8 +47,8 @@ The individual conversation view.
 
 ### Layout Hierarchy
 1.  **Header (Sticky)**
-    *   **Container:** Row (Align: Center, Border-Bottom: 0.5px)
-    *   **Left:** Image (`back_icon.svg`) + Text "Messages" (Blue)
+    *   **Container:** Row (Align: Center, Border-Bottom: 0.5px, Min-Height: 44px)
+    *   **Left:** Image (`back_icon.svg`) + Text "Bingle Messages" (Blue)
     *   **Center:** Column (Avatar 30x30 + Name Bold 13pt)
     *   **Right:** Image (`info_icon.svg`)
 2.  **Message Thread**
@@ -61,18 +61,74 @@ The individual conversation view.
         *   **Text:** Black, 17pt.
 3.  **Input Toolbar (Sticky Bottom)**
     *   **Container:** View (Row, Align: Center, Padding: 8px, Background: `#F9F9F9`, Border-Top: 0.5px)
-    *   **Left Action:** Image (`camera_icon.svg`) and/or `attachment_icon.svg`.
     *   **Input Field:** View (Flex: 1, Height: 36px, Rounded: 18px, Border: 1px `#C6C6C8`, Background: White, Padding-Left: 12px)
+    *   **Placeholder:** "Bingle message"
     *   **Right Action:** Image (`send_icon.svg`).
 
 ---
 
-## 4. Interaction Logic
-*   **Navigation:** Tapping a row in "Conversation List" pushes the "Chat Screen".
-*   **Back Button:** Pops the "Chat Screen" to return to "Conversation List".
+## 4. Screen: New Message
+Screen to search and select contacts for a new conversation.
+
+### Layout Hierarchy
+1.  **Header (Sticky)**
+    *   **Left:** Text "Cancel" (Blue)
+    *   **Center:** Text "New Message" (Bold)
+2.  **Recipient Input**
+    *   **Container:** Row (Padding: 10px, Border-Bottom: 0.5px)
+    *   **Label:** Text "To:" (Grey)
+    *   **Input:** TextInput (Placeholder: "Enter name or handle")
+3.  **Contact Suggestions**
+    *   **Container:** ScrollView
+    *   **Item:** Row (Avatar + Name + Handle)
+
+---
+
+## 5. Interaction Logic
+*   **Navigation:** Tapping a row in "Conversation List" pushes the "Chat Screen". Conversations are indexed by the recipient's **handle**.
+*   **Compose:** Tapping the `compose_icon.svg` in Conversation List pushes the "New Message" screen.
+*   **Back/Cancel Button:** Pops the current screen to return to "Conversation List".
+*   **Search:** Typing in the "To:" field of New Message screen triggers a debounced search across contacts. It also performs a global handle lookup via the API to find users not in the contact list.
+*   **Selection:** Tapping a contact in the suggestions list adds them to the local contacts (if not already present) and navigates to the "Chat Screen" using their handle.
 *   **Text Input:** The Input Toolbar should stay above the keyboard when it's active (`KeyboardAvoidingView` in React Native).
 
-## 5. React Native Tips
+## 6. API Integration
+The application uses the `bingle-server-api` to interact with a Bingle server.
+
+*   **Mock Mode:** Use `npm run mockdev` to run the app with local mock data.
+*   **Live Mode:** Use `npm run dev` to connect to a server at `http://localhost:12121`.
+*   **Initialization Flow:**
+    *   On startup, the app calls `/local/keypairStatus`.
+    *   If status is `ACTIVE`, the main application is displayed.
+    *   If status is `None`, the app calls `/local/generateKeypair` and displays the `Activate Screen`.
+    *   If status is `UNFUNDED`, the `Activate Screen` is displayed showing the `requiredAlgo`.
+    *   When the `Activate Screen` is shown, the app polls `/local/keypairStatus` every 10 seconds to detect funding.
+    *   If status is `FUNDED`, a `Stage 2 activation page` (Register Handle) is displayed.
+    *   The `Conversation List` screen displays the current NAT type, fetched from `/getNatType`.
+*   **Handle-based Routing:** Chat screens use the recipient's handle in the URL (e.g., `/chat/alice`). This ensures the handle is available for display even if the contact is not in the local store.
+*   **Client Implementation:** `src/api/client.ts` defines the `BingleClient` interface and its mock/live implementations.
+
+### Endpoints Used (Local API)
+*   `GET /local/keypairStatus`: Checks current keypair activation status.
+*   `POST /local/generateKeypair`: Generates a new Algorand keypair.
+*   `POST /local/registerKeypair`: Registers the current keypair with Bingle using a handle.
+*   `POST /local/addContact`: Adds a contact to the local store.
+*   `GET /local/getContacts`: Fetches the list of contacts.
+*   `GET /local/getMessages`: Fetches the list of messages.
+*   `GET /getNatType`: Fetches the current detected NAT type.
+*   `POST /sendMessageToId`: Sends a message to a user by their ID.
+*   `POST /sendMessageToHandle`: Sends a message to a user by their handle.
+*   `GET /handleLookup`: Looks up a user's ID by their handle.
+
+## 8. Error Handling
+The application uses `react-error-boundary` to handle both runtime and API errors.
+
+*   **Global Error Boundary:** Wraps the entire application to catch unexpected crashes.
+*   **API Errors:** Async data fetching in screens (ConversationList, ChatScreen, etc.) uses the `showBoundary` hook to trigger the error screen if a request fails.
+*   **Error Screen:** A dedicated UI (`ErrorScreen.tsx`) displays the error message, technical details (stack trace), and a "Try Again" button to retry the failed operation or re-initialize the app.
+*   **Initialization Errors:** If the startup check for keypair status fails, a specific error screen is shown to the user.
+
+## 9. React Native Tips
 *   **Icons:** Use `react-native-svg` to render the provided SVG files.
 *   **Lists:** Use `FlatList` for the conversation list.
 *   **Bubbles:** Use `borderRadius: 18` and specific corner overrides (e.g., `borderBottomRightRadius: 4` for sent messages) to get the "tail" effect.

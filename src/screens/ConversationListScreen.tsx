@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,21 +8,50 @@ import {
   TextInput,
   SafeAreaView,
 } from 'react-native';
-import { ComposeIcon, AvatarPlaceholder } from '../components/Icons';
-import { MOCK_CONVERSATIONS, Conversation } from '../mockData';
+import { ComposeIcon, AvatarPlaceholder, ZapIcon, ShieldIcon, WifiOffIcon, HelpCircleIcon } from '../components/Icons';
+import { client, Contact } from '../api/client';
+import { useErrorBoundary } from 'react-error-boundary';
 
 const ConversationListScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [natType, setNatType] = useState<string>('Unknown');
+  const { showBoundary } = useErrorBoundary();
 
-  const filteredConversations = MOCK_CONVERSATIONS.filter((conv) =>
-    conv.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conv.lastMessage.toLowerCase().includes(searchQuery.toLowerCase())
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [contactsData, natTypeData] = await Promise.all([
+          client.getContacts(),
+          client.getNatType(),
+        ]);
+        setContacts(contactsData);
+        setNatType(natTypeData);
+      } catch (error) {
+        showBoundary(error);
+      }
+    };
+    fetchData();
+  }, [showBoundary]);
+
+  const filteredContacts = contacts.filter((contact) =>
+    contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const renderItem = ({ item }: { item: Conversation }) => (
+  const renderNatIcon = () => {
+    switch (natType) {
+      case 'Open': return <ZapIcon size={24} />;
+      case 'Moderate': return <ShieldIcon size={24} />;
+      case 'Symmetric': return <WifiOffIcon size={24} />;
+      default: return <HelpCircleIcon size={24} />;
+    }
+  };
+
+  const renderItem = ({ item }: { item: Contact }) => (
     <TouchableOpacity
       style={styles.itemRow}
-      onPress={() => navigation.navigate('Chat', { conversation: item })}
+      onPress={() => navigation.navigate('Chat', { handle: item.handle, name: item.name })}
     >
       <View style={styles.avatarContainer}>
         <AvatarPlaceholder size={50} />
@@ -31,12 +60,12 @@ const ConversationListScreen = ({ navigation }: any) => {
         <View style={styles.itemHeader}>
           <Text style={styles.name}>{item.name}</Text>
           <View style={styles.timeContainer}>
-            <Text style={styles.time}>{item.timestamp}</Text>
+            <Text style={styles.time}>@{item.handle}</Text>
             <Text style={styles.chevron}>›</Text>
           </View>
         </View>
         <Text style={styles.messagePreview} numberOfLines={2}>
-          {item.lastMessage}
+          Tap to chat
         </Text>
       </View>
     </TouchableOpacity>
@@ -46,29 +75,31 @@ const ConversationListScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity>
-          <Text style={styles.headerButton}>Edit</Text>
+          {renderNatIcon()}
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Messages</Text>
-        <TouchableOpacity>
+        <Text style={styles.headerTitle}>Bingle Messages</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
           <ComposeIcon size={24} />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.searchContainer}>
-        <View style={styles.searchBar}>
-          <Text style={styles.searchIcon}>🔍</Text>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search"
-            placeholderTextColor="#8E8E93"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-      </View>
-
       <FlatList
-        data={filteredConversations}
+        ListHeaderComponent={
+          <View style={styles.searchContainer}>
+            <View style={styles.searchBar}>
+              <Text style={styles.searchIcon}>🔍</Text>
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search"
+                placeholderTextColor="#8E8E93"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
+            </View>
+          </View>
+        }
+        stickyHeaderIndices={[0]}
+        data={filteredContacts}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         style={styles.list}
@@ -83,15 +114,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   header: {
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-  },
-  headerButton: {
-    color: '#007AFF',
-    fontSize: 17,
+    paddingBottom: 10,
   },
   headerTitle: {
     fontSize: 17,

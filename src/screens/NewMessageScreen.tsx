@@ -1,0 +1,170 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
+import { AvatarPlaceholder } from '../components/Icons';
+import { client, Contact } from '../api/client';
+import { useErrorBoundary } from 'react-error-boundary';
+
+const NewMessageScreen = ({ navigation }: any) => {
+  const [recipient, setRecipient] = useState('');
+  const [suggestions, setSuggestions] = useState<Contact[]>([]);
+  const { showBoundary } = useErrorBoundary();
+
+  useEffect(() => {
+    const searchContacts = async () => {
+      if (recipient.trim().length > 0) {
+        try {
+          // In a real app, this would be a debounced API call
+          const allContacts = await client.getContacts();
+          const localFiltered = allContacts.filter(c => 
+            c.name.toLowerCase().includes(recipient.toLowerCase()) || 
+            c.handle.toLowerCase().includes(recipient.toLowerCase())
+          );
+          
+          setSuggestions(localFiltered);
+
+          // DESIGN_BLUEPRINT: perform global handle lookup if needed
+          if (recipient.startsWith('@') || recipient.length > 3) {
+             const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
+             const remote = await client.handleLookup(handle);
+             if (remote && !localFiltered.find(c => c.handle === handle)) {
+                setSuggestions(prev => [...prev, { id: remote.id, name: handle, handle: handle }]);
+             }
+          }
+        } catch (error) {
+          // Silently handle search errors or show boundary if critical
+          console.error(error);
+        }
+      } else {
+        setSuggestions([]);
+      }
+    };
+
+    const timeoutId = setTimeout(searchContacts, 300);
+    return () => clearTimeout(timeoutId);
+  }, [recipient]);
+
+  const handleSelect = async (contact: Contact) => {
+    try {
+      // Add to local contacts if not already present
+      const allContacts = await client.getContacts();
+      if (!allContacts.find(c => c.handle === contact.handle)) {
+        await client.addContact({ name: contact.name, handle: contact.handle });
+      }
+      navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
+    } catch (error) {
+      showBoundary(error);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.headerButton}>Cancel</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>New Message</Text>
+        <View style={{ width: 50 }} />
+      </View>
+
+      <View style={styles.recipientInput}>
+        <Text style={styles.label}>To:</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Enter name or handle"
+          value={recipient}
+          onChangeText={setRecipient}
+          autoFocus
+          autoCapitalize="none"
+        />
+      </View>
+
+      <ScrollView style={styles.suggestions}>
+        {suggestions.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={styles.item}
+            onPress={() => handleSelect(item)}
+          >
+            <AvatarPlaceholder size={40} />
+            <View style={styles.itemInfo}>
+              <Text style={styles.itemName}>{item.name}</Text>
+              <Text style={styles.itemHandle}>@{item.handle}</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    height: 44,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#C6C6C8',
+  },
+  headerButton: {
+    color: '#007AFF',
+    fontSize: 17,
+    width: 60,
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  recipientInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#C6C6C8',
+  },
+  label: {
+    fontSize: 17,
+    color: '#8E8E93',
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
+    fontSize: 17,
+  },
+  suggestions: {
+    flex: 1,
+  },
+  item: {
+    flexDirection: 'row',
+    padding: 12,
+    alignItems: 'center',
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#E5E5EA',
+  },
+  itemInfo: {
+    marginLeft: 12,
+  },
+  itemName: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  itemHandle: {
+    fontSize: 15,
+    color: '#8E8E93',
+  },
+});
+
+export default NewMessageScreen;
