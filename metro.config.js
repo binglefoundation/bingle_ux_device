@@ -1,4 +1,10 @@
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const path = require('path');
+
+const projectRoot = __dirname;
+const jsiModulePath = path.resolve(projectRoot, '../bingle_rust_branches/master/bingle_jsi');
+
+const defaultConfig = getDefaultConfig(projectRoot);
 
 /**
  * Metro configuration
@@ -6,6 +12,33 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {};
+const config = {
+  watchFolders: [
+    jsiModulePath
+  ],
+  resolver: {
+    nodeModulesPaths: [
+      path.resolve(projectRoot, 'node_modules'),
+    ],
+    blockList: [
+      new RegExp(`${jsiModulePath.replace(/[/\\\\]/g, '[/\\\\]')}[/\\\\]node_modules[/\\\\].*`),
+    ],
+  },
+};
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+const merged = mergeConfig(defaultConfig, config);
+
+// Add extraNodeModules as a Proxy to handle resolution for the linked package
+merged.resolver.extraNodeModules = new Proxy({
+  ...merged.resolver.extraNodeModules,
+  'react-native-bingle-jsi': jsiModulePath,
+}, {
+  get: (target, name) => {
+    if (name in target) {
+      return target[name];
+    }
+    return path.join(projectRoot, 'node_modules', name);
+  },
+});
+
+module.exports = merged;

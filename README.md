@@ -68,6 +68,14 @@ yarn ios
 
 If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
 
+### Development Scripts
+
+For convenience, especially when working with the native Rust JSI module, you can use the following scripts:
+
+- **Setup project**: `npm run setup` (Builds native libs, installs npm and pods)
+- **Run on iOS**: `npm run run:ios` (Optionally use `-- --rebuild` to rebuild native libs)
+- **Run on Android**: `npm run run:android` (Optionally use `-- --rebuild` to rebuild native libs)
+
 This is one way to run your app — you can also build it directly from Android Studio or Xcode.
 
 ## Step 3: Modify your app

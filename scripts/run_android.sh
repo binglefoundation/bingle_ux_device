@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+#
+# Build and run the bingle_ux app on an Android emulator or device.
+#
+# This script optionally rebuilds the native libraries if --rebuild is passed.
+#
+# Usage:
+#   bash scripts/run_android.sh [--rebuild]
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# JSI_DIR is relative to PROJECT_DIR
+JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
+
+REBUILD=false
+for arg in "$@"; do
+  case "$arg" in
+    --rebuild) REBUILD=true ;;
+    *) echo "Unknown argument: $arg"; exit 1 ;;
+  esac
+done
+
+# Optionally rebuild native libraries
+if $REBUILD; then
+  echo "Rebuilding bingle_jsi Android native libraries..."
+  cd "$JSI_DIR"
+  bash scripts/build_android.sh
+  cd "$PROJECT_DIR"
+  echo ""
+fi
+
+# Verify setup
+if [[ ! -d "$PROJECT_DIR/node_modules" ]]; then
+  echo "Error: node_modules not found. Run npm install first." >&2
+  exit 1
+fi
+
+# Run the app
+echo "Starting bingle_ux on Android..."
+cd "$PROJECT_DIR"
+npx react-native run-android

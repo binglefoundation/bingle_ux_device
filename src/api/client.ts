@@ -1,3 +1,11 @@
+import {
+  BingleJsi,
+  initBingleJsi,
+  BingleJsiConfig,
+  KeypairStatus as JsiKeypairStatus,
+  ContactSource
+} from 'react-native-bingle-jsi';
+
 export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED';
 
 export interface Contact {
@@ -26,77 +34,126 @@ export interface BingleClient {
   handleLookup(handle: string): Promise<{ id: string } | null>;
 }
 
-class MockBingleClient implements BingleClient {
-  private status: KeypairStatus = 'ACTIVE';
-  private contacts: Contact[] = [
-    { id: '1', name: 'Alice', handle: 'alice' },
-    { id: '2', name: 'Bob', handle: 'bob' },
-    { id: '3', name: 'Charlie', handle: 'charlie' },
-  ];
-  private messages: Record<string, Message[]> = {
-    'alice': [
-      { id: 'm1', text: 'Hey Alice!', sender: 'me', timestamp: '10:00 AM' },
-      { id: 'm2', text: 'Hi! How are you?', sender: 'alice', timestamp: '10:01 AM' },
-    ],
-  };
 
+const defaultConfig: BingleJsiConfig = {
+  handle: null,
+  passphrase: null,
+  relay: true,
+  static_ip: null,
+  stun_servers: null,
+  stun_servers_file: null,
+  node_file: null,
+  log_level: 'info',
+  app_id: null,
+  asset_id: null,
+  handle_cache_expiry_secs: null,
+  debug: true,
+  local: null,
+};
+
+let initialized = false;
+
+async function ensureInitialized() {
+  if (!initialized) {
+    await initBingleJsi(defaultConfig);
+    initialized = true;
+  }
+}
+
+const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
+  switch (s) {
+    case JsiKeypairStatus.Active: return 'ACTIVE';
+    case JsiKeypairStatus.None: return 'None';
+    case JsiKeypairStatus.Unfunded: return 'UNFUNDED';
+    case JsiKeypairStatus.Funded: return 'FUNDED';
+    default: return 'None';
+  }
+};
+
+class JsiBingleClient implements BingleClient {
   async getKeypairStatus() {
-    // Simulate a short delay to feel more "real"
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return { status: this.status, requiredAlgo: 0.1 };
+    await ensureInitialized();
+    const resp = await BingleJsi.keypairStatus();
+    return {
+      status: mapStatus(resp.status as JsiKeypairStatus),
+      requiredAlgo: resp.required_algo ?? undefined,
+    };
   }
 
   async generateKeypair() {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    this.status = 'UNFUNDED';
-    // Automatically move to FUNDED after 5 seconds to simulate funding
-    setTimeout(() => {
-      this.status = 'FUNDED';
-    }, 5000);
+    await ensureInitialized();
+    await BingleJsi.generateKeypair();
   }
 
   async registerKeypair(handle: string) {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    this.status = 'ACTIVE';
+    await ensureInitialized();
+    await BingleJsi.registerKeypair(handle);
   }
 
   async getNatType() {
-    return 'Open';
+    await ensureInitialized();
+    const resp = await BingleJsi.getNatType();
+    return resp.nat_type;
   }
 
   async getContacts() {
-    return this.contacts;
+    await ensureInitialized();
+    const contacts = await BingleJsi.getContacts();
+    return contacts.map(c => ({
+      id: c.id,
+      name: c.handle, // JsiContact doesn't have a 'name' field, using handle
+      handle: c.handle,
+    }));
   }
 
   async addContact(contact: Omit<Contact, 'id'>) {
-    const newContact = { ...contact, id: Math.random().toString(36).substr(2, 9) };
-    this.contacts.push(newContact);
-    return newContact;
+    await ensureInitialized();
+    const remote = await this.handleLookup(contact.handle);
+    if (!remote) {
+      throw new Error(`Could not find handle: ${contact.handle}`);
+    }
+    await BingleJsi.addContact(contact.handle, remote.id, ContactSource.Manual);
+    return { ...contact, id: remote.id };
   }
 
   async getMessages(handle: string) {
-    return this.messages[handle] || [];
+    await ensureInitialized();
+    const all = await BingleJsi.getMessages();
+    const status = await BingleJsi.keypairStatus();
+    const myHandle = status.handle;
+
+    return all
+      .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
+      .map(m => ({
+        id: `${m.timestamp}-${Math.random().toString(36).substr(2, 9)}`,
+        text: m.text,
+        sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
+        timestamp: new Date(m.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      }));
   }
 
   async sendMessageToHandle(handle: string, text: string) {
-    if (!this.messages[handle]) {
-      this.messages[handle] = [];
-    }
-    this.messages[handle].push({
-      id: Math.random().toString(36).substr(2, 9),
-      text,
-      sender: 'me',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    await ensureInitialized();
+    await BingleJsi.sendMessageToHandle(handle, {
+      app: 'bingle',
+      type: 'text',
+      tag: null,
+      response_tag: null,
+      text: text,
+      data: null,
     });
   }
 
   async handleLookup(handle: string) {
-    // Simulate finding a remote user
-    if (handle.toLowerCase() === 'david') {
-      return { id: 'remote-david' };
+    await ensureInitialized();
+    try {
+      const id = await BingleJsi.handleLookup(handle);
+      return id ? { id } : null;
+    } catch (error) {
+      console.error(`Handle lookup failed for ${handle}:`, error);
+      return null;
     }
-    return null;
   }
 }
 
-export const client: BingleClient = new MockBingleClient();
+export const client: BingleClient = new JsiBingleClient();

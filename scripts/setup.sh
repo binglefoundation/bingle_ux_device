@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+#
+# Setup the bingle_ux React Native app for iOS and Android.
+#
+# This script:
+#   1. Builds the bingle_jsi native libraries for iOS and Android
+#   2. Runs `npm install`
+#   3. Runs `pod install` for iOS dependencies
+#
+# Usage:
+#   bash scripts/setup.sh
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# JSI_DIR is relative to PROJECT_DIR
+JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
+
+echo "=== bingle_ux Setup ==="
+echo "Project root: $PROJECT_DIR"
+echo "JSI module:   $JSI_DIR"
+echo ""
+
+# ── Step 1: Build native libraries ──────────────────────────────────
+
+echo "Step 1: Building bingle_jsi native libraries in ${JSI_DIR}"
+cd "$JSI_DIR"
+echo "Building iOS..."
+bash scripts/build_ios.sh
+echo "Building Android..."
+bash scripts/build_android.sh
+echo ""
+cd "$PROJECT_DIR"
+
+# ── Step 2: npm install ──────────────────────────────────────────────
+
+echo "Step 2: Installing npm dependencies..."
+cd "$PROJECT_DIR"
+npm install
+echo ""
+
+# ── Step 3: Pod install ──────────────────────────────────────────────
+
+if [[ "$(uname)" == "Darwin" ]]; then
+  echo "Step 3: Installing CocoaPods dependencies..."
+  cd "$PROJECT_DIR/ios"
+  # Disable prebuilt React Native Core to avoid missing VFS template error
+  export RCT_USE_PREBUILT_RNCORE=0
+  export RCT_USE_RN_DEP=0
+  if [ -f "../Gemfile" ]; then
+    bundle exec pod install
+  else
+    pod install
+  fi
+  cd "$PROJECT_DIR"
+  echo ""
+else
+  echo "Step 3: Skipping CocoaPods (not on macOS)"
+  echo ""
+fi
+
+echo "=== Setup complete ==="
+echo ""
+echo "To run the app on iOS Simulator:"
+echo "  bash scripts/run_ios.sh"
+echo ""
+echo "To run the app on Android:"
+echo "  bash scripts/run_android.sh"
+echo ""
