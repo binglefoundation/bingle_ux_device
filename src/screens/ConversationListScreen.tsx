@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   SafeAreaView,
+  DeviceEventEmitter,
 } from 'react-native';
 import { ComposeIcon, AvatarPlaceholder, ZapIcon, ShieldIcon, WifiOffIcon, HelpCircleIcon } from '../components/Icons';
 import { client, Contact } from '../api/client';
@@ -32,6 +33,21 @@ const ConversationListScreen = ({ navigation }: any) => {
       }
     };
     fetchData();
+
+    const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
+      fetchData();
+    });
+
+    const listeningSubscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
+      if (event.nat_type) {
+        setNatType(event.nat_type);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+      listeningSubscription.remove();
+    };
   }, [showBoundary]);
 
   const filteredContacts = contacts.filter((contact) =>
@@ -41,10 +57,18 @@ const ConversationListScreen = ({ navigation }: any) => {
 
   const renderNatIcon = () => {
     switch (natType) {
-      case 'Open': return <ZapIcon size={24} />;
-      case 'Moderate': return <ShieldIcon size={24} />;
-      case 'Symmetric': return <WifiOffIcon size={24} />;
-      default: return <HelpCircleIcon size={24} />;
+      case 'FullCone':
+      case 'Open':
+        return <ZapIcon size={24} />;
+      case 'Restricted':
+      case 'Moderate':
+        return <ShieldIcon size={24} />;
+      case 'Symmetric':
+        return <WifiOffIcon size={24} />;
+      case 'NoConnection':
+        return <WifiOffIcon size={24} color="#FF3B30" />;
+      default:
+        return <HelpCircleIcon size={24} />;
     }
   };
 

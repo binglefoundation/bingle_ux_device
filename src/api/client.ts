@@ -6,6 +6,14 @@ import {
   ContactSource
 } from 'react-native-bingle-jsi';
 
+import {
+  NativeEventEmitter,
+    NativeModules,
+    DeviceEventEmitter,
+} from 'react-native';
+
+import RNFS from 'react-native-fs';
+
 export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED';
 
 export interface Contact {
@@ -23,7 +31,7 @@ export interface Message {
 }
 
 export interface BingleClient {
-  getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number }>;
+  getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string }>;
   generateKeypair(): Promise<void>;
   registerKeypair(handle: string): Promise<void>;
   getNatType(): Promise<string>;
@@ -34,28 +42,85 @@ export interface BingleClient {
   handleLookup(handle: string): Promise<{ id: string } | null>;
 }
 
+const localPath = `${RNFS.LibraryDirectoryPath}/Application Support/bingle_state.json`;
+console.log('localPath', localPath);
 
 const defaultConfig: BingleJsiConfig = {
   handle: null,
   passphrase: null,
-  relay: true,
+  relay: false,
   static_ip: null,
   stun_servers: null,
-  stun_servers_file: null,
-  node_file: null,
-  log_level: 'info',
+  stun_servers_file: "/Users/dev/dev/bingle_rust_branches/master/stunservers.txt",
+  node_file: "/Users/dev/dev/bingle_ux_rn/nodely_staging_testnet_node.json",
+  log_level: 'debug',
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
   debug: true,
-  local: null,
+  local: localPath,
 };
 
 let initialized = false;
 
 async function ensureInitialized() {
   if (!initialized) {
+    // Forward backend log messages to the JS console via native events
+    if (NativeModules.BingleJsi) {
+      const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
+      emitter.addListener('onLog', (event: { timestamp: number; level: string; message: string }) => {
+        const ts = new Date(event.timestamp).toISOString();
+        const line = `[Bingle/${event.level}] ${ts} ${event.message}`;
+        switch (event.level) {
+          case 'ERROR':
+            console.error(line);
+            break;
+          case 'WARN':
+            console.warn(line);
+            break;
+          case 'DEBUG':
+          case 'TRACE':
+            console.debug(line);
+            break;
+          default:
+            console.log(line);
+            break;
+        }
+      });
+
+      emitter.addListener('onMessage', (event: any) => {
+        console.log('[Bingle/Message]', event);
+        DeviceEventEmitter.emit('bingle:onMessage', event);
+      });
+
+      emitter.addListener('onListening', (event: { listening: boolean; nat_type: string }) => {
+        console.log('[Bingle/Listening]', event);
+        DeviceEventEmitter.emit('bingle:onListening', event);
+      });
+
+      // Android might not have setLogCallback implemented yet
+      if (typeof BingleJsi.setLogCallback === 'function') {
+        await BingleJsi.setLogCallback('INFO');
+        console.log(' Log callback registered.');
+      }
+
+    } else {
+      console.warn('BingleJsi native module not found; event listeners skipped.');
+    }
+
     await initBingleJsi(defaultConfig);
+    console.log('Initialization complete.')
+
+    if (typeof BingleJsi.setListeningCallback === 'function') {
+      await BingleJsi.setListeningCallback();
+      console.log('Listening callback registered.');
+    }
+
+    if (typeof BingleJsi.setMessageCallback === 'function') {
+      await BingleJsi.setMessageCallback();
+      console.log('Message callback registered.');
+    }
+
     initialized = true;
   }
 }
@@ -74,9 +139,20 @@ class JsiBingleClient implements BingleClient {
   async getKeypairStatus() {
     await ensureInitialized();
     const resp = await BingleJsi.keypairStatus();
+    const status = mapStatus(resp.status as JsiKeypairStatus);
+
+    if (status === 'ACTIVE') {
+      const started = await BingleJsi.isStarted();
+      if (!started) {
+        console.log('Keypair status ACTIVE but Bingle not started. Starting now...');
+        await BingleJsi.start();
+      }
+    }
+
     return {
-      status: mapStatus(resp.status as JsiKeypairStatus),
+      status,
       requiredAlgo: resp.required_algo ?? undefined,
+      address: resp.id ?? undefined,
     };
   }
 
@@ -125,7 +201,8 @@ class JsiBingleClient implements BingleClient {
     return all
       .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
       .map(m => ({
-        id: `${m.timestamp}-${Math.random().toString(36).substr(2, 9)}`,
+        // Use a more stable ID based on content and timestamp to avoid random ID issues
+        id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
         text: m.text,
         sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
         timestamp: new Date(m.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -135,13 +212,24 @@ class JsiBingleClient implements BingleClient {
   async sendMessageToHandle(handle: string, text: string) {
     await ensureInitialized();
     await BingleJsi.sendMessageToHandle(handle, {
-      app: 'bingle',
-      type: 'text',
+      app: null,
+      type: null,
       tag: null,
       response_tag: null,
       text: text,
       data: null,
     });
+
+    // Record the message locally so it persists and is returned by getMessages()
+    const status = await BingleJsi.keypairStatus();
+    if (status.handle) {
+      await BingleJsi.addMessage(
+        status.handle,
+        [handle],
+        Math.floor(Date.now() / 1000),
+        text
+      );
+    }
   }
 
   async handleLookup(handle: string) {

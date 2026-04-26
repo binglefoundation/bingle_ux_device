@@ -1,20 +1,21 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { FallbackProps } from 'react-error-boundary';
 
-interface ErrorScreenProps {
-  error: Error;
-  resetErrorBoundary: () => void;
-}
+const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorStack = error instanceof Error ? error.stack : null;
 
-const ErrorScreen = ({ error, resetErrorBoundary }: ErrorScreenProps) => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Something went wrong</Text>
-      <Text style={styles.message}>{error.message}</Text>
+      <Text style={styles.message}>{errorMessage}</Text>
       
-      <ScrollView style={styles.detailsContainer}>
-        <Text style={styles.detailsText}>{error.stack}</Text>
-      </ScrollView>
+      {errorStack && (
+        <ScrollView style={styles.detailsContainer}>
+          <Text style={styles.detailsText}>{errorStack}</Text>
+        </ScrollView>
+      )}
 
       <TouchableOpacity style={styles.button} onPress={resetErrorBoundary}>
         <Text style={styles.buttonText}>Try Again</Text>

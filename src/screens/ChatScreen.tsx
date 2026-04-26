@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
+  DeviceEventEmitter,
 } from 'react-native';
 import {
   BackIcon,
@@ -35,6 +36,14 @@ const ChatScreen = ({ route, navigation }: any) => {
       }
     };
     fetchMessages();
+
+    const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
+      fetchMessages();
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, [handle, showBoundary]);
 
   const handleSend = async () => {
