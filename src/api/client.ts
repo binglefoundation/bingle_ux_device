@@ -238,7 +238,7 @@ class JsiBingleClient implements BingleClient {
       const id = await BingleJsi.handleLookup(handle);
       return id ? { id } : null;
     } catch (error) {
-      console.error(`Handle lookup failed for ${handle}:`, error);
+      console.info(`Handle lookup failed for ${handle}:`, error);
       return null;
     }
   }

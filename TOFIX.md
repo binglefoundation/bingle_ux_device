@@ -1,7 +1,7 @@
 - ~~After changing to ChatScreen we should switch focus to the input field~~
 - ~~NAt indication should be a clearer icon, color coded and display on Chat and ConversationList~~
 - ~~Explain NAT indication on long press~~
-- Handle lookup fail should not popup an error, rather show text entry in search bar in red
+- ~~Handle lookup fail should not popup an error, rather show text entry in search bar in red~~
 - ConversationList screen should have date and summary of last text as well as handle, as per iOS built in Messages app
 - The app does not exit when we click or drag at the bottom bar
 - We need a "Bingle" icon with an original phone bell type style that avoids other trademarked bell icons

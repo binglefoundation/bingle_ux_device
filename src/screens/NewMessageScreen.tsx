@@ -15,10 +15,12 @@ import { useErrorBoundary } from 'react-error-boundary';
 const NewMessageScreen = ({ navigation }: any) => {
   const [recipient, setRecipient] = useState('');
   const [suggestions, setSuggestions] = useState<Contact[]>([]);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
     const searchContacts = async () => {
+      setLookupFailed(false);
       if (recipient.trim().length > 0) {
         try {
           // In a real app, this would be a debounced API call
@@ -33,14 +35,26 @@ const NewMessageScreen = ({ navigation }: any) => {
           // DESIGN_BLUEPRINT: perform global handle lookup if needed
           if (recipient.startsWith('@') || recipient.length > 3) {
              const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
-             const remote = await client.handleLookup(handle);
-             if (remote && !localFiltered.find(c => c.handle === handle)) {
-                setSuggestions(prev => [...prev, { id: remote.id, name: handle, handle: handle }]);
+             try {
+               const remote = await client.handleLookup(handle);
+               if (remote) {
+                  if (!localFiltered.find(c => c.handle === handle)) {
+                     setSuggestions(prev => [...prev, { id: remote.id, name: handle, handle: handle }]);
+                  }
+               } else if (recipient.startsWith('@') && localFiltered.length === 0) {
+                  // Explicit handle lookup failed and no local contact match
+                  setLookupFailed(true);
+               }
+             } catch (e) {
+               console.info('Global lookup failed:', e);
+               if (recipient.startsWith('@')) {
+                 setLookupFailed(true);
+               }
              }
           }
         } catch (error) {
-          // Silently handle search errors or show boundary if critical
-          console.error(error);
+          // Silently handle search errors
+          console.info('Search contacts failed:', error);
         }
       } else {
         setSuggestions([]);
@@ -60,7 +74,8 @@ const NewMessageScreen = ({ navigation }: any) => {
       }
       navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
     } catch (error) {
-      showBoundary(error);
+      console.info('Selection failed:', error);
+      setLookupFailed(true);
     }
   };
 
@@ -77,7 +92,7 @@ const NewMessageScreen = ({ navigation }: any) => {
       <View style={styles.recipientInput}>
         <Text style={styles.label}>To:</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, lookupFailed && { color: '#FF3B30' }]}
           placeholder="Enter name or handle"
           value={recipient}
           onChangeText={setRecipient}
