@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -25,8 +25,14 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const { showBoundary } = useErrorBoundary();
+  const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
+    // Focus the input field when the screen appears
+    const focusTimer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 500);
+
     const fetchMessages = async () => {
       try {
         const data = await client.getMessages(handle);
@@ -43,6 +49,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
     return () => {
       subscription.remove();
+      clearTimeout(focusTimer);
     };
   }, [handle, showBoundary]);
 
@@ -124,11 +131,13 @@ const ChatScreen = ({ route, navigation }: any) => {
         <View style={styles.inputToolbar}>
           <View style={styles.inputFieldContainer}>
             <TextInput
+              ref={inputRef}
               style={styles.inputField}
               value={inputText}
               onChangeText={setInputText}
               placeholder="Bingle message"
               multiline
+              autoFocus={true}
             />
             <TouchableOpacity onPress={handleSend} disabled={!inputText.trim()}>
               <SendIcon
