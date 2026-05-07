@@ -36,7 +36,7 @@ export interface Conversation {
 }
 
 export interface BingleClient {
-  getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string }>;
+  getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string; handle?: string }>;
   generateKeypair(): Promise<void>;
   registerKeypair(handle: string): Promise<void>;
   getNatType(): Promise<string>;
@@ -159,6 +159,7 @@ class JsiBingleClient implements BingleClient {
       status,
       requiredAlgo: resp.required_algo ?? undefined,
       address: resp.id ?? undefined,
+      handle: resp.handle ?? undefined,
     };
   }
 

@@ -42,17 +42,22 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [natType, setNatType] = useState<string>('Unknown');
+  const [myHandle, setMyHandle] = useState<string>('');
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [conversationsData, natTypeData] = await Promise.all([
+        const [conversationsData, natTypeData, status] = await Promise.all([
           client.getConversations(),
           client.getNatType(),
+          client.getKeypairStatus(),
         ]);
         setConversations(conversationsData);
         setNatType(natTypeData);
+        if (status.handle) {
+          setMyHandle(status.handle);
+        }
       } catch (error) {
         showBoundary(error);
       }
@@ -115,7 +120,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         <NatIndicator natType={natType} size={24} />
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
-          <Text style={styles.headerTitle}> Bingle</Text>
+          <Text style={styles.headerTitle}> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
           <ComposeIcon size={24} />
