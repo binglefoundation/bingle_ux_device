@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, TouchableOpacity, StyleSheet, View } from 'react-native';
+import { Alert, TouchableOpacity, StyleSheet } from 'react-native';
 import { ZapIcon, ShieldIcon, WifiOffIcon, HelpCircleIcon } from './Icons';
 
 export interface NatIndicatorProps {

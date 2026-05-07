@@ -5,16 +5,17 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   ActivityIndicator,
   Image,
   ScrollView,
   Platform,
   Linking,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Copy, Check } from 'lucide-react-native';
 import { client, KeypairStatus } from '../api/client';
+import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 
 const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
@@ -104,6 +105,7 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        <BingleIcon size={60} />
         <Text style={styles.title}>Activate Bingle</Text>
         
         {status === 'None' && (

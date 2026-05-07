@@ -25,6 +25,19 @@ done
 
 # Optionally rebuild native libraries
 if $REBUILD; then
+  # Clean DerivedData for bingle_ux to ensure a fresh build.
+  # This resolves "Build input file cannot be found" errors related to XCFrameworks
+  # and stale build database locks.
+  # We do this before pod install to ensure a completely clean slate.
+  DERIVED_DATA_DIR="$HOME/Library/Developer/Xcode/DerivedData"
+  # We use a glob to match the project-specific DerivedData folder (e.g., bingle_ux-geeiz...)
+  for dd in "$DERIVED_DATA_DIR"/bingle_ux-*/; do
+    if [[ -d "$dd" ]]; then
+      echo "Cleaning DerivedData for bingle_ux: $dd"
+      rm -rf "$dd"
+    fi
+  done
+
   echo "Rebuilding bingle_jsi iOS native libraries..."
   cd "$JSI_DIR"
   bash scripts/build_ios.sh
@@ -42,18 +55,6 @@ if $REBUILD; then
   fi
   cd "$PROJECT_DIR"
   echo ""
-
-  # Clean stale DerivedData build database locks that cause
-  # "unable to attach DB: database is locked" errors.
-  # We only do this on rebuild as it forces Xcode to re-evaluate the build graph.
-  DERIVED_DATA_DIR="$HOME/Library/Developer/Xcode/DerivedData"
-  # The app name in DerivedData usually matches the project name
-  for dd in "$DERIVED_DATA_DIR"/bingle_ux-*/Build/Intermediates.noindex/XCBuildData/build.db; do
-    if [[ -f "$dd" ]]; then
-      echo "Removing stale build database: $dd"
-      rm -f "$dd"
-    fi
-  done
 fi
 
 # Verify setup
@@ -72,10 +73,6 @@ echo "Starting bingle_ux on iOS Simulator..."
 cd "$PROJECT_DIR"
 
 EXTRA_PARAMS="-parallelizeTargets"
-if $REBUILD; then
-  # When rebuilding, also perform a clean action in xcodebuild
-  EXTRA_PARAMS="clean $EXTRA_PARAMS"
-fi
 
 RUN_IOS_ARGS=()
 if $NO_BUILD; then

@@ -6,12 +6,12 @@ import {
   FlatList,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   DeviceEventEmitter,
 } from 'react-native';
-import { ComposeIcon, AvatarPlaceholder } from '../components/Icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Contact, Conversation } from '../api/client';
+import { client, Conversation } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 
 const formatDate = (dateString?: string) => {
@@ -112,7 +112,10 @@ const ConversationListScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <NatIndicator natType={natType} size={24} />
-        <Text style={styles.headerTitle}>Bingle Messages</Text>
+        <View style={styles.headerTitleContainer}>
+          <BingleIcon size={24} />
+          <Text style={styles.headerTitle}> Bingle</Text>
+        </View>
         <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
           <ComposeIcon size={24} />
         </TouchableOpacity>
@@ -138,6 +141,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         renderItem={renderItem}
         keyExtractor={(item) => item.contact.id}
         style={styles.list}
+        keyboardDismissMode="on-drag"
       />
     </SafeAreaView>
   );
@@ -159,6 +163,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
+  },
+  headerTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   searchContainer: {
     padding: 10,

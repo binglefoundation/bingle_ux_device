@@ -58,12 +58,28 @@ cd ios && bundle exec pod install
 
 For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
 
+#### Running on iOS Simulator
+
 ```sh
 # Using npm
 npm run ios
 
 # OR using Yarn
 yarn ios
+```
+
+#### Running on a Physical Device
+
+To run the app on a physical iPhone:
+
+1. **Open in Xcode**: Open `ios/bingle_ux.xcworkspace` in Xcode.
+2. **Select Team**: In the project settings (under the 'bingle_ux' target), go to **Signing & Capabilities** and select your Development Team.
+3. **Select Device**: Choose your connected iPhone from the device list in the top toolbar.
+4. **Run**: Press the Play button or `Cmd + R`.
+
+Once signing is configured, you can also use the CLI:
+```sh
+npx react-native run-ios --device "Your Device Name"
 ```
 
 If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.

@@ -3,6 +3,6 @@
 - ~~Explain NAT indication on long press~~
 - ~~Handle lookup fail should not popup an error, rather show text entry in search bar in red~~
 - ~~ConversationList screen should have date and summary of last text as well as handle, as per iOS built in Messages app~~
-- The app does not exit when we click or drag at the bottom bar
-- We need a "Bingle" icon with an original phone bell type style that avoids other trademarked bell icons
-- We need instructions to deploy to a physical dev mode iPhone
+- ~~The app does not exit when we click or drag at the bottom bar~~
+- ~~We need a "Bingle" icon with an original phone bell type style that avoids other trademarked bell icons~~
+- ~~We need instructions to deploy to a physical dev mode iPhone~~ (Added to README.md)

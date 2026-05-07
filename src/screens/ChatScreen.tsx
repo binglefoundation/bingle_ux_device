@@ -6,16 +6,17 @@ import {
   FlatList,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   DeviceEventEmitter,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BackIcon,
   InfoIcon,
   SendIcon,
   AvatarPlaceholder,
+  BingleIcon,
 } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
@@ -116,7 +117,8 @@ const ChatScreen = ({ route, navigation }: any) => {
           onPress={() => navigation.goBack()}
         >
           <BackIcon size={24} />
-          <Text style={styles.backText}>Bingle Messages</Text>
+          <BingleIcon size={18} />
+          <Text style={styles.backText}> Bingle</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
@@ -142,6 +144,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           style={styles.thread}
           inverted
           contentContainerStyle={styles.threadContent}
+          keyboardDismissMode="interactive"
         />
 
         <View style={styles.inputToolbar}>

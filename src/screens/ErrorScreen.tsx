@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FallbackProps } from 'react-error-boundary';
 
 const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
@@ -7,7 +8,7 @@ const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
   const errorStack = error instanceof Error ? error.stack : null;
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.message}>{errorMessage}</Text>
       
@@ -20,7 +21,7 @@ const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
       <TouchableOpacity style={styles.button} onPress={resetErrorBoundary}>
         <Text style={styles.buttonText}>Try Again</Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 };
 

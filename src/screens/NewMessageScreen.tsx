@@ -6,17 +6,15 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarPlaceholder } from '../components/Icons';
 import { client, Contact } from '../api/client';
-import { useErrorBoundary } from 'react-error-boundary';
 
 const NewMessageScreen = ({ navigation }: any) => {
   const [recipient, setRecipient] = useState('');
   const [suggestions, setSuggestions] = useState<Contact[]>([]);
   const [lookupFailed, setLookupFailed] = useState(false);
-  const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
     const searchContacts = async () => {
@@ -101,7 +99,7 @@ const NewMessageScreen = ({ navigation }: any) => {
         />
       </View>
 
-      <ScrollView style={styles.suggestions}>
+      <ScrollView style={styles.suggestions} keyboardDismissMode="on-drag">
         {suggestions.map((item) => (
           <TouchableOpacity
             key={item.id}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { StatusBar, useColorScheme, ActivityIndicator, View, Text, StyleSheet, DeviceEventEmitter } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar, useColorScheme, ActivityIndicator, Text, StyleSheet, DeviceEventEmitter } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -11,6 +11,7 @@ import NewMessageScreen from './src/screens/NewMessageScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import { client } from './src/api/client';
+import { BingleIcon } from './src/components/Icons';
 
 const Stack = createNativeStackNavigator();
 
@@ -49,18 +50,20 @@ function App() {
       <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => setIsActivated(null)}>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         {isActivated === null ? (
-          <View style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
-            <ActivityIndicator size="large" color="#007AFF" />
-          </View>
+          <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
+            <BingleIcon size={80} />
+            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
+          </SafeAreaView>
         ) : !isActivated ? (
           <NavigationContainer>
             <ActivationScreen onActivated={() => setIsActivated(true)} />
           </NavigationContainer>
         ) : !isListening ? (
-          <View style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
-            <ActivityIndicator size="large" color="#007AFF" />
+          <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
+            <BingleIcon size={80} />
+            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
             <Text style={styles.loadingText}>Registering with Bingle network</Text>
-          </View>
+          </SafeAreaView>
         ) : (
           <NavigationContainer>
             <Stack.Navigator
