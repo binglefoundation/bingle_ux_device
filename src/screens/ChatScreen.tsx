@@ -10,7 +10,7 @@ import {
   Platform,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BackIcon,
   InfoIcon,
@@ -23,6 +23,7 @@ import { client, Message } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 
 const ChatScreen = ({ route, navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -109,7 +110,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Custom Header */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -147,7 +148,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           keyboardDismissMode="interactive"
         />
 
-        <View style={styles.inputToolbar}>
+        <View style={[styles.inputToolbar, { paddingBottom: insets.bottom + 8 }]}>
           <View style={styles.inputFieldContainer}>
             <TextInput
               ref={inputRef}
@@ -167,7 +168,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 

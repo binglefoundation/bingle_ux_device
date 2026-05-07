@@ -11,7 +11,7 @@ import {
   Platform,
   Linking,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Copy, Check } from 'lucide-react-native';
 import { client, KeypairStatus } from '../api/client';
@@ -19,6 +19,7 @@ import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 
 const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
+  const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<KeypairStatus>('None');
   const [requiredAlgo, setRequiredAlgo] = useState<number | undefined>();
   const [address, setAddress] = useState<string | undefined>();
@@ -103,7 +104,7 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <BingleIcon size={60} />
         <Text style={styles.title}>Activate Bingle</Text>
@@ -179,7 +180,7 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

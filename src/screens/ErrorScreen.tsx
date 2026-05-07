@@ -1,14 +1,15 @@
 import React from 'react';
-import { Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FallbackProps } from 'react-error-boundary';
 
 const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
+  const insets = useSafeAreaInsets();
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorStack = error instanceof Error ? error.stack : null;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.message}>{errorMessage}</Text>
       
@@ -21,7 +22,7 @@ const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
       <TouchableOpacity style={styles.button} onPress={resetErrorBoundary}>
         <Text style={styles.buttonText}>Try Again</Text>
       </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 };
 

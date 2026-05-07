@@ -7,11 +7,12 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvatarPlaceholder } from '../components/Icons';
 import { client, Contact } from '../api/client';
 
 const NewMessageScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [recipient, setRecipient] = useState('');
   const [suggestions, setSuggestions] = useState<Contact[]>([]);
   const [lookupFailed, setLookupFailed] = useState(false);
@@ -78,7 +79,7 @@ const NewMessageScreen = ({ navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.headerButton}>Cancel</Text>
@@ -114,7 +115,7 @@ const NewMessageScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         ))}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -8,7 +8,7 @@ import {
   TextInput,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation } from '../api/client';
@@ -38,6 +38,7 @@ const formatDate = (dateString?: string) => {
 };
 
 const ConversationListScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [natType, setNatType] = useState<string>('Unknown');
@@ -109,7 +110,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <NatIndicator natType={natType} size={24} />
         <View style={styles.headerTitleContainer}>
@@ -143,7 +144,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         style={styles.list}
         keyboardDismissMode="on-drag"
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
