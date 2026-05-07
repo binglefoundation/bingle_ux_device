@@ -17,6 +17,7 @@ import {
   SendIcon,
   AvatarPlaceholder,
 } from '../components/Icons';
+import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 
@@ -24,6 +25,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
+  const [natType, setNatType] = useState<string>('Unknown');
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
 
@@ -33,22 +35,33 @@ const ChatScreen = ({ route, navigation }: any) => {
       inputRef.current?.focus();
     }, 500);
 
-    const fetchMessages = async () => {
+    const fetchData = async () => {
       try {
-        const data = await client.getMessages(handle);
-        setMessages(data);
+        const [messagesData, natTypeData] = await Promise.all([
+          client.getMessages(handle),
+          client.getNatType(),
+        ]);
+        setMessages(messagesData);
+        setNatType(natTypeData);
       } catch (error) {
         showBoundary(error);
       }
     };
-    fetchMessages();
+    fetchData();
 
     const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
-      fetchMessages();
+      fetchData();
+    });
+
+    const listeningSubscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
+      if (event.nat_type) {
+        setNatType(event.nat_type);
+      }
     });
 
     return () => {
       subscription.remove();
+      listeningSubscription.remove();
       clearTimeout(focusTimer);
     };
   }, [handle, showBoundary]);
@@ -109,9 +122,12 @@ const ChatScreen = ({ route, navigation }: any) => {
           <AvatarPlaceholder size={30} />
           <Text style={styles.headerName}>{name}</Text>
         </View>
-        <TouchableOpacity style={styles.infoButton}>
-          <InfoIcon size={24} />
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <NatIndicator natType={natType} size={20} />
+          <TouchableOpacity style={styles.infoButton}>
+            <InfoIcon size={24} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <KeyboardAvoidingView
@@ -188,9 +204,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    width: 140,
+  },
   infoButton: {
-    width: 40,
-    alignItems: 'flex-end',
+    marginLeft: 8,
   },
   thread: {
     flex: 1,

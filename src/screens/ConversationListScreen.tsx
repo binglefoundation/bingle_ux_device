@@ -9,7 +9,8 @@ import {
   SafeAreaView,
   DeviceEventEmitter,
 } from 'react-native';
-import { ComposeIcon, AvatarPlaceholder, ZapIcon, ShieldIcon, WifiOffIcon, HelpCircleIcon } from '../components/Icons';
+import { ComposeIcon, AvatarPlaceholder } from '../components/Icons';
+import { NatIndicator } from '../components/NatIndicator';
 import { client, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 
@@ -55,22 +56,6 @@ const ConversationListScreen = ({ navigation }: any) => {
     contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const renderNatIcon = () => {
-    switch (natType) {
-      case 'FullCone':
-      case 'Open':
-        return <ZapIcon size={24} />;
-      case 'Restricted':
-      case 'Moderate':
-        return <ShieldIcon size={24} />;
-      case 'Symmetric':
-        return <WifiOffIcon size={24} />;
-      case 'NoConnection':
-        return <WifiOffIcon size={24} color="#FF3B30" />;
-      default:
-        return <HelpCircleIcon size={24} />;
-    }
-  };
 
   const renderItem = ({ item }: { item: Contact }) => (
     <TouchableOpacity
@@ -98,9 +83,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity>
-          {renderNatIcon()}
-        </TouchableOpacity>
+        <NatIndicator natType={natType} size={24} />
         <Text style={styles.headerTitle}>Bingle Messages</Text>
         <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
           <ComposeIcon size={24} />
