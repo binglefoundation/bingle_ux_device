@@ -30,6 +30,11 @@ export interface Message {
   timestamp: string;
 }
 
+export interface Conversation {
+  contact: Contact;
+  lastMessage?: Message;
+}
+
 export interface BingleClient {
   getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string }>;
   generateKeypair(): Promise<void>;
@@ -38,6 +43,7 @@ export interface BingleClient {
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
   getMessages(handle: string): Promise<Message[]>;
+  getConversations(): Promise<Conversation[]>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
 }
@@ -205,8 +211,74 @@ class JsiBingleClient implements BingleClient {
         id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
         text: m.text,
         sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
-        timestamp: new Date(m.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }));
+  }
+
+  async getConversations() {
+    await ensureInitialized();
+    const contacts = await this.getContacts();
+    const allMessages = await BingleJsi.getMessages();
+    const status = await BingleJsi.keypairStatus();
+    const myHandle = status.handle;
+
+    // Get all unique handles from messages (excluding me)
+    const messageHandles = new Set<string>();
+    allMessages.forEach(m => {
+      if (m.sender_handle && m.sender_handle !== myHandle) {
+        messageHandles.add(m.sender_handle);
+      }
+      if (m.recipient_handles) {
+        m.recipient_handles.forEach(h => {
+          if (h && h !== myHandle) {
+            messageHandles.add(h);
+          }
+        });
+      }
+    });
+
+    // Create a map of contacts for easy lookup
+    const contactMap = new Map(contacts.map(c => [c.handle, c]));
+
+    // All handles we care about: those from messages + those from contacts
+    const allHandles = new Set([...messageHandles, ...contacts.map(c => c.handle)]);
+
+    return Array.from(allHandles).map(handle => {
+      const contact = contactMap.get(handle) || {
+        id: handle, // Use handle as ID if no contact exists
+        name: handle,
+        handle: handle,
+      };
+
+      const contactMessages = allMessages.filter(m => 
+        m.sender_handle === handle || m.recipient_handles.includes(handle)
+      );
+      
+      let lastMessage: Message | undefined;
+      if (contactMessages.length > 0) {
+        // Find latest message
+        const latest = contactMessages.reduce((prev, current) => 
+          (prev.timestamp > current.timestamp) ? prev : current
+        );
+        
+        lastMessage = {
+          id: `${latest.sender_handle}-${latest.timestamp}-${latest.text.substring(0, 32)}`,
+          text: latest.text,
+          sender: latest.sender_handle === myHandle ? 'me' : latest.sender_handle,
+          timestamp: new Date(latest.timestamp).toISOString(), // Keep it ISO for better formatting in UI
+        };
+      }
+
+      return {
+        contact,
+        lastMessage,
+      };
+    }).sort((a, b) => {
+      // Sort by last message timestamp descending
+      const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0;
+      const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0;
+      return timeB - timeA;
+    });
   }
 
   async sendMessageToHandle(handle: string, text: string) {
@@ -226,7 +298,7 @@ class JsiBingleClient implements BingleClient {
       await BingleJsi.addMessage(
         status.handle,
         [handle],
-        Math.floor(Date.now() / 1000),
+        Date.now(),
         text
       );
     }

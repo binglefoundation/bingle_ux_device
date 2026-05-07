@@ -11,23 +11,46 @@ import {
 } from 'react-native';
 import { ComposeIcon, AvatarPlaceholder } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Contact } from '../api/client';
+import { client, Contact, Conversation } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  const now = new Date();
+  
+  // Reset hours to compare dates only
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  
+  const diffTime = today.getTime() - messageDate.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  
+  if (diffDays <= 0) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else if (diffDays === 1) {
+    return 'Yesterday';
+  } else if (diffDays < 7) {
+    return date.toLocaleDateString([], { weekday: 'short' });
+  } else {
+    return date.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' });
+  }
+};
 
 const ConversationListScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [natType, setNatType] = useState<string>('Unknown');
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [contactsData, natTypeData] = await Promise.all([
-          client.getContacts(),
+        const [conversationsData, natTypeData] = await Promise.all([
+          client.getConversations(),
           client.getNatType(),
         ]);
-        setContacts(contactsData);
+        setConversations(conversationsData);
         setNatType(natTypeData);
       } catch (error) {
         showBoundary(error);
@@ -51,30 +74,35 @@ const ConversationListScreen = ({ navigation }: any) => {
     };
   }, [showBoundary]);
 
-  const filteredContacts = contacts.filter((contact) =>
-    contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredConversations = conversations.filter((conv) =>
+    conv.contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
 
-  const renderItem = ({ item }: { item: Contact }) => (
+  const renderItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.itemRow}
-      onPress={() => navigation.navigate('Chat', { handle: item.handle, name: item.name })}
+      onPress={() => navigation.navigate('Chat', { handle: item.contact.handle, name: item.contact.name })}
     >
       <View style={styles.avatarContainer}>
         <AvatarPlaceholder size={50} />
       </View>
       <View style={styles.itemContent}>
         <View style={styles.itemHeader}>
-          <Text style={styles.name}>{item.name}</Text>
+          <View style={styles.nameContainer}>
+            <Text style={styles.name} numberOfLines={1}>{item.contact.name}</Text>
+            {item.contact.name !== item.contact.handle && (
+              <Text style={styles.handleTitle}> @{item.contact.handle}</Text>
+            )}
+          </View>
           <View style={styles.timeContainer}>
-            <Text style={styles.time}>@{item.handle}</Text>
+            <Text style={styles.time}>{formatDate(item.lastMessage?.timestamp)}</Text>
             <Text style={styles.chevron}>›</Text>
           </View>
         </View>
         <Text style={styles.messagePreview} numberOfLines={2}>
-          Tap to chat
+          {item.lastMessage ? item.lastMessage.text : 'Tap to chat'}
         </Text>
       </View>
     </TouchableOpacity>
@@ -106,9 +134,9 @@ const ConversationListScreen = ({ navigation }: any) => {
           </View>
         }
         stickyHeaderIndices={[0]}
-        data={filteredContacts}
+        data={filteredConversations}
         renderItem={renderItem}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.contact.id}
         style={styles.list}
       />
     </SafeAreaView>
@@ -182,6 +210,17 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 17,
     fontWeight: '600',
+    color: '#000000',
+  },
+  nameContainer: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flex: 1,
+    marginRight: 8,
+  },
+  handleTitle: {
+    fontSize: 13,
+    color: '#8E8E93',
   },
   timeContainer: {
     flexDirection: 'row',
