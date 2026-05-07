@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   ScrollView,
@@ -10,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvatarPlaceholder } from '../components/Icons';
 import { client, Contact } from '../api/client';
+import styles from './NewMessageScreen.scss';
 
 const NewMessageScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -118,67 +118,5 @@ const NewMessageScreen = ({ navigation }: any) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  header: {
-    height: 44,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#C6C6C8',
-  },
-  headerButton: {
-    color: '#007AFF',
-    fontSize: 17,
-    width: 60,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  recipientInput: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#C6C6C8',
-  },
-  label: {
-    fontSize: 17,
-    color: '#8E8E93',
-    marginRight: 8,
-  },
-  input: {
-    flex: 1,
-    fontSize: 17,
-  },
-  suggestions: {
-    flex: 1,
-  },
-  item: {
-    flexDirection: 'row',
-    padding: 12,
-    alignItems: 'center',
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#E5E5EA',
-  },
-  itemInfo: {
-    marginLeft: 12,
-  },
-  itemName: {
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  itemHandle: {
-    fontSize: 15,
-    color: '#8E8E93',
-  },
-});
 
 export default NewMessageScreen;

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   TextInput,
@@ -21,6 +20,7 @@ import {
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+import styles from './ChatScreen.scss';
 
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -171,120 +171,5 @@ const ChatScreen = ({ route, navigation }: any) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  keyboardAvoidingView: {
-    flex: 1,
-  },
-  header: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#C6C6C8',
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 140,
-  },
-  backText: {
-    color: '#007AFF',
-    fontSize: 17,
-    marginLeft: -4,
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerName: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    width: 140,
-  },
-  infoButton: {
-    marginLeft: 8,
-  },
-  thread: {
-    flex: 1,
-  },
-  threadContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  messageContainer: {
-    marginVertical: 2,
-    flexDirection: 'row',
-    width: '100%',
-  },
-  sentContainer: {
-    justifyContent: 'flex-end',
-  },
-  receivedContainer: {
-    justifyContent: 'flex-start',
-  },
-  bubble: {
-    maxWidth: '75%',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 18,
-  },
-  sentBubble: {
-    backgroundColor: '#007AFF',
-    borderBottomRightRadius: 4,
-  },
-  receivedBubble: {
-    backgroundColor: '#E5E5EA',
-    borderBottomLeftRadius: 4,
-  },
-  messageText: {
-    fontSize: 17,
-  },
-  sentText: {
-    color: '#FFFFFF',
-  },
-  receivedText: {
-    color: '#000000',
-  },
-  inputToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 8,
-    backgroundColor: '#F9F9F9',
-    borderTopWidth: 0.5,
-    borderTopColor: '#C6C6C8',
-  },
-  inputFieldContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#C6C6C8',
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginLeft: 4,
-  },
-  inputField: {
-    flex: 1,
-    fontSize: 17,
-    paddingVertical: 0,
-    marginRight: 8,
-    maxHeight: 100,
-  },
-});
 
 export default ChatScreen;

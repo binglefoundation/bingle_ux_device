@@ -1,0 +1,14 @@
+@import "variables";
+
+.loadingContainer {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  background-color: $ios-white;
+}
+
+.loadingText {
+  margin-top: 15px;
+  font-size: 16px;
+  color: $ios-gray;
+}

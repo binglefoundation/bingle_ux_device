@@ -1,0 +1,121 @@
+@import "../styles/variables";
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+}
+
+.header {
+  min-height: 44px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding-horizontal: 16px;
+  padding-bottom: 10px;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.headerTitleContainer {
+  flex-direction: row;
+  align-items: center;
+}
+
+.searchContainer {
+  padding: 10px;
+  background-color: $ios-background;
+}
+
+.searchBar {
+  height: 36px;
+  border-radius: 10px;
+  background-color: $ios-light-gray;
+  flex-direction: row;
+  align-items: center;
+  padding-horizontal: 8px;
+}
+
+.searchIcon {
+  font-size: 16px;
+  color: $ios-gray;
+  margin-right: 4px;
+}
+
+.searchInput {
+  flex: 1;
+  font-size: 17px;
+  color: $ios-black;
+}
+
+.list {
+  flex: 1;
+}
+
+.itemRow {
+  flex-direction: row;
+  padding-horizontal: 16px;
+  padding-vertical: 10px;
+  align-items: center;
+}
+
+.avatarContainer {
+  margin-right: 12px;
+}
+
+.itemContent {
+  flex: 1;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+  padding-bottom: 10px;
+  justify-content: center;
+}
+
+.itemHeader {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.name {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.nameContainer {
+  flex-direction: row;
+  align-items: baseline;
+  flex: 1;
+  margin-right: 8px;
+}
+
+.handleTitle {
+  font-size: 13px;
+  color: $ios-gray;
+}
+
+.timeContainer {
+  flex-direction: row;
+  align-items: center;
+}
+
+.time {
+  font-size: 15px;
+  color: $ios-gray;
+  margin-right: 4px;
+}
+
+.chevron {
+  font-size: 15px;
+  color: $ios-separator;
+}
+
+.messagePreview {
+  font-size: 15px;
+  color: $ios-gray;
+  line-height: 20px;
+}

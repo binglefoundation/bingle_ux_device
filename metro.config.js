@@ -13,10 +13,14 @@ const defaultConfig = getDefaultConfig(projectRoot);
  * @type {import('@react-native/metro-config').MetroConfig}
  */
 const config = {
+  transformer: {
+    babelTransformerPath: require.resolve('react-native-sass-transformer'),
+  },
   watchFolders: [
     jsiModulePath
   ],
   resolver: {
+    sourceExts: [...defaultConfig.resolver.sourceExts, 'scss', 'sass'],
     nodeModulesPaths: [
       path.resolve(projectRoot, 'node_modules'),
     ],

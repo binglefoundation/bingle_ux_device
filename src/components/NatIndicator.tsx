@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert, TouchableOpacity, StyleSheet } from 'react-native';
+import { Alert, TouchableOpacity } from 'react-native';
 import { ZapIcon, ShieldIcon, WifiOffIcon, HelpCircleIcon } from './Icons';
+import styles from './NatIndicator.scss';
 
 export interface NatIndicatorProps {
   natType: string;
@@ -58,10 +59,3 @@ export const NatIndicator = ({ natType, size = 24 }: NatIndicatorProps) => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    padding: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});

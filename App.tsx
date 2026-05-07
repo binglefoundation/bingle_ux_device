@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StatusBar, useColorScheme, ActivityIndicator, Text, StyleSheet, DeviceEventEmitter } from 'react-native';
+import { StatusBar, useColorScheme, ActivityIndicator, Text, DeviceEventEmitter } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,6 +12,7 @@ import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
+import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
 
@@ -84,19 +85,5 @@ function App() {
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff', // We should probably use theme colors here, but keeping it simple for now
-  },
-  loadingText: {
-    marginTop: 15,
-    fontSize: 16,
-    color: '#8E8E93',
-  },
-});
 
 export default App;

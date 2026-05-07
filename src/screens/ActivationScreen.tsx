@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
@@ -17,6 +16,7 @@ import { Copy, Check } from 'lucide-react-native';
 import { client, KeypairStatus } from '../api/client';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
+import styles from './ActivationScreen.scss';
 
 const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
   const insets = useSafeAreaInsets();
@@ -127,7 +127,9 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
               To activate Bingle, start by funding this Algorand address with {fundAmount} Algo
             </Text>
             
-            <View style={styles.qrContainer}>
+            <View style={[styles.qrContainer, {
+              shadowOffset: { width: 0, height: 4 }
+            }]}>
               <Image 
                 source={{ uri: qrCodeUrl }} 
                 style={styles.qrCode} 
@@ -136,7 +138,9 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
 
             <View style={styles.addressBox}>
               <View style={styles.addressTextContainer}>
-                <Text style={styles.addressText}>{address}</Text>
+                <Text style={[styles.addressText, {
+                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace'
+                }]}>{address}</Text>
               </View>
               <TouchableOpacity 
                 onPress={handleCopyAddress}
@@ -183,121 +187,5 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  scrollContent: {
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: '100%',
-  },
-  section: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 24,
-  },
-  subtitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    marginBottom: 16,
-  },
-  description: {
-    fontSize: 17,
-    textAlign: 'center',
-    marginBottom: 32,
-    color: '#333',
-    maxWidth: 300,
-  },
-  qrContainer: {
-    padding: 16,
-    backgroundColor: 'white',
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
-    marginBottom: 32,
-  },
-  qrCode: {
-    width: 200,
-    height: 200,
-  },
-  addressBox: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: 400,
-    marginBottom: 24,
-    gap: 8,
-  },
-  addressTextContainer: {
-    flex: 1,
-    padding: 12,
-    backgroundColor: '#F2F2F7',
-    borderRadius: 8,
-    justifyContent: 'center',
-  },
-  addressText: {
-    fontSize: 14,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    color: '#000',
-  },
-  copyButton: {
-    width: 48,
-    height: 48,
-    backgroundColor: '#F2F2F7',
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  status: {
-    fontSize: 15,
-    color: '#8E8E93',
-  },
-  linkButton: {
-    marginBottom: 24,
-  },
-  linkWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  linkText: {
-    color: '#007AFF',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  button: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
-    minWidth: 200,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  input: {
-    width: '100%',
-    height: 50,
-    borderWidth: 1,
-    borderColor: '#C6C6C8',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    fontSize: 17,
-    marginBottom: 16,
-  },
-});
 
 export default ActivationScreen;

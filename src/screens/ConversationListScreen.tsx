@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   TextInput,
@@ -13,6 +12,7 @@ import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons'
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+import styles from './ConversationListScreen.scss';
 
 const formatDate = (dateString?: string) => {
   if (!dateString) return '';
@@ -152,108 +152,5 @@ const ConversationListScreen = ({ navigation }: any) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  header: {
-    minHeight: 44,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  headerTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  searchContainer: {
-    padding: 10,
-    backgroundColor: '#FFFFFF',
-  },
-  searchBar: {
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#E3E3E8',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  searchIcon: {
-    fontSize: 16,
-    color: '#8E8E93',
-    marginRight: 4,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 17,
-    color: '#000000',
-  },
-  list: {
-    flex: 1,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  avatarContainer: {
-    marginRight: 12,
-  },
-  itemContent: {
-    flex: 1,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#C6C6C8',
-    paddingBottom: 10,
-    justifyContent: 'center',
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  name: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#000000',
-  },
-  nameContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flex: 1,
-    marginRight: 8,
-  },
-  handleTitle: {
-    fontSize: 13,
-    color: '#8E8E93',
-  },
-  timeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  time: {
-    fontSize: 15,
-    color: '#8E8E93',
-    marginRight: 4,
-  },
-  chevron: {
-    fontSize: 15,
-    color: '#C6C6C8',
-  },
-  messagePreview: {
-    fontSize: 15,
-    color: '#8E8E93',
-    lineHeight: 20,
-  },
-});
 
 export default ConversationListScreen;
