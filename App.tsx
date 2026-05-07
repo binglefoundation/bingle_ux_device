@@ -53,7 +53,7 @@ function App() {
         {isActivated === null ? (
           <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
             <BingleIcon size={80} />
-            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
+            <ActivityIndicator size="large" color="#32a87d" style={{ marginTop: 20 }} />
           </SafeAreaView>
         ) : !isActivated ? (
           <NavigationContainer>
@@ -62,7 +62,7 @@ function App() {
         ) : !isListening ? (
           <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
             <BingleIcon size={80} />
-            <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 20 }} />
+            <ActivityIndicator size="large" color="#32a87d" style={{ marginTop: 20 }} />
             <Text style={styles.loadingText}>Registering with Bingle network</Text>
           </SafeAreaView>
         ) : (

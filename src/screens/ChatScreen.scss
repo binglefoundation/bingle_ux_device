@@ -14,6 +14,7 @@
   flex-direction: row;
   align-items: center;
   padding-horizontal: 8px;
+  padding-bottom: 2px;
   border-bottom-width: 0.5px;
   border-bottom-color: $ios-separator;
 }
@@ -62,6 +63,15 @@
   padding-vertical: 10px;
 }
 
+.timeHeader {
+  align-self: center;
+  font-size: 13px;
+  color: $ios-gray;
+  margin-top: 10px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
 .messageContainer {
   margin-vertical: 2px;
   flex-direction: row;
@@ -76,21 +86,85 @@
   justify-content: flex-start;
 }
 
-.bubble {
+.sentMessageWrapper {
+  position: relative;
   max-width: 75%;
+  margin-bottom: 14px;
+  align-items: flex-end;
+}
+
+.receivedMessageWrapper {
+  position: relative;
+  max-width: 75%;
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+
+.bubble {
   padding-horizontal: 12px;
   padding-vertical: 8px;
   border-radius: 18px;
 }
 
 .sentBubble {
-  background-color: $ios-blue;
-  border-bottom-right-radius: 4px;
+  background-color: $ios-sent-bubble;
+  border-width: 1.5px;
+  border-color: darken($ios-sent-bubble, 25%);
+  margin-bottom: 14px;
+  margin-right: 14px;
 }
 
 .receivedBubble {
   background-color: $ios-received-bubble;
-  border-bottom-left-radius: 4px;
+  border-width: 1.5px;
+  border-color: darken($ios-received-bubble, 25%);
+  margin-bottom: 14px;
+  margin-left: 14px;
+}
+
+.tailCircle {
+  position: absolute;
+  border-width: 1.5px;
+}
+
+.tailCircleMedium {
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.tailCircleSmall {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.receivedTailMedium {
+  bottom: 0px;
+  left: 0px;
+  background-color: $ios-received-bubble;
+  border-color: darken($ios-received-bubble, 25%);
+}
+
+.receivedTailSmall {
+  bottom: -10px;
+  left: -6px;
+  background-color: $ios-received-bubble;
+  border-color: darken($ios-received-bubble, 25%);
+}
+
+.sentTailMedium {
+  bottom: 0px;
+  right: 0px;
+  background-color: $ios-sent-bubble;
+  border-color: darken($ios-sent-bubble, 25%);
+}
+
+.sentTailSmall {
+  bottom: -10px;
+  right: -6px;
+  background-color: $ios-sent-bubble;
+  border-color: darken($ios-sent-bubble, 25%);
 }
 
 .messageText {
@@ -98,7 +172,7 @@
 }
 
 .sentText {
-  color: $ios-white;
+  color: $ios-black;
 }
 
 .receivedText {

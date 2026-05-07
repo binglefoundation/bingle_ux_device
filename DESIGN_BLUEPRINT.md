@@ -3,7 +3,7 @@
 This blueprint provides a structural and visual guide for building a messaging application inspired by iOS Messages, Signal, and Facebook Messenger. It is designed to be easily implemented in **Pencil Project** (using stencils and the provided SVGs) and translated into **React Native** code.
 
 ## 1. Global Theme
-*   **Primary Color:** `#007AFF` (iOS Blue)
+*   **Primary Color:** `#32a87d` (Bingle Green)
 *   **Background Color:** `#FFFFFF` (White)
 *   **Secondary Background:** `#F2F2F7` (Light Gray / Grouped Background)
 *   **Text (Primary):** `#000000`
@@ -48,16 +48,20 @@ The individual conversation view.
 ### Layout Hierarchy
 1.  **Header (Sticky)**
     *   **Container:** Row (Align: Center, Border-Bottom: 0.5px, Min-Height: 44px)
-    *   **Left:** Image (`back_icon.svg`) + Text "Bingle Messages" (Blue)
+    *   **Left:** Image (`back_icon.svg`) + Text "Bingle Messages" (Bingle Green)
     *   **Center:** Column (Avatar 30x30 + Name Bold 13pt)
     *   **Right:** Image (`info_icon.svg`)
 2.  **Message Thread**
     *   **Container:** ScrollView (Inverted in React Native for better performance)
     *   **Sent Bubble (Right Aligned):**
-        *   **Container:** View (Max-Width: 75%, Margin-Top: 4px, Padding: 10px, Background: `#007AFF`, Rounded: 18px, Border-Bottom-Right: 4px)
-        *   **Text:** White, 17pt.
+        *   **Container:** View (Max-Width: 75%, Margin-Bottom: 14px, Relative positioning)
+        *   **Main Bubble:** View (Padding: 10px, Background: `#c3e3c8`, Rounded: 18px, Border: 1.5px Darker Green)
+        *   **Tail:** Two separate circles (Medium and Small) positioned at the bottom right, descending.
+        *   **Text:** Black, 17pt.
     *   **Received Bubble (Left Aligned):**
-        *   **Container:** View (Max-Width: 75%, Margin-Top: 4px, Padding: 10px, Background: `#E5E5EA`, Rounded: 18px, Border-Bottom-Left: 4px)
+        *   **Container:** View (Max-Width: 75%, Margin-Bottom: 14px, Relative positioning)
+        *   **Main Bubble:** View (Padding: 10px, Background: `#fff9c4`, Rounded: 18px, Border: 1.5px Darker Yellow)
+        *   **Tail:** Two separate circles (Medium and Small) positioned at the bottom left, descending.
         *   **Text:** Black, 17pt.
 3.  **Input Toolbar (Sticky Bottom)**
     *   **Container:** View (Row, Align: Center, Padding: 8px, Background: `#F9F9F9`, Border-Top: 0.5px)
@@ -72,7 +76,7 @@ Screen to search and select contacts for a new conversation.
 
 ### Layout Hierarchy
 1.  **Header (Sticky)**
-    *   **Left:** Text "Cancel" (Blue)
+    *   **Left:** Text "Cancel" (Bingle Green)
     *   **Center:** Text "New Message" (Bold)
 2.  **Recipient Input**
     *   **Container:** Row (Padding: 10px, Border-Bottom: 0.5px)
@@ -131,5 +135,5 @@ The application uses `react-error-boundary` to handle both runtime and API error
 ## 9. React Native Tips
 *   **Icons:** Use `react-native-svg` to render the provided SVG files.
 *   **Lists:** Use `FlatList` for the conversation list.
-*   **Bubbles:** Use `borderRadius: 18` and specific corner overrides (e.g., `borderBottomRightRadius: 4` for sent messages) to get the "tail" effect.
+*   **Bubbles:** Use `borderRadius: 18` and a "cartoon" style. Add a 1.5px border. Use `#c3e3c8` (Bingle Green) for sent messages and `#fff9c4` (Light Yellow) for received messages. The tail is formed by two separate circles (16x16 and 8x8) positioned at the bottom corner (left for received, right for sent).
 *   **Blur:** Use `Expo-Blur` or `react-native-blur` for the iOS-style translucent header effect.

@@ -146,7 +146,7 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
                 onPress={handleCopyAddress}
                 style={styles.copyButton}
               >
-                {copiedAddress ? <Check size={20} color="#007AFF" /> : <Copy size={20} color="#007AFF" />}
+                {copiedAddress ? <Check size={20} color="#32a87d" /> : <Copy size={20} color="#32a87d" />}
               </TouchableOpacity>
             </View>
 
@@ -156,7 +156,7 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
 
             <TouchableOpacity onPress={handleCopyUrl} style={styles.linkButton}>
               <View style={styles.linkWithIcon}>
-                {copiedUrl ? <Check size={18} color="#007AFF" /> : <Copy size={18} color="#007AFF" />}
+                {copiedUrl ? <Check size={18} color="#32a87d" /> : <Copy size={18} color="#32a87d" />}
                 <Text style={styles.linkText}>{copiedUrl ? 'Copied Link' : 'Copy Link'}</Text>
               </View>
             </TouchableOpacity>

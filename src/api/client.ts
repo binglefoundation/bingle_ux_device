@@ -212,7 +212,7 @@ class JsiBingleClient implements BingleClient {
         id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
         text: m.text,
         sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
-        timestamp: new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: new Date(m.timestamp).toISOString(),
       }));
   }
 

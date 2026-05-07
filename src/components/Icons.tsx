@@ -6,7 +6,7 @@ export interface IconProps {
   color?: string;
 }
 
-export const AttachmentIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const AttachmentIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 5V19M5 12H19" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
@@ -20,7 +20,7 @@ export const AvatarPlaceholder = ({ size = 50 }: { size?: number }) => (
   </Svg>
 );
 
-export const BackIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const BackIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M15 19L8 12L15 5" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
@@ -33,34 +33,34 @@ export const CameraIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
   </Svg>
 );
 
-export const ComposeIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const ComposeIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect x="3" y="3" width="18" height="18" rx="2" stroke={color} strokeWidth="2"/>
     <Path d="M7 11L11 7M11 7L17 13M11 7L13 9M17 13L13 17M17 13L15 11M13 17L7 11" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
 );
 
-export const InfoIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const InfoIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth="2"/>
     <Path d="M12 16V12M12 8H12.01" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
 );
 
-export const SendIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const SendIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="12" r="11" fill={color}/>
-    <Path d="M12 17V7M12 7L8 11M12 7L16 11" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <Path d="M7 12H17M17 12L13 8M17 12L13 16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
 );
 
-export const ZapIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const ZapIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
 );
 
-export const ShieldIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const ShieldIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </Svg>
@@ -79,7 +79,7 @@ export const HelpCircleIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
   </Svg>
 );
 
-export const BingleIcon = ({ size = 24, color = "#007AFF" }: IconProps) => (
+export const BingleIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     {/* Stylized 'B' using vintage telephone ringer gongs */}
     <Path d="M6 4V20" stroke={color} strokeWidth="2.5" strokeLinecap="round" />

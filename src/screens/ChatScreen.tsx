@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -19,8 +19,31 @@ import {
 } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
-import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ChatScreen.scss';
+import { useErrorBoundary } from 'react-error-boundary';
+
+const formatChatMessageDate = (dateString: string) => {
+  const date = new Date(dateString);
+  const now = new Date();
+  
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  
+  const diffTime = today.getTime() - messageDate.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  
+  const timeStr = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  
+  if (diffDays === 0) {
+    return timeStr;
+  } else if (diffDays === 1) {
+    return `Yesterday ${timeStr}`;
+  } else if (diffDays < 7) {
+    return `${date.toLocaleDateString([], { weekday: 'long' })} ${timeStr}`;
+  } else {
+    return `${date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}, ${timeStr}`;
+  }
+};
 
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -30,6 +53,8 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [natType, setNatType] = useState<string>('Unknown');
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
+
+  const invertedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -76,7 +101,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           id: Date.now().toString(),
           text: inputText,
           sender: 'me',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: new Date().toISOString(),
         };
         setMessages([...messages, newMessage]);
         setInputText('');
@@ -86,24 +111,49 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const renderMessage = ({ item }: { item: Message }) => {
+  const renderMessage = ({ item, index }: { item: Message; index: number }) => {
     const isMe = item.sender === 'me';
+    
+    // Inverted list: newest is at index 0, oldest is at messages.length - 1
+    const prevMessage = invertedMessages[index + 1]; // Older message
+    
+    let showTimeHeader = false;
+    if (!prevMessage) {
+      showTimeHeader = true;
+    } else {
+      const currentTime = new Date(item.timestamp).getTime();
+      const prevTime = new Date(prevMessage.timestamp).getTime();
+      // Show header if gap > 30 minutes
+      if (currentTime - prevTime > 30 * 60 * 1000) {
+        showTimeHeader = true;
+      }
+    }
+
     return (
-      <View
-        style={[
-          styles.messageContainer,
-          isMe ? styles.sentContainer : styles.receivedContainer,
-        ]}
-      >
+      <View>
+        {showTimeHeader && (
+          <Text style={styles.timeHeader}>{formatChatMessageDate(item.timestamp)}</Text>
+        )}
         <View
           style={[
-            styles.bubble,
-            isMe ? styles.sentBubble : styles.receivedBubble,
+            styles.messageContainer,
+            isMe ? styles.sentContainer : styles.receivedContainer,
           ]}
         >
-          <Text style={[styles.messageText, isMe ? styles.sentText : styles.receivedText]}>
-            {item.text}
-          </Text>
+          <View style={isMe ? styles.sentMessageWrapper : styles.receivedMessageWrapper}>
+            <View
+              style={[
+                styles.bubble,
+                isMe ? styles.sentBubble : styles.receivedBubble,
+              ]}
+            >
+              <Text style={[styles.messageText, isMe ? styles.sentText : styles.receivedText]}>
+                {item.text}
+              </Text>
+            </View>
+            <View style={[styles.tailCircle, styles.tailCircleMedium, isMe ? styles.sentTailMedium : styles.receivedTailMedium]} />
+            <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />
+          </View>
         </View>
       </View>
     );
@@ -139,7 +189,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         <FlatList
-          data={[...messages].reverse()} // Reverse for inverted FlatList
+          data={invertedMessages}
           renderItem={renderMessage}
           keyExtractor={(item) => item.id}
           style={styles.thread}
@@ -162,7 +212,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             <TouchableOpacity onPress={handleSend} disabled={!inputText.trim()}>
               <SendIcon
                 size={24}
-                color={inputText.trim() ? '#007AFF' : '#C6C6C8'}
+                color={inputText.trim() ? '#32a87d' : '#C6C6C8'}
               />
             </TouchableOpacity>
           </View>
