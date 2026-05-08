@@ -25,6 +25,10 @@ done
 
 # Optionally rebuild native libraries
 if $REBUILD; then
+  # Kill stuck Xcode build services that often cause PIF transfer errors
+  echo "Killing stuck Xcode build services..."
+  killall -9 com.apple.dt.SKAgent SWBBuildService 2>/dev/null || true
+
   # Clean DerivedData for bingle_ux to ensure a fresh build.
   # This resolves "Build input file cannot be found" errors related to XCFrameworks
   # and stale build database locks.
@@ -70,6 +74,15 @@ fi
 
 # Run the app
 echo "Starting bingle_ux on iOS Simulator..."
+
+# Check if Xcode is running and warn about potential PIF conflicts
+if pgrep -x "Xcode" > /dev/null; then
+  echo "Warning: Xcode is currently running. This can sometimes cause"
+  echo "'unable to initiate PIF transfer session' errors due to build lock conflicts."
+  echo "If the build fails, try closing Xcode and running this script again."
+  echo ""
+fi
+
 cd "$PROJECT_DIR"
 
 EXTRA_PARAMS="-parallelizeTargets"

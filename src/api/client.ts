@@ -10,6 +10,7 @@ import {
   NativeEventEmitter,
     NativeModules,
     DeviceEventEmitter,
+    Platform,
 } from 'react-native';
 
 import RNFS from 'react-native-fs';
@@ -48,29 +49,64 @@ export interface BingleClient {
   handleLookup(handle: string): Promise<{ id: string } | null>;
 }
 
-const localPath = `${RNFS.LibraryDirectoryPath}/Application Support/bingle_state.json`;
-console.log('localPath', localPath);
-
-const defaultConfig: BingleJsiConfig = {
+const defaultConfig: Partial<BingleJsiConfig> = {
   handle: null,
   passphrase: null,
   relay: false,
   static_ip: null,
   stun_servers: null,
-  stun_servers_file: "/Users/dev/dev/bingle_rust_branches/master/stunservers.txt",
-  node_file: "/Users/dev/dev/bingle_ux_rn/nodely_staging_testnet_node.json",
   log_level: 'debug',
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
   debug: true,
-  local: localPath,
 };
 
 let initialized = false;
 
 async function ensureInitialized() {
   if (!initialized) {
+    const statePath = Platform.OS === 'ios'
+      ? `${RNFS.LibraryDirectoryPath}/Application Support`
+      : RNFS.DocumentDirectoryPath;
+
+    // Ensure state directory exists
+    if (!(await RNFS.exists(statePath))) {
+      await RNFS.mkdir(statePath);
+    }
+
+    const localStateFile = `${statePath}/bingle_state.json`;
+
+    let stunServersFile = '';
+    let nodeFile = '';
+
+    if (Platform.OS === 'ios') {
+      stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
+      nodeFile = `${RNFS.MainBundlePath}/nodely_staging_testnet_node.json`;
+    } else {
+      stunServersFile = `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
+      nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_staging_testnet_node.json`;
+
+      // Copy from assets to DocumentDirectoryPath on Android
+      try {
+        if (!(await RNFS.exists(stunServersFile))) {
+          await RNFS.copyFileAssets('stunservers.txt', stunServersFile);
+        }
+        if (!(await RNFS.exists(nodeFile))) {
+          await RNFS.copyFileAssets('nodely_staging_testnet_node.json', nodeFile);
+        }
+      } catch (e) {
+        console.error('Failed to prepare config files on Android:', e);
+      }
+    }
+
+    const config: BingleJsiConfig = {
+      ...defaultConfig,
+      stun_servers_file: stunServersFile,
+      node_file: nodeFile,
+      local: localStateFile,
+    } as BingleJsiConfig;
+
     // Forward backend log messages to the JS console via native events
     if (NativeModules.BingleJsi) {
       const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
@@ -114,7 +150,7 @@ async function ensureInitialized() {
       console.warn('BingleJsi native module not found; event listeners skipped.');
     }
 
-    await initBingleJsi(defaultConfig);
+    await initBingleJsi(config);
     console.log('Initialization complete.')
 
     if (typeof BingleJsi.setListeningCallback === 'function') {

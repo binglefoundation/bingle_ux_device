@@ -6,3 +6,10 @@
 - ~~The app does not exit when we click or drag at the bottom bar~~
 - ~~We need a "Bingle" icon with an original phone bell type style that avoids other trademarked bell icons~~
 - ~~We need instructions to deploy to a physical dev mode iPhone~~ (Added to README.md)
+- ~~Intro UX when no known contacts~~
+- ~~Text entry should float to bottom when no conversation yet~~
+- ~~Back from Chat after a search should go to ConversationList~~
+- ~~Less whitespace between text box and keyboard~~
+- ~~conversation list search needs to do a handle lookup~~
+- need feedback on send, e.g. progress bar in text window
+- 

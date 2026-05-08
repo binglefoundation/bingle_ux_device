@@ -116,7 +116,20 @@ You've successfully run and modified your React Native App. :partying_face:
 
 # Troubleshooting
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+### iOS Build Errors
+
+#### "unable to initiate PIF transfer session"
+This error usually occurs when the command-line `xcodebuild` (used by `react-native run-ios`) conflicts with an open instance of the Xcode IDE that is also accessing the project.
+
+**Solutions:**
+1. **Close Xcode**: Quit the Xcode application and try running the script again.
+2. **Rebuild with Clean**: Run `bash scripts/run_ios.sh --rebuild`. This will kill stuck build processes and clear the `DerivedData` cache.
+3. **Manual Cleanup**: If the error persists, you can try killing the background build services manually:
+   ```sh
+   killall -9 com.apple.dt.SKAgent SWBBuildService
+   ```
+
+If you're having issues getting the above steps to work, see the official React Native [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
 
 # Learn More
 

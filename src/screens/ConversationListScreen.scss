@@ -119,3 +119,16 @@
   color: $ios-gray;
   line-height: 20px;
 }
+
+.emptyContainer {
+  padding: 60px 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyText {
+  font-size: 17px;
+  color: $ios-gray;
+  text-align: center;
+  line-height: 24px;
+}

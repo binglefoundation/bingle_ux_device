@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Conversation } from '../api/client';
+import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ConversationListScreen.scss';
 
@@ -41,6 +41,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [lookupResult, setLookupResult] = useState<Contact | null>(null);
   const [natType, setNatType] = useState<string>('Unknown');
   const [myHandle, setMyHandle] = useState<string>('');
   const { showBoundary } = useErrorBoundary();
@@ -80,16 +81,78 @@ const ConversationListScreen = ({ navigation }: any) => {
     };
   }, [showBoundary]);
 
+  useEffect(() => {
+    if (!searchQuery || searchQuery.trim().length < 2) {
+      setLookupResult(null);
+      return;
+    }
+
+    const doLookup = async () => {
+      const handle = searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery;
+      
+      // Don't lookup if it looks like we are typing a search for something already there
+      const alreadyInConversations = conversations.some(
+        c => c.contact.handle.toLowerCase() === handle.toLowerCase() || 
+             c.contact.name.toLowerCase() === handle.toLowerCase()
+      );
+      
+      if (alreadyInConversations) {
+        setLookupResult(null);
+        return;
+      }
+
+      try {
+        const result = await client.handleLookup(handle);
+        if (result) {
+          setLookupResult({
+            id: result.id,
+            name: handle,
+            handle: handle,
+          });
+        } else {
+          setLookupResult(null);
+        }
+      } catch (error) {
+        setLookupResult(null);
+      }
+    };
+
+    const debounce = setTimeout(doLookup, 500);
+    return () => clearTimeout(debounce);
+  }, [searchQuery, conversations]);
+
   const filteredConversations = conversations.filter((conv) =>
     conv.contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const displayData = [...filteredConversations];
+  if (lookupResult && !filteredConversations.find(c => c.contact.handle === lookupResult.handle)) {
+    displayData.push({
+      contact: lookupResult,
+      lastMessage: undefined,
+    } as Conversation);
+  }
+
+
+  const handleSelect = async (contact: Contact) => {
+    try {
+      // If we're starting a chat with someone not in our conversations/contacts,
+      // adding them to contacts ensures they show up correctly.
+      const allContacts = await client.getContacts();
+      if (!allContacts.find(c => c.handle === contact.handle)) {
+        await client.addContact({ name: contact.name, handle: contact.handle });
+      }
+    } catch (error) {
+      console.info('Failed to add contact on selection:', error);
+    }
+    navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
+  };
 
   const renderItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.itemRow}
-      onPress={() => navigation.navigate('Chat', { handle: item.contact.handle, name: item.contact.name })}
+      onPress={() => handleSelect(item.contact)}
     >
       <View style={styles.avatarContainer}>
         <AvatarPlaceholder size={50} />
@@ -120,7 +183,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         <NatIndicator natType={natType} size={24} />
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
-          <Text style={styles.headerTitle}> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
+          <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail"> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
           <ComposeIcon size={24} />
@@ -134,7 +197,7 @@ const ConversationListScreen = ({ navigation }: any) => {
               <Text style={styles.searchIcon}>🔍</Text>
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search"
+                placeholder="Search for contact or conversation"
                 placeholderTextColor="#8E8E93"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -143,11 +206,22 @@ const ConversationListScreen = ({ navigation }: any) => {
           </View>
         }
         stickyHeaderIndices={[0]}
-        data={filteredConversations}
+        data={displayData}
         renderItem={renderItem}
         keyExtractor={(item) => item.contact.id}
         style={styles.list}
         keyboardDismissMode="on-drag"
+        ListEmptyComponent={
+          !searchQuery ? (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>
+                No conversations yet.{"\n\n"}
+                Search for a contact to start chatting!{"\n"}
+                Try searching for 'relay' or 'echo' to test your connection.
+              </Text>
+            </View>
+          ) : null
+        }
       />
     </View>
   );

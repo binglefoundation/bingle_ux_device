@@ -71,7 +71,7 @@ const NewMessageScreen = ({ navigation }: any) => {
       if (!allContacts.find(c => c.handle === contact.handle)) {
         await client.addContact({ name: contact.name, handle: contact.handle });
       }
-      navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
+      navigation.replace('Chat', { handle: contact.handle, name: contact.name });
     } catch (error) {
       console.info('Selection failed:', error);
       setLookupFailed(true);

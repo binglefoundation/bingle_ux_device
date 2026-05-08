@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   DeviceEventEmitter,
+  Keyboard,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -51,6 +52,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
 
@@ -76,6 +78,11 @@ const ChatScreen = ({ route, navigation }: any) => {
     };
     fetchData();
 
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setIsKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setIsKeyboardVisible(false));
+
     const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
       fetchData();
     });
@@ -87,6 +94,8 @@ const ChatScreen = ({ route, navigation }: any) => {
     });
 
     return () => {
+      showSub.remove();
+      hideSub.remove();
       subscription.remove();
       listeningSubscription.remove();
       clearTimeout(focusTimer);
@@ -173,7 +182,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
-          <Text style={styles.headerName}>{name}</Text>
+          <Text style={styles.headerName} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
         </View>
         <View style={styles.headerRight}>
           <NatIndicator natType={natType} size={20} />
@@ -186,7 +195,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoidingView}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        keyboardVerticalOffset={0}
       >
         <FlatList
           data={invertedMessages}
@@ -198,7 +207,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           keyboardDismissMode="interactive"
         />
 
-        <View style={[styles.inputToolbar, { paddingBottom: insets.bottom + 8 }]}>
+        <View style={[styles.inputToolbar, { paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8 }]}>
           <View style={styles.inputFieldContainer}>
             <TextInput
               ref={inputRef}
