@@ -25,9 +25,9 @@ done
 
 # Optionally rebuild native libraries
 if $REBUILD; then
-  # Kill stuck Xcode build services that often cause PIF transfer errors
-  echo "Killing stuck Xcode build services..."
-  killall -9 com.apple.dt.SKAgent SWBBuildService 2>/dev/null || true
+  # Kill stuck Xcode build services and Simulator services that often cause launch errors
+  echo "Killing stuck Xcode and Simulator services..."
+  killall -9 com.apple.dt.SKAgent SWBBuildService Simulator CoreSimulatorService 2>/dev/null || true
 
   # Clean DerivedData for bingle_ux to ensure a fresh build.
   # This resolves "Build input file cannot be found" errors related to XCFrameworks
@@ -41,6 +41,9 @@ if $REBUILD; then
       rm -rf "$dd"
     fi
   done
+  # Clean Pods and Podfile.lock to force CocoaPods to re-read podspecs
+  echo "Cleaning CocoaPods artifacts..."
+  rm -rf "$PROJECT_DIR/ios/Pods" "$PROJECT_DIR/ios/Podfile.lock"
 
   echo "Rebuilding bingle_jsi iOS native libraries..."
   cd "$JSI_DIR"
@@ -82,6 +85,23 @@ if pgrep -x "Xcode" > /dev/null; then
   echo "If the build fails, try closing Xcode and running this script again."
   echo ""
 fi
+
+# Ensure a simulator is booted and ready to avoid "Locked" errors
+echo "Ensuring iOS Simulator is booted and ready..."
+# If no simulator is booted, this might fail, which is fine as run-ios will handle it.
+# But if one IS booted, we want to ensure it's ready.
+xcrun simctl boot booted 2>/dev/null || true
+
+# Check if it's locked (0 = unlocked, 1 = locked)
+LOCK_STATE=$(xcrun simctl spawn booted notifyutil -g com.apple.springboard.lockstate 2>/dev/null | awk '{print $2}' || echo "0")
+if [ "$LOCK_STATE" = "1" ]; then
+  echo "⚠️  Warning: Simulator is LOCKED. Please unlock it manually in the Simulator app."
+  # Attempt to wake it up
+  xcrun simctl openurl booted "about:blank" 2>/dev/null || true
+fi
+
+echo "Waiting for simulator readiness..."
+xcrun simctl bootstatus booted -b 2>/dev/null || true
 
 cd "$PROJECT_DIR"
 

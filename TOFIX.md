@@ -11,5 +11,5 @@
 - ~~Back from Chat after a search should go to ConversationList~~
 - ~~Less whitespace between text box and keyboard~~
 - ~~conversation list search needs to do a handle lookup~~
-- need feedback on send, e.g. progress bar in text window
+- ~~need feedback on send, e.g. progress bar in text window~~
 - 

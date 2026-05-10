@@ -81,10 +81,14 @@ export const HelpCircleIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
 
 export const BingleIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    {/* Stylized 'B' using vintage telephone ringer gongs */}
+    {/* Stylized 'B' using vintage telephone ringer gongs and clappers */}
     <Path d="M6 4V20" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
     <Circle cx="13" cy="8" r="4.5" stroke={color} strokeWidth="2" />
     <Circle cx="13" cy="16" r="4.5" stroke={color} strokeWidth="2" />
-    <Circle cx="6" cy="12" r="1.5" fill={color} />
+    {/* Clappers/Strikers */}
+    <Path d="M6 8H10" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    <Path d="M6 16H10" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    <Circle cx="10" cy="8" r="1.5" fill={color} />
+    <Circle cx="10" cy="16" r="1.5" fill={color} />
   </Svg>
 );

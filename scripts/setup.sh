@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 #
-# Setup the bingle_ux React Native app for iOS and Android.
-#
 # This script:
 #   1. Builds the bingle_jsi native libraries for iOS and Android
 #   2. Runs `npm install`
@@ -44,6 +42,9 @@ echo ""
 if [[ "$(uname)" == "Darwin" ]]; then
   echo "Step 3: Installing CocoaPods dependencies..."
   cd "$PROJECT_DIR/ios"
+  # Clean Pods to ensure fresh installation and pick up podspec changes
+  echo "Cleaning old Pods..."
+  rm -rf Pods Podfile.lock
   # Disable prebuilt React Native Core to avoid missing VFS template error
   export RCT_USE_PREBUILT_RNCORE=0
   export RCT_USE_RN_DEP=0

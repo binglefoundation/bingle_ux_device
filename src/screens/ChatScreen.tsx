@@ -9,6 +9,7 @@ import {
   Platform,
   DeviceEventEmitter,
   Keyboard,
+  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -53,10 +54,27 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
 
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages]);
+
+  useEffect(() => {
+    if (isSending) {
+      Animated.loop(
+        Animated.timing(progressAnim, {
+          toValue: 1,
+          duration: 1500,
+          useNativeDriver: false,
+        })
+      ).start();
+    } else {
+      progressAnim.stopAnimation();
+      progressAnim.setValue(0);
+    }
+  }, [isSending, progressAnim]);
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -103,19 +121,25 @@ const ChatScreen = ({ route, navigation }: any) => {
   }, [handle, showBoundary]);
 
   const handleSend = async () => {
-    if (inputText.trim()) {
+    if (inputText.trim() && !isSending) {
+      const textToSend = inputText;
+      setInputText('');
+      setIsSending(true);
+      
       try {
-        await client.sendMessageToHandle(handle, inputText);
+        await client.sendMessageToHandle(handle, textToSend);
         const newMessage: Message = {
           id: Date.now().toString(),
-          text: inputText,
+          text: textToSend,
           sender: 'me',
           timestamp: new Date().toISOString(),
         };
-        setMessages([...messages, newMessage]);
-        setInputText('');
+        setMessages(prev => [...prev, newMessage]);
       } catch (error) {
+        setInputText(textToSend); // Restore text on error
         showBoundary(error);
+      } finally {
+        setIsSending(false);
       }
     }
   };
@@ -217,13 +241,29 @@ const ChatScreen = ({ route, navigation }: any) => {
               placeholder="Bingle message"
               multiline
               autoFocus={true}
+              editable={!isSending}
             />
-            <TouchableOpacity onPress={handleSend} disabled={!inputText.trim()}>
+            <TouchableOpacity onPress={handleSend} disabled={!inputText.trim() || isSending}>
               <SendIcon
                 size={24}
-                color={inputText.trim() ? '#32a87d' : '#C6C6C8'}
+                color={inputText.trim() && !isSending ? '#32a87d' : '#C6C6C8'}
               />
             </TouchableOpacity>
+            {isSending && (
+              <View style={styles.progressBarContainer}>
+                <Animated.View 
+                  style={[
+                    styles.progressBar, 
+                    { 
+                      width: progressAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['0%', '100%'],
+                      }) 
+                    }
+                  ]} 
+                />
+              </View>
+            )}
           </View>
         </View>
       </KeyboardAvoidingView>
