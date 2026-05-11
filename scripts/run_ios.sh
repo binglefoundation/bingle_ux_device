@@ -15,10 +15,13 @@ JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
 
 REBUILD=false
 NO_BUILD=false
+VERBOSE=false
+RUN_IOS_ARGS=()
 for arg in "$@"; do
   case "$arg" in
     --rebuild) REBUILD=true ;;
     --no-build) NO_BUILD=true ;;
+    --verbose) VERBOSE=true ;;
     *) echo "Unknown argument: $arg"; exit 1 ;;
   esac
 done
@@ -28,6 +31,9 @@ if $REBUILD; then
   # Kill stuck Xcode build services and Simulator services that often cause launch errors
   echo "Killing stuck Xcode and Simulator services..."
   killall -9 com.apple.dt.SKAgent SWBBuildService Simulator CoreSimulatorService 2>/dev/null || true
+  
+  # Give services a moment to shut down and for the system to recover
+  sleep 5
 
   # Clean DerivedData for bingle_ux to ensure a fresh build.
   # This resolves "Build input file cannot be found" errors related to XCFrameworks
@@ -88,26 +94,47 @@ fi
 
 # Ensure a simulator is booted and ready to avoid "Locked" errors
 echo "Ensuring iOS Simulator is booted and ready..."
-# If no simulator is booted, this might fail, which is fine as run-ios will handle it.
-# But if one IS booted, we want to ensure it's ready.
-xcrun simctl boot booted 2>/dev/null || true
 
-# Check if it's locked (0 = unlocked, 1 = locked)
-LOCK_STATE=$(xcrun simctl spawn booted notifyutil -g com.apple.springboard.lockstate 2>/dev/null | awk '{print $2}' || echo "0")
-if [ "$LOCK_STATE" = "1" ]; then
-  echo "⚠️  Warning: Simulator is LOCKED. Please unlock it manually in the Simulator app."
-  # Attempt to wake it up
-  xcrun simctl openurl booted "about:blank" 2>/dev/null || true
+# Find the best simulator to use: prefer an already booted one, otherwise pick a recent iPhone
+BOOTED_SIM_ID=$(xcrun simctl list devices | grep "(Booted)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/')
+
+if [[ -z "$BOOTED_SIM_ID" ]]; then
+  echo "No booted simulator found. Looking for an iPhone simulator..."
+  # Prefer iPhone 16 or 15
+  TARGET_SIM_ID=$(xcrun simctl list devices | grep -E "iPhone 1[56]" | grep -v "(unavailable)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/')
+  if [[ -n "$TARGET_SIM_ID" ]]; then
+    echo "Booting simulator $TARGET_SIM_ID..."
+    xcrun simctl boot "$TARGET_SIM_ID" 2>/dev/null || true
+    open -a Simulator
+    BOOTED_SIM_ID="$TARGET_SIM_ID"
+  fi
 fi
 
-echo "Waiting for simulator readiness..."
-xcrun simctl bootstatus booted -b 2>/dev/null || true
+if [[ -n "$BOOTED_SIM_ID" ]]; then
+  echo "Using simulator ID: $BOOTED_SIM_ID"
+  RUN_IOS_ARGS+=(--udid "$BOOTED_SIM_ID")
+  # Check if it's locked (0 = unlocked, 1 = locked)
+  LOCK_STATE=$(xcrun simctl spawn "$BOOTED_SIM_ID" notifyutil -g com.apple.springboard.lockstate 2>/dev/null | awk '{print $2}' || echo "0")
+  if [ "$LOCK_STATE" = "1" ]; then
+    echo "⚠️  Warning: Simulator is LOCKED. Please unlock it manually in the Simulator app."
+    # Attempt to wake it up
+    xcrun simctl openurl "$BOOTED_SIM_ID" "about:blank" 2>/dev/null || true
+  fi
+  echo "Waiting for simulator readiness..."
+  xcrun simctl bootstatus "$BOOTED_SIM_ID" -b 2>/dev/null || true
+else
+  echo "Warning: Could not find or boot a specific simulator. Falling back to default 'booted'."
+  xcrun simctl boot booted 2>/dev/null || true
+  xcrun simctl bootstatus booted -b 2>/dev/null || true
+fi
 
 cd "$PROJECT_DIR"
 
 EXTRA_PARAMS="-parallelizeTargets"
 
-RUN_IOS_ARGS=()
+if $VERBOSE; then
+  RUN_IOS_ARGS+=(--verbose)
+fi
 if $NO_BUILD; then
   # Try to find a pre-built app to skip building
   APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" -name "bingle_ux.app" -path "*/Build/Products/Debug-iphonesimulator/*" -type d -print -quit 2>/dev/null || true)
