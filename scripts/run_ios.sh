@@ -17,6 +17,14 @@ REBUILD=false
 NO_BUILD=false
 VERBOSE=false
 RUN_IOS_ARGS=()
+
+# Force a writable project-local temp dir for Metro/Jest cache files.
+# This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.
+SAFE_TMPDIR="$PROJECT_DIR/tmp/system-tmp"
+mkdir -p "$SAFE_TMPDIR"
+chmod 700 "$SAFE_TMPDIR" 2>/dev/null || true
+export TMPDIR="$SAFE_TMPDIR"
+
 for arg in "$@"; do
   case "$arg" in
     --rebuild) REBUILD=true ;;
@@ -33,7 +41,16 @@ if $REBUILD; then
   killall -9 com.apple.dt.SKAgent SWBBuildService Simulator CoreSimulatorService 2>/dev/null || true
   
   # Give services a moment to shut down and for the system to recover
-  sleep 5
+  echo "Waiting for simulator services to recover..."
+  sleep 10
+  
+  # Wait for CoreSimulatorService to be ready
+  for i in {1..10}; do
+    if xcrun simctl list devices > /dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
 
   # Clean DerivedData for bingle_ux to ensure a fresh build.
   # This resolves "Build input file cannot be found" errors related to XCFrameworks
@@ -56,6 +73,13 @@ if $REBUILD; then
   bash scripts/build_ios.sh
   cd "$PROJECT_DIR"
   echo ""
+
+  echo "Cleaning Metro cache..."
+  rm -rf "$TMPDIR/metro-cache"* 2>/dev/null || true
+  rm -rf "$TMPDIR/haste-map"* 2>/dev/null || true
+  rm -rf "$PROJECT_DIR/tmp/metro-cache" 2>/dev/null || true
+  rm -rf "$PROJECT_DIR/tmp/metro-file-map" 2>/dev/null || true
+  
   echo "Re-installing pods..."
   cd "$PROJECT_DIR/ios"
   # Disable prebuilt React Native Core to avoid missing VFS template error
@@ -84,6 +108,11 @@ fi
 # Run the app
 echo "Starting bingle_ux on iOS Simulator..."
 
+# Clear stale Metro file-map entries in the current temp dir.
+rm -f "$TMPDIR"/metro-file-map-* 2>/dev/null || true
+rm -rf "$PROJECT_DIR/tmp/metro-cache" 2>/dev/null || true
+rm -rf "$PROJECT_DIR/tmp/metro-file-map" 2>/dev/null || true
+
 # Check if Xcode is running and warn about potential PIF conflicts
 if pgrep -x "Xcode" > /dev/null; then
   echo "Warning: Xcode is currently running. This can sometimes cause"
@@ -96,16 +125,25 @@ fi
 echo "Ensuring iOS Simulator is booted and ready..."
 
 # Find the best simulator to use: prefer an already booted one, otherwise pick a recent iPhone
-BOOTED_SIM_ID=$(xcrun simctl list devices | grep "(Booted)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/')
+BOOTED_SIM_ID=$(xcrun simctl list devices | grep "(Booted)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/' || true)
 
 if [[ -z "$BOOTED_SIM_ID" ]]; then
   echo "No booted simulator found. Looking for an iPhone simulator..."
   # Prefer iPhone 16 or 15
-  TARGET_SIM_ID=$(xcrun simctl list devices | grep -E "iPhone 1[56]" | grep -v "(unavailable)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/')
+  TARGET_SIM_ID=$(xcrun simctl list devices | grep -E "iPhone 1[56]" | grep -v "(unavailable)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/' || true)
+  
+  if [[ -z "$TARGET_SIM_ID" ]]; then
+    # Fallback to any iPhone
+    TARGET_SIM_ID=$(xcrun simctl list devices | grep "iPhone" | grep -v "(unavailable)" | head -n 1 | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/' || true)
+  fi
+
   if [[ -n "$TARGET_SIM_ID" ]]; then
     echo "Booting simulator $TARGET_SIM_ID..."
     xcrun simctl boot "$TARGET_SIM_ID" 2>/dev/null || true
-    open -a Simulator
+    # On macOS, this opens the Simulator app
+    if [[ "$(uname)" == "Darwin" ]]; then
+      open -a Simulator
+    fi
     BOOTED_SIM_ID="$TARGET_SIM_ID"
   fi
 fi
@@ -113,6 +151,12 @@ fi
 if [[ -n "$BOOTED_SIM_ID" ]]; then
   echo "Using simulator ID: $BOOTED_SIM_ID"
   RUN_IOS_ARGS+=(--udid "$BOOTED_SIM_ID")
+  
+  # Ensure the simulator app is open
+  if [[ "$(uname)" == "Darwin" ]]; then
+    open -a Simulator
+  fi
+
   # Check if it's locked (0 = unlocked, 1 = locked)
   LOCK_STATE=$(xcrun simctl spawn "$BOOTED_SIM_ID" notifyutil -g com.apple.springboard.lockstate 2>/dev/null | awk '{print $2}' || echo "0")
   if [ "$LOCK_STATE" = "1" ]; then
@@ -130,6 +174,12 @@ fi
 
 cd "$PROJECT_DIR"
 
+# Start Metro if not running
+if ! lsof -i :8081 -stcp:LISTEN > /dev/null 2>&1; then
+  echo "Metro packager is not running. It will be started by react-native run-ios"
+  echo "or you can start it manually with 'npm start'."
+fi
+
 EXTRA_PARAMS="-parallelizeTargets"
 
 if $VERBOSE; then
@@ -146,4 +196,5 @@ if $NO_BUILD; then
   fi
 fi
 
+echo "Executing: npx react-native run-ios ${RUN_IOS_ARGS[@]} --extra-params $EXTRA_PARAMS"
 npx react-native run-ios "${RUN_IOS_ARGS[@]}" --extra-params "$EXTRA_PARAMS"

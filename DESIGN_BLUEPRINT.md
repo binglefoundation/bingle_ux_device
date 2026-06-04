@@ -57,11 +57,20 @@ The individual conversation view.
         *   **Container:** View (Max-Width: 75%, Margin-Bottom: 14px, Relative positioning)
         *   **Main Bubble:** View (Padding: 10px, Background: `#c3e3c8`, Rounded: 18px, Border: 1.5px Darker Green)
         *   **Tail:** Two separate circles (Medium and Small) positioned at the bottom right, descending.
+        *   **Info Button:** Small icon button (e.g., `info_icon.svg`) anchored near the bubble.
+        *   **Info Popover (on tap):**
+            *   `Algo address` = id
+            *   `Sent` = either `<pending>` or timestamp
         *   **Text:** Black, 17pt.
     *   **Received Bubble (Left Aligned):**
         *   **Container:** View (Max-Width: 75%, Margin-Bottom: 14px, Relative positioning)
         *   **Main Bubble:** View (Padding: 10px, Background: `#fff9c4`, Rounded: 18px, Border: 1.5px Darker Yellow)
         *   **Tail:** Two separate circles (Medium and Small) positioned at the bottom left, descending.
+        *   **Info Button:** Small icon button (e.g., `info_icon.svg`) anchored near the bubble.
+        *   **Info Popover (on tap):**
+            *   `Algo address` = id
+            *   `Cipher` = cipher suite
+            *   `Timestamp` = timestamp
         *   **Text:** Black, 17pt.
 3.  **Input Toolbar (Sticky Bottom)**
     *   **Container:** View (Row, Align: Center, Padding: 8px, Background: `#F9F9F9`, Border-Top: 0.5px)
@@ -95,6 +104,7 @@ Screen to search and select contacts for a new conversation.
 *   **Search:** Typing in the "To:" field of New Message screen triggers a debounced search across contacts. It also performs a global handle lookup via the API to find users not in the contact list.
 *   **Selection:** Tapping a contact in the suggestions list adds them to the local contacts (if not already present) and navigates to the "Chat Screen" using their handle.
 *   **Text Input:** The Input Toolbar should stay above the keyboard when it's active (`KeyboardAvoidingView` in React Native).
+*   **Message Metadata:** Each sent and received bubble has a small info button. Tapping it opens a compact info box with metadata (`Algo address`, delivery state or timestamps, and cipher details for received messages).
 
 ## 6. API Integration
 The application uses the `bingle-server-api` to interact with a Bingle server.
@@ -103,10 +113,11 @@ The application uses the `bingle-server-api` to interact with a Bingle server.
 *   **Live Mode:** Use `npm run dev` to connect to a server at `http://localhost:12121`.
 *   **Initialization Flow:**
     *   On startup, the app calls `/local/keypairStatus`.
+    *   **Blockchain Availability:** If any blockchain operation (`keypairStatus`, `generateKeypair`, `registerKeypair`, `handleLookup`) returns a `NoBlockchain` error, the app displays the `Blockchain Error Screen`.
     *   If status is `ACTIVE`, the main application is displayed.
     *   If status is `None`, the app calls `/local/generateKeypair` and displays the `Activate Screen`.
     *   If status is `UNFUNDED`, the `Activate Screen` is displayed showing the `requiredAlgo`.
-    *   When the `Activate Screen` is shown, the app polls `/local/keypairStatus` every 10 seconds to detect funding.
+    *   When the `Activate Screen` is shown, the app polls `/local/keypairStatus` every 30 seconds to detect funding.
     *   If status is `FUNDED`, a `Stage 2 activation page` (Register Handle) is displayed.
     *   The `Conversation List` screen displays the current NAT type, fetched from `/getNatType`.
 *   **Handle-based Routing:** Chat screens use the recipient's handle in the URL (e.g., `/chat/alice`). This ensures the handle is available for display even if the contact is not in the local store.
@@ -124,13 +135,29 @@ The application uses the `bingle-server-api` to interact with a Bingle server.
 *   `POST /sendMessageToHandle`: Sends a message to a user by their handle.
 *   `GET /handleLookup`: Looks up a user's ID by their handle.
 
+---
+
+## 7. Screen: Blockchain Error
+Displayed when the application cannot communicate with the blockchain (e.g., no internet).
+
+### Layout Hierarchy
+1.  **Icon:** Image (`wifi_off_icon.svg` or similar, Large, Grey)
+2.  **Title:** "Blockchain Connection Error" (Bold, 22pt)
+3.  **Message:** "Bingle requires a connection to the blockchain to verify your account. Please check your internet connection and try again." (Grey, 17pt, Center Aligned)
+4.  **Action:** Activity Indicator (Small) + Text "Retrying connection..."
+
+### Interaction Logic
+*   **Automatic Retry:** The screen automatically retries `getKeypairStatus` every 30 seconds.
+*   **Recovery:** Once `getKeypairStatus` succeeds without a `NoBlockchain` error, the app automatically transitions back to the previous flow (Initialization or Activation).
+
 ## 8. Error Handling
 The application uses `react-error-boundary` to handle both runtime and API errors.
 
 *   **Global Error Boundary:** Wraps the entire application to catch unexpected crashes.
 *   **API Errors:** Async data fetching in screens (ConversationList, ChatScreen, etc.) uses the `showBoundary` hook to trigger the error screen if a request fails.
+*   **Blockchain Errors:** Specific handling for `NoBlockchain` errors. These do not trigger the global error boundary but instead navigate to the `Blockchain Error Screen` for automated recovery.
 *   **Error Screen:** A dedicated UI (`ErrorScreen.tsx`) displays the error message, technical details (stack trace), and a "Try Again" button to retry the failed operation or re-initialize the app.
-*   **Initialization Errors:** If the startup check for keypair status fails, a specific error screen is shown to the user.
+*   **Initialization Errors:** If the startup check for keypair status fails for reasons other than blockchain connectivity, a specific error screen is shown to the user.
 
 ## 9. React Native Tips
 *   **Icons:** Use `react-native-svg` to render the provided SVG files.

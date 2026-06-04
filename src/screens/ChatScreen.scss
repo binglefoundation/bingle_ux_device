@@ -78,6 +78,12 @@
   width: 100%;
 }
 
+.activeMessageLayer {
+  position: relative;
+  z-index: 20;
+  elevation: 20;
+}
+
 .sentContainer {
   justify-content: flex-end;
 }
@@ -101,6 +107,7 @@
 }
 
 .bubble {
+  position: relative;
   padding-horizontal: 12px;
   padding-vertical: 8px;
   border-radius: 18px;
@@ -110,6 +117,7 @@
   background-color: $ios-sent-bubble;
   border-width: 1.5px;
   border-color: darken($ios-sent-bubble, 25%);
+  padding-right: 34px;
   margin-bottom: 14px;
   margin-right: 14px;
 }
@@ -118,6 +126,7 @@
   background-color: $ios-received-bubble;
   border-width: 1.5px;
   border-color: darken($ios-received-bubble, 25%);
+  padding-left: 34px;
   margin-bottom: 14px;
   margin-left: 14px;
 }
@@ -165,6 +174,62 @@
   right: -6px;
   background-color: $ios-sent-bubble;
   border-color: darken($ios-sent-bubble, 25%);
+}
+
+.messageInfoButton {
+  position: absolute;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background-color: $ios-white;
+  border-width: 0.5px;
+  border-color: $ios-separator;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.sentInfoButton {
+  right: 6px;
+}
+
+.receivedInfoButton {
+  left: 6px;
+}
+
+.metadataPopover {
+  position: absolute;
+  bottom: 24px;
+  max-width: 240px;
+  background-color: rgba(28, 28, 30, 0.95);
+  border-radius: 10px;
+  padding-horizontal: 10px;
+  padding-vertical: 8px;
+  z-index: 4;
+}
+
+.sentMetadataPopover {
+  right: 0px;
+}
+
+.receivedMetadataPopover {
+  left: 0px;
+}
+
+.metadataLine {
+  color: $ios-white;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.metadataLabel {
+  color: #d1d1d6;
+  font-weight: 600;
+}
+
+.metadataValue {
+  color: $ios-white;
 }
 
 .messageText {

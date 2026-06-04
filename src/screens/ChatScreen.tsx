@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -47,14 +47,55 @@ const formatChatMessageDate = (dateString: string) => {
   }
 };
 
+export const formatMetadataTimestamp = (timestamp: string | null | undefined) => {
+  if (!timestamp) {
+    return 'Unknown';
+  }
+
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) {
+    return timestamp;
+  }
+
+  return parsed.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
+export const buildMessageMetadata = (message: Message) => {
+  const algoAddress = message.algoAddress ?? 'Unknown';
+
+  if (message.sender === 'me') {
+    return [
+      { label: 'Algo address', value: algoAddress },
+      {
+        label: 'Sent',
+        value: message.isPending ? '<pending>' : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
+      },
+    ];
+  }
+
+  return [
+    { label: 'Algo address', value: algoAddress },
+    { label: 'Cipher', value: message.cipherSuite ?? 'Unknown' },
+    { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
+  ];
+};
+
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
+  const [myAlgoAddress, setMyAlgoAddress] = useState<string | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [selectedMetadataMessageId, setSelectedMetadataMessageId] = useState<string | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
@@ -76,24 +117,27 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
   }, [isSending, progressAnim]);
 
+  const fetchData = useCallback(async () => {
+    try {
+      const [messagesData, natTypeData, keypairStatus] = await Promise.all([
+        client.getMessages(handle),
+        client.getNatType(),
+        client.getKeypairStatus(),
+      ]);
+      setMessages(messagesData);
+      setNatType(natTypeData);
+      setMyAlgoAddress(keypairStatus.address ?? null);
+    } catch (error) {
+      showBoundary(error);
+    }
+  }, [handle, showBoundary]);
+
   useEffect(() => {
     // Focus the input field when the screen appears
     const focusTimer = setTimeout(() => {
       inputRef.current?.focus();
     }, 500);
 
-    const fetchData = async () => {
-      try {
-        const [messagesData, natTypeData] = await Promise.all([
-          client.getMessages(handle),
-          client.getNatType(),
-        ]);
-        setMessages(messagesData);
-        setNatType(natTypeData);
-      } catch (error) {
-        showBoundary(error);
-      }
-    };
     fetchData();
 
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -118,24 +162,42 @@ const ChatScreen = ({ route, navigation }: any) => {
       listeningSubscription.remove();
       clearTimeout(focusTimer);
     };
-  }, [handle, showBoundary]);
+  }, [fetchData]);
 
   const handleSend = async () => {
     if (inputText.trim() && !isSending) {
-      const textToSend = inputText;
+      const textToSend = inputText.trim();
+      const pendingMessageId = `pending-${Date.now()}`;
+
+      const pendingMessage: Message = {
+        id: pendingMessageId,
+        text: textToSend,
+        sender: 'me',
+        timestamp: new Date().toISOString(),
+        sentAt: null,
+        isPending: true,
+        algoAddress: myAlgoAddress,
+        cipherSuite: null,
+      };
+
       setInputText('');
       setIsSending(true);
+      setMessages(prev => [...prev, pendingMessage]);
       
       try {
         await client.sendMessageToHandle(handle, textToSend);
-        const newMessage: Message = {
-          id: Date.now().toString(),
-          text: textToSend,
-          sender: 'me',
-          timestamp: new Date().toISOString(),
-        };
-        setMessages(prev => [...prev, newMessage]);
+        setMessages(prev => prev.map(message => (
+          message.id === pendingMessageId
+            ? {
+                ...message,
+                isPending: false,
+                sentAt: new Date().toISOString(),
+              }
+            : message
+        )));
+        await fetchData();
       } catch (error) {
+        setMessages(prev => prev.filter(message => message.id !== pendingMessageId));
         setInputText(textToSend); // Restore text on error
         showBoundary(error);
       } finally {
@@ -146,6 +208,8 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
     const isMe = item.sender === 'me';
+    const isMetadataVisible = selectedMetadataMessageId === item.id;
+    const metadataRows = buildMessageMetadata(item);
     
     // Inverted list: newest is at index 0, oldest is at messages.length - 1
     const prevMessage = invertedMessages[index + 1]; // Older message
@@ -163,7 +227,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
 
     return (
-      <View>
+      <View style={isMetadataVisible ? styles.activeMessageLayer : undefined}>
         {showTimeHeader && (
           <Text style={styles.timeHeader}>{formatChatMessageDate(item.timestamp)}</Text>
         )}
@@ -183,6 +247,22 @@ const ChatScreen = ({ route, navigation }: any) => {
               <Text style={[styles.messageText, isMe ? styles.sentText : styles.receivedText]}>
                 {item.text}
               </Text>
+              <TouchableOpacity
+                style={[styles.messageInfoButton, isMe ? styles.sentInfoButton : styles.receivedInfoButton]}
+                onPress={() => setSelectedMetadataMessageId(prev => (prev === item.id ? null : item.id))}
+              >
+                <InfoIcon size={14} color="#8E8E93" />
+              </TouchableOpacity>
+              {isMetadataVisible && (
+                <View style={[styles.metadataPopover, isMe ? styles.sentMetadataPopover : styles.receivedMetadataPopover]}>
+                  {metadataRows.map(row => (
+                    <Text key={row.label} style={styles.metadataLine}>
+                      <Text style={styles.metadataLabel}>{row.label}: </Text>
+                      <Text style={styles.metadataValue}>{row.value}</Text>
+                    </Text>
+                  ))}
+                </View>
+              )}
             </View>
             <View style={[styles.tailCircle, styles.tailCircleMedium, isMe ? styles.sentTailMedium : styles.receivedTailMedium]} />
             <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />

@@ -14,11 +14,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Copy, Check } from 'lucide-react-native';
 import { client, KeypairStatus } from '../api/client';
+import { BLOCKCHAIN_RETRY_INTERVAL } from '../constants';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 
-const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
+const ActivationScreen = ({ 
+  onActivated, 
+  onBlockchainError 
+}: { 
+  onActivated: () => void;
+  onBlockchainError: () => void;
+}) => {
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<KeypairStatus>('None');
   const [requiredAlgo, setRequiredAlgo] = useState<number | undefined>();
@@ -33,6 +40,10 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
     const checkStatus = async () => {
       try {
         const data = await client.getKeypairStatus();
+        if (data.status === 'NO_BLOCKCHAIN') {
+          onBlockchainError();
+          return;
+        }
         setStatus(data.status);
         setRequiredAlgo(data.requiredAlgo);
         setAddress(data.address);
@@ -40,14 +51,18 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
           onActivated();
         }
       } catch (error) {
-        showBoundary(error);
+        if (error instanceof Error && error.message === 'NoBlockchain') {
+          onBlockchainError();
+        } else {
+          showBoundary(error);
+        }
       }
     };
 
     checkStatus();
-    const interval = setInterval(checkStatus, 10000); // Poll every 10s
+    const interval = setInterval(checkStatus, BLOCKCHAIN_RETRY_INTERVAL);
     return () => clearInterval(interval);
-  }, [onActivated, showBoundary]);
+  }, [onActivated, onBlockchainError, showBoundary]);
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -57,8 +72,12 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
       setStatus(data.status);
       setRequiredAlgo(data.requiredAlgo);
       setAddress(data.address);
-    } catch (error) {
-      showBoundary(error);
+    } catch (error: any) {
+      if (error?.message === 'NoBlockchain') {
+        onBlockchainError();
+      } else {
+        showBoundary(error);
+      }
     } finally {
       setLoading(false);
     }
@@ -96,8 +115,12 @@ const ActivationScreen = ({ onActivated }: { onActivated: () => void }) => {
     try {
       await client.registerKeypair(handle);
       onActivated();
-    } catch (error) {
-      showBoundary(error);
+    } catch (error: any) {
+      if (error?.message === 'NoBlockchain') {
+        onBlockchainError();
+      } else {
+        showBoundary(error);
+      }
     } finally {
       setLoading(false);
     }

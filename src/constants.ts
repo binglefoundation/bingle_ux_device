@@ -1,0 +1,1 @@
+export const BLOCKCHAIN_RETRY_INTERVAL = 30000;

@@ -15,7 +15,7 @@ import {
 
 import RNFS from 'react-native-fs';
 
-export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED';
+export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN';
 
 export interface Contact {
   id: string;
@@ -29,6 +29,10 @@ export interface Message {
   text: string;
   sender: 'me' | string;
   timestamp: string;
+  algoAddress?: string | null;
+  cipherSuite?: string | null;
+  sentAt?: string | null;
+  isPending?: boolean;
 }
 
 export interface Conversation {
@@ -63,6 +67,15 @@ const defaultConfig: Partial<BingleJsiConfig> = {
 };
 
 let initialized = false;
+const senderIdByHandle = new Map<string, string>();
+
+type NativeStoredMessage = {
+  sender_handle: string;
+  recipient_handles: string[];
+  timestamp: number;
+  text: string;
+  cipher_suite?: string | null;
+};
 
 async function ensureInitialized() {
   if (!initialized) {
@@ -131,6 +144,13 @@ async function ensureInitialized() {
       });
 
       emitter.addListener('onMessage', (event: any) => {
+        const senderHandle = typeof event?.sender_handle === 'string' ? event.sender_handle : null;
+        const senderId = typeof event?.sender_id === 'string' ? event.sender_id : null;
+
+        if (senderHandle && senderId) {
+          senderIdByHandle.set(senderHandle, senderId);
+        }
+
         console.log('[Bingle/Message]', event);
         DeviceEventEmitter.emit('bingle:onMessage', event);
       });
@@ -168,11 +188,21 @@ async function ensureInitialized() {
 }
 
 const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
+  if ((s as any) === 'NoBlockchain') {
+    return 'NO_BLOCKCHAIN';
+  }
+
+  const enumValues = (JsiKeypairStatus as any) ?? {};
+  const activeStatus = enumValues.Active ?? 'ACTIVE';
+  const noneStatus = enumValues.None ?? 'None';
+  const unfundedStatus = enumValues.Unfunded ?? 'UNFUNDED';
+  const fundedStatus = enumValues.Funded ?? 'FUNDED';
+
   switch (s) {
-    case JsiKeypairStatus.Active: return 'ACTIVE';
-    case JsiKeypairStatus.None: return 'None';
-    case JsiKeypairStatus.Unfunded: return 'UNFUNDED';
-    case JsiKeypairStatus.Funded: return 'FUNDED';
+    case activeStatus: return 'ACTIVE';
+    case noneStatus: return 'None';
+    case unfundedStatus: return 'UNFUNDED';
+    case fundedStatus: return 'FUNDED';
     default: return 'None';
   }
 };
@@ -180,33 +210,57 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
 class JsiBingleClient implements BingleClient {
   async getKeypairStatus() {
     await ensureInitialized();
-    const resp = await BingleJsi.keypairStatus();
-    const status = mapStatus(resp.status as JsiKeypairStatus);
+    try {
+      const resp = await BingleJsi.keypairStatus();
+      const status = mapStatus(resp.status as JsiKeypairStatus);
 
-    if (status === 'ACTIVE') {
-      const started = await BingleJsi.isStarted();
-      if (!started) {
-        console.log('Keypair status ACTIVE but Bingle not started. Starting now...');
-        await BingleJsi.start();
+      if (status === 'ACTIVE') {
+        const started = await BingleJsi.isStarted();
+        if (!started) {
+          console.log('Keypair status ACTIVE but Bingle not started. Starting now...');
+          await BingleJsi.start();
+        }
       }
-    }
 
-    return {
-      status,
-      requiredAlgo: resp.required_algo ?? undefined,
-      address: resp.id ?? undefined,
-      handle: resp.handle ?? undefined,
-    };
+      return {
+        status,
+        requiredAlgo: resp.required_algo ?? undefined,
+        address: resp.id ?? undefined,
+        handle: resp.handle ?? undefined,
+      };
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        return { status: 'NO_BLOCKCHAIN' as KeypairStatus };
+      }
+      throw error;
+    }
   }
 
   async generateKeypair() {
     await ensureInitialized();
-    await BingleJsi.generateKeypair();
+    try {
+      await BingleJsi.generateKeypair();
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
+      throw error;
+    }
   }
 
   async registerKeypair(handle: string) {
     await ensureInitialized();
-    await BingleJsi.registerKeypair(handle);
+    try {
+      await BingleJsi.registerKeypair(handle);
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
+      throw error;
+    }
   }
 
   async getNatType() {
@@ -237,11 +291,16 @@ class JsiBingleClient implements BingleClient {
 
   async getMessages(handle: string) {
     await ensureInitialized();
-    const all = await BingleJsi.getMessages();
-    const status = await BingleJsi.keypairStatus();
+    const [all, status, contacts] = await Promise.all([
+      BingleJsi.getMessages(),
+      BingleJsi.keypairStatus(),
+      BingleJsi.getContacts(),
+    ]);
     const myHandle = status.handle;
+    const myId = status.id;
+    const contactIdByHandle = new Map(contacts.map(c => [c.handle, c.id]));
 
-    return all
+    return (all as NativeStoredMessage[])
       .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
       .map(m => ({
         // Use a more stable ID based on content and timestamp to avoid random ID issues
@@ -249,6 +308,12 @@ class JsiBingleClient implements BingleClient {
         text: m.text,
         sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
         timestamp: new Date(m.timestamp).toISOString(),
+        algoAddress: m.sender_handle === myHandle
+          ? (myId ?? null)
+          : (senderIdByHandle.get(m.sender_handle) ?? contactIdByHandle.get(m.sender_handle) ?? null),
+        cipherSuite: m.cipher_suite ?? null,
+        sentAt: m.sender_handle === myHandle ? new Date(m.timestamp).toISOString() : null,
+        isPending: false,
       }));
   }
 
@@ -346,7 +411,11 @@ class JsiBingleClient implements BingleClient {
     try {
       const id = await BingleJsi.handleLookup(handle);
       return id ? { id } : null;
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
       console.info(`Handle lookup failed for ${handle}:`, error);
       return null;
     }

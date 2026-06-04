@@ -1,0 +1,61 @@
+jest.mock('react-native-fs', () => ({
+  LibraryDirectoryPath: '/tmp',
+  DocumentDirectoryPath: '/tmp',
+  exists: jest.fn(async () => true),
+  mkdir: jest.fn(async () => undefined),
+}));
+
+class MockBingleJsiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+jest.mock('react-native-bingle-jsi', () => ({
+  initBingleJsi: jest.fn(async () => undefined),
+  stopListening: jest.fn(async () => undefined),
+  JsiKeypairStatus: {
+    Active: 'ACTIVE',
+    None: 'None',
+    Unfunded: 'UNFUNDED',
+    Funded: 'FUNDED',
+  },
+  BingleJsi: {
+    init: jest.fn(async () => undefined),
+    start: jest.fn(async () => undefined),
+    isStarted: jest.fn(async () => true),
+    startListening: jest.fn(async () => undefined),
+    shutdown: jest.fn(async () => undefined),
+    keypairStatus: jest.fn(async () => ({
+      status: 'ACTIVE',
+      required_algo: 0,
+      id: 'MOCK_ALGO_ID',
+      handle: 'mock-handle',
+      passphrase: null,
+      relay: false,
+      static_ip: null,
+      stun_servers: null,
+      log_level: 'debug',
+      app_id: null,
+      asset_id: null,
+      handle_cache_expiry_secs: null,
+      debug: false,
+    })),
+    getNatType: jest.fn(async () => ({ nat_type: 'Unknown' })),
+    getContacts: jest.fn(async () => []),
+    addContact: jest.fn(async () => undefined),
+    getMessages: jest.fn(async () => []),
+    sendMessageToId: jest.fn(async () => undefined),
+    sendMessageToHandle: jest.fn(async () => undefined),
+    handleLookup: jest.fn(async () => ({ handle: 'mock-handle', id: 'MOCK_ALGO_ID' })),
+    generateKeypair: jest.fn(async () => undefined),
+    registerKeypair: jest.fn(async () => undefined),
+  },
+  BingleJsiError: MockBingleJsiError,
+}));
+
+jest.mock('@react-native-clipboard/clipboard', () => ({
+  setString: jest.fn(),
+  getString: jest.fn(async () => ''),
+}));

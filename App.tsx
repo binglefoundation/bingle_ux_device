@@ -10,6 +10,7 @@ import ChatScreen from './src/screens/ChatScreen';
 import NewMessageScreen from './src/screens/NewMessageScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
+import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import styles from './src/styles/App.scss';
@@ -20,44 +21,64 @@ function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [isActivated, setIsActivated] = useState<boolean | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
+  const [blockchainError, setBlockchainError] = useState(false);
+
+  const checkActivation = async () => {
+    console.log('Checking activation status...');
+    try {
+      const { status } = await client.getKeypairStatus();
+      console.log('keypair status:', status);
+      if (status === 'NO_BLOCKCHAIN') {
+        setBlockchainError(true);
+      } else {
+        setBlockchainError(false);
+        setIsActivated(status === 'ACTIVE');
+      }
+    } catch (error) {
+      console.error('Failed to check keypair status:', error);
+      setIsActivated(false);
+    }
+  };
 
   useEffect(() => {
-    const subscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
+    const listenSub = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
       setIsListening(event.listening);
     });
 
+    const errorSub = DeviceEventEmitter.addListener('bingle:blockchainError', () => {
+      setBlockchainError(true);
+    });
+
     return () => {
-      subscription.remove();
+      listenSub.remove();
+      errorSub.remove();
     };
   }, []);
 
   useEffect(() => {
-    const checkActivation = async () => {
-      console.log('Checking activation status...');
-      try {
-        const { status } = await client.getKeypairStatus();
-        console.log('keypair status:', status);
-        setIsActivated(status === 'ACTIVE');
-      } catch (error) {
-        console.error('Failed to check keypair status:', error);
-        setIsActivated(false);
-      }
-    };
     checkActivation();
   }, []);
 
   return (
     <SafeAreaProvider>
-      <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => setIsActivated(null)}>
+      <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => {
+        setIsActivated(null);
+        setBlockchainError(false);
+      }}>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-        {isActivated === null ? (
+        {blockchainError ? (
+          <BlockchainErrorScreen onRecovered={checkActivation} />
+        ) : isActivated === null ? (
           <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
             <BingleIcon size={80} />
             <ActivityIndicator size="large" color="#32a87d" style={{ marginTop: 20 }} />
           </SafeAreaView>
         ) : !isActivated ? (
           <NavigationContainer>
-            <ActivationScreen onActivated={() => setIsActivated(true)} />
+            <ActivationScreen 
+              onActivated={() => setIsActivated(true)} 
+              onBlockchainError={() => setBlockchainError(true)}
+            />
           </NavigationContainer>
         ) : !isListening ? (
           <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>

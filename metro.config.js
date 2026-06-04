@@ -1,8 +1,16 @@
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { FileStore } = require('metro-cache');
+const fs = require('fs');
 const path = require('path');
 
 const projectRoot = __dirname;
 const jsiModulePath = path.resolve(projectRoot, '../bingle_rust_branches/master/bingle_jsi');
+const metroCacheDirectory = path.resolve(projectRoot, 'tmp/metro-cache');
+const metroFileMapCacheDirectory = path.resolve(projectRoot, 'tmp/metro-file-map');
+
+for (const cacheDir of [metroCacheDirectory, metroFileMapCacheDirectory]) {
+  fs.mkdirSync(cacheDir, { recursive: true });
+}
 
 /**
  * Metro configuration
@@ -17,6 +25,11 @@ module.exports = (async () => {
   } = defaultConfig;
 
   const config = {
+    cacheStores: [
+      new FileStore({
+        root: metroCacheDirectory,
+      }),
+    ],
     transformer: {
       babelTransformerPath: require.resolve('react-native-sass-transformer'),
     },

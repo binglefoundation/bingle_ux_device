@@ -21,6 +21,13 @@ for arg in "$@"; do
   esac
 done
 
+# Force a writable project-local temp dir for Metro/Jest cache files.
+# This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.
+SAFE_TMPDIR="$PROJECT_DIR/tmp/system-tmp"
+mkdir -p "$SAFE_TMPDIR"
+chmod 700 "$SAFE_TMPDIR" 2>/dev/null || true
+export TMPDIR="$SAFE_TMPDIR"
+
 # Optionally rebuild native libraries
 if $REBUILD; then
   echo "Rebuilding bingle_jsi Android native libraries..."

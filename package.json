@@ -6,11 +6,14 @@
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
+    "clean": "bash scripts/clean.sh",
+    "clean:full": "bash scripts/clean.sh --full",
     "pod-install": "bundle install && cd ios && RCT_USE_PREBUILT_RNCORE=0 RCT_USE_RN_DEP=0 bundle exec pod install",
     "run:android": "bash scripts/run_android.sh",
     "run:ios": "bash scripts/run_ios.sh",
+    "diagnose:ios-build": "bash scripts/diagnose_ios_build.sh",
     "setup": "bash scripts/setup.sh",
-    "start": "react-native start",
+    "start": "bash scripts/start_metro.sh",
     "test": "jest"
   },
   "dependencies": {
@@ -37,6 +40,7 @@
     "@react-native-community/cli-platform-ios": "20.1.3",
     "@react-native/babel-preset": "0.85.2",
     "@react-native/eslint-config": "0.84.1",
+    "@react-native/jest-preset": "^0.85.2",
     "@react-native/metro-config": "0.85.2",
     "@react-native/typescript-config": "0.85.2",
     "@types/jest": "^30.0.0",
