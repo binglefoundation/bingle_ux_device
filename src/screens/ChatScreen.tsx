@@ -10,6 +10,9 @@ import {
   DeviceEventEmitter,
   Keyboard,
   Animated,
+  Modal,
+  useWindowDimensions,
+  GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -86,8 +89,80 @@ export const buildMessageMetadata = (message: Message) => {
   ];
 };
 
+const METADATA_POPOVER_MAX_WIDTH = 240;
+const METADATA_POPOVER_EDGE_MARGIN = 16;
+const METADATA_POPOVER_VERTICAL_GAP = 10;
+const METADATA_POPOVER_BASE_HEIGHT = 20;
+const METADATA_POPOVER_ROW_HEIGHT = 22;
+
+type MetadataRow = ReturnType<typeof buildMessageMetadata>[number];
+
+type MetadataPopoverLayoutInput = {
+  anchorX: number;
+  anchorY: number;
+  isSentMessage: boolean;
+  rowCount: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  topInset: number;
+};
+
+type MetadataPopoverLayout = {
+  top: number;
+  left: number;
+};
+
+const clamp = (value: number, minimum: number, maximum: number) => {
+  if (minimum > maximum) {
+    return minimum;
+  }
+
+  return Math.min(Math.max(value, minimum), maximum);
+};
+
+export const computeMetadataPopoverLayout = ({
+  anchorX,
+  anchorY,
+  isSentMessage,
+  rowCount,
+  viewportWidth,
+  viewportHeight,
+  topInset,
+}: MetadataPopoverLayoutInput): MetadataPopoverLayout => {
+  const estimatedHeight = METADATA_POPOVER_BASE_HEIGHT + rowCount * METADATA_POPOVER_ROW_HEIGHT;
+  const minLeft = METADATA_POPOVER_EDGE_MARGIN;
+  const maxLeft = viewportWidth - METADATA_POPOVER_EDGE_MARGIN - METADATA_POPOVER_MAX_WIDTH;
+
+  const preferredLeft = isSentMessage
+    ? anchorX - METADATA_POPOVER_MAX_WIDTH + 24
+    : anchorX - 20;
+
+  const left = clamp(preferredLeft, minLeft, maxLeft);
+
+  const preferredAboveTop = anchorY - estimatedHeight - METADATA_POPOVER_VERTICAL_GAP;
+  const minTop = topInset + METADATA_POPOVER_EDGE_MARGIN;
+  const maxTop = viewportHeight - METADATA_POPOVER_EDGE_MARGIN - estimatedHeight;
+
+  let top = preferredAboveTop;
+  if (top < minTop) {
+    top = anchorY + METADATA_POPOVER_VERTICAL_GAP;
+  }
+
+  top = clamp(top, minTop, maxTop);
+
+  return { top, left };
+};
+
+type MetadataPopoverState = {
+  messageId: string;
+  rows: MetadataRow[];
+  top: number;
+  left: number;
+};
+
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -95,7 +170,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [myAlgoAddress, setMyAlgoAddress] = useState<string | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [selectedMetadataMessageId, setSelectedMetadataMessageId] = useState<string | null>(null);
+  const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
@@ -164,6 +239,47 @@ const ChatScreen = ({ route, navigation }: any) => {
     };
   }, [fetchData]);
 
+  useEffect(() => {
+    if (!metadataPopover) {
+      return;
+    }
+
+    const messageStillExists = messages.some(message => message.id === metadataPopover.messageId);
+    if (!messageStillExists) {
+      setMetadataPopover(null);
+    }
+  }, [messages, metadataPopover]);
+
+  const closeMetadataPopover = useCallback(() => {
+    setMetadataPopover(null);
+  }, []);
+
+  const handleInfoPress = useCallback((item: Message, event: GestureResponderEvent) => {
+    setMetadataPopover(previousPopover => {
+      if (previousPopover?.messageId === item.id) {
+        return null;
+      }
+
+      const rows = buildMessageMetadata(item);
+      const layout = computeMetadataPopoverLayout({
+        anchorX: event.nativeEvent.pageX,
+        anchorY: event.nativeEvent.pageY,
+        isSentMessage: item.sender === 'me',
+        rowCount: rows.length,
+        viewportWidth,
+        viewportHeight,
+        topInset: insets.top,
+      });
+
+      return {
+        messageId: item.id,
+        rows,
+        top: layout.top,
+        left: layout.left,
+      };
+    });
+  }, [insets.top, viewportHeight, viewportWidth]);
+
   const handleSend = async () => {
     if (inputText.trim() && !isSending) {
       const textToSend = inputText.trim();
@@ -208,8 +324,6 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
     const isMe = item.sender === 'me';
-    const isMetadataVisible = selectedMetadataMessageId === item.id;
-    const metadataRows = buildMessageMetadata(item);
     
     // Inverted list: newest is at index 0, oldest is at messages.length - 1
     const prevMessage = invertedMessages[index + 1]; // Older message
@@ -227,7 +341,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
 
     return (
-      <View style={isMetadataVisible ? styles.activeMessageLayer : undefined}>
+      <View>
         {showTimeHeader && (
           <Text style={styles.timeHeader}>{formatChatMessageDate(item.timestamp)}</Text>
         )}
@@ -249,20 +363,10 @@ const ChatScreen = ({ route, navigation }: any) => {
               </Text>
               <TouchableOpacity
                 style={[styles.messageInfoButton, isMe ? styles.sentInfoButton : styles.receivedInfoButton]}
-                onPress={() => setSelectedMetadataMessageId(prev => (prev === item.id ? null : item.id))}
+                onPress={(event) => handleInfoPress(item, event)}
               >
                 <InfoIcon size={14} color="#8E8E93" />
               </TouchableOpacity>
-              {isMetadataVisible && (
-                <View style={[styles.metadataPopover, isMe ? styles.sentMetadataPopover : styles.receivedMetadataPopover]}>
-                  {metadataRows.map(row => (
-                    <Text key={row.label} style={styles.metadataLine}>
-                      <Text style={styles.metadataLabel}>{row.label}: </Text>
-                      <Text style={styles.metadataValue}>{row.value}</Text>
-                    </Text>
-                  ))}
-                </View>
-              )}
             </View>
             <View style={[styles.tailCircle, styles.tailCircleMedium, isMe ? styles.sentTailMedium : styles.receivedTailMedium]} />
             <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />
@@ -347,6 +451,40 @@ const ChatScreen = ({ route, navigation }: any) => {
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      {metadataPopover && (
+        <Modal
+          transparent
+          visible
+          animationType="none"
+          onRequestClose={closeMetadataPopover}
+        >
+          <View style={styles.metadataModalRoot}>
+            <TouchableOpacity
+              style={styles.metadataOverlayBackdrop}
+              activeOpacity={1}
+              onPress={closeMetadataPopover}
+            />
+            <View
+              style={[
+                styles.metadataPopover,
+                styles.metadataPopoverOverlay,
+                {
+                  top: metadataPopover.top,
+                  left: metadataPopover.left,
+                },
+              ]}
+            >
+              {metadataPopover.rows.map(row => (
+                <Text key={row.label} style={styles.metadataLine}>
+                  <Text style={styles.metadataLabel}>{row.label}: </Text>
+                  <Text style={styles.metadataValue}>{row.value}</Text>
+                </Text>
+              ))}
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 };

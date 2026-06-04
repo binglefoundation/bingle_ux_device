@@ -1,4 +1,8 @@
-import { buildMessageMetadata, formatMetadataTimestamp } from '../src/screens/ChatScreen';
+import {
+  buildMessageMetadata,
+  computeMetadataPopoverLayout,
+  formatMetadataTimestamp,
+} from '../src/screens/ChatScreen';
 import type { Message } from '../src/api/client';
 
 const baseMessage: Message = {
@@ -57,5 +61,35 @@ describe('ChatScreen metadata helpers', () => {
       { label: 'Algo address', value: 'ALGO_SENT_ID' },
       { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
     ]);
+  });
+
+  it('positions metadata popover above sent messages and keeps it on screen', () => {
+    expect(computeMetadataPopoverLayout({
+      anchorX: 360,
+      anchorY: 620,
+      isSentMessage: true,
+      rowCount: 3,
+      viewportWidth: 390,
+      viewportHeight: 844,
+      topInset: 47,
+    })).toEqual({
+      top: 524,
+      left: 134,
+    });
+  });
+
+  it('moves metadata popover below when there is no room above and clamps left edge', () => {
+    expect(computeMetadataPopoverLayout({
+      anchorX: 8,
+      anchorY: 80,
+      isSentMessage: false,
+      rowCount: 3,
+      viewportWidth: 390,
+      viewportHeight: 844,
+      topInset: 47,
+    })).toEqual({
+      top: 90,
+      left: 16,
+    });
   });
 });
