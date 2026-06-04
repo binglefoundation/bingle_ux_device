@@ -77,6 +77,49 @@ type NativeStoredMessage = {
   cipher_suite?: string | null;
 };
 
+type NativeLogEvent = {
+  timestamp?: number | string | null;
+  level?: string | null;
+  message?: unknown;
+};
+
+function normalizeLogTimestamp(timestamp: number | string | null | undefined): string {
+  if (typeof timestamp !== 'number' && typeof timestamp !== 'string') {
+    return 'unknown-time';
+  }
+
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) {
+    return 'unknown-time';
+  }
+
+  return parsed.toISOString();
+}
+
+function normalizeLogLevel(level: string | null | undefined): string {
+  if (typeof level !== 'string' || level.trim().length === 0) {
+    return 'INFO';
+  }
+
+  return level.toUpperCase();
+}
+
+function normalizeLogMessage(message: unknown): string {
+  if (typeof message === 'string') {
+    return message;
+  }
+
+  if (message == null) {
+    return '';
+  }
+
+  try {
+    return JSON.stringify(message);
+  } catch (error) {
+    return String(message);
+  }
+}
+
 async function ensureInitialized() {
   if (!initialized) {
     const statePath = Platform.OS === 'ios'
@@ -123,10 +166,13 @@ async function ensureInitialized() {
     // Forward backend log messages to the JS console via native events
     if (NativeModules.BingleJsi) {
       const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
-      emitter.addListener('onLog', (event: { timestamp: number; level: string; message: string }) => {
-        const ts = new Date(event.timestamp).toISOString();
-        const line = `[Bingle/${event.level}] ${ts} ${event.message}`;
-        switch (event.level) {
+      emitter.addListener('onLog', (event: NativeLogEvent) => {
+        const level = normalizeLogLevel(event?.level);
+        const timestamp = normalizeLogTimestamp(event?.timestamp);
+        const message = normalizeLogMessage(event?.message);
+        const line = `[Bingle/${level}] ${timestamp} ${message}`;
+
+        switch (level) {
           case 'ERROR':
             console.error(line);
             break;
