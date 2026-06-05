@@ -68,6 +68,18 @@ const defaultConfig: Partial<BingleJsiConfig> = {
 
 let initialized = false;
 const senderIdByHandle = new Map<string, string>();
+let messageEventVersion = 0;
+let inFlightMessagesSnapshot: Promise<{
+  all: NativeStoredMessage[];
+  status: {
+    id?: string | null;
+    handle?: string | null;
+  };
+  contacts: Array<{
+    id: string;
+    handle: string;
+  }>;
+}> | null = null;
 
 type NativeStoredMessage = {
   sender_handle: string;
@@ -82,6 +94,65 @@ type NativeLogEvent = {
   level?: string | null;
   message?: unknown;
 };
+
+function extractCipherSuiteFromText(text: string): string | null {
+  const trimmedText = text.trim();
+  if (!trimmedText.startsWith('{') || !trimmedText.endsWith('}')) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(trimmedText) as {
+      cipher_suite?: unknown;
+      cipherSuite?: unknown;
+    };
+    const cipherSuite = payload.cipher_suite ?? payload.cipherSuite;
+    return typeof cipherSuite === 'string' && cipherSuite.trim().length > 0
+      ? cipherSuite
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveCipherSuite(message: NativeStoredMessage): string | null {
+  if (typeof message.cipher_suite === 'string' && message.cipher_suite.trim().length > 0) {
+    return message.cipher_suite;
+  }
+
+  return extractCipherSuiteFromText(message.text);
+}
+
+async function getMessagesSnapshot() {
+  if (!inFlightMessagesSnapshot) {
+    inFlightMessagesSnapshot = (async () => {
+      await ensureInitialized();
+
+      let snapshotVersion = messageEventVersion;
+      while (true) {
+        const [all, status, contacts] = await Promise.all([
+          BingleJsi.getMessages(),
+          BingleJsi.keypairStatus(),
+          BingleJsi.getContacts(),
+        ]);
+
+        if (snapshotVersion === messageEventVersion) {
+          return {
+            all: all as NativeStoredMessage[],
+            status,
+            contacts,
+          };
+        }
+
+        snapshotVersion = messageEventVersion;
+      }
+    })().finally(() => {
+      inFlightMessagesSnapshot = null;
+    });
+  }
+
+  return inFlightMessagesSnapshot;
+}
 
 function normalizeLogTimestamp(timestamp: number | string | null | undefined): string {
   if (typeof timestamp !== 'number' && typeof timestamp !== 'string') {
@@ -190,6 +261,8 @@ async function ensureInitialized() {
       });
 
       emitter.addListener('onMessage', (event: any) => {
+        messageEventVersion += 1;
+
         const senderHandle = typeof event?.sender_handle === 'string' ? event.sender_handle : null;
         const senderId = typeof event?.sender_id === 'string' ? event.sender_id : null;
 
@@ -336,39 +409,39 @@ class JsiBingleClient implements BingleClient {
   }
 
   async getMessages(handle: string) {
-    await ensureInitialized();
-    const [all, status, contacts] = await Promise.all([
-      BingleJsi.getMessages(),
-      BingleJsi.keypairStatus(),
-      BingleJsi.getContacts(),
-    ]);
+    const { all, status, contacts } = await getMessagesSnapshot();
     const myHandle = status.handle;
     const myId = status.id;
     const contactIdByHandle = new Map(contacts.map(c => [c.handle, c.id]));
 
     return (all as NativeStoredMessage[])
       .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
-      .map(m => ({
-        // Use a more stable ID based on content and timestamp to avoid random ID issues
-        id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
-        text: m.text,
-        sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
-        timestamp: new Date(m.timestamp).toISOString(),
-        algoAddress: m.sender_handle === myHandle
-          ? (myId ?? null)
-          : (senderIdByHandle.get(m.sender_handle) ?? contactIdByHandle.get(m.sender_handle) ?? null),
-        cipherSuite: m.cipher_suite ?? null,
-        sentAt: m.sender_handle === myHandle ? new Date(m.timestamp).toISOString() : null,
-        isPending: false,
-      }));
+      .map(m => {
+        console.log(`getMessages: ${JSON.stringify(m)}`);
+        return {
+          // Use a more stable ID based on content and timestamp to avoid random ID issues
+          id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
+          text: m.text,
+          sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
+          timestamp: new Date(m.timestamp).toISOString(),
+          algoAddress: m.sender_handle === myHandle
+            ? (myId ?? null)
+            : (senderIdByHandle.get(m.sender_handle) ?? contactIdByHandle.get(m.sender_handle) ?? null),
+          cipherSuite: resolveCipherSuite(m),
+          sentAt: m.sender_handle === myHandle ? new Date(m.timestamp).toISOString() : null,
+          isPending: false,
+        };
+      });
   }
 
   async getConversations() {
-    await ensureInitialized();
-    const contacts = await this.getContacts();
-    const allMessages = await BingleJsi.getMessages();
-    const status = await BingleJsi.keypairStatus();
+    const { all: allMessages, status, contacts } = await getMessagesSnapshot();
     const myHandle = status.handle;
+    const normalizedContacts = contacts.map(c => ({
+      id: c.id,
+      name: c.handle,
+      handle: c.handle,
+    }));
 
     // Get all unique handles from messages (excluding me)
     const messageHandles = new Set<string>();
@@ -386,10 +459,10 @@ class JsiBingleClient implements BingleClient {
     });
 
     // Create a map of contacts for easy lookup
-    const contactMap = new Map(contacts.map(c => [c.handle, c]));
+    const contactMap = new Map(normalizedContacts.map(c => [c.handle, c]));
 
     // All handles we care about: those from messages + those from contacts
-    const allHandles = new Set([...messageHandles, ...contacts.map(c => c.handle)]);
+    const allHandles = new Set([...messageHandles, ...normalizedContacts.map(c => c.handle)]);
 
     return Array.from(allHandles).map(handle => {
       const contact = contactMap.get(handle) || {
