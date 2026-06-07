@@ -192,47 +192,6 @@
   left: 6px;
 }
 
-.metadataPopover {
-  max-width: 240px;
-  background-color: rgba(28, 28, 30, 0.95);
-  border-radius: 10px;
-  padding-horizontal: 10px;
-  padding-vertical: 8px;
-}
-
-.metadataModalRoot {
-  flex: 1;
-}
-
-.metadataOverlayBackdrop {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.metadataPopoverOverlay {
-  position: absolute;
-  z-index: 1000;
-  elevation: 1000;
-}
-
-.metadataLine {
-  color: $ios-white;
-  font-size: 12px;
-  margin-bottom: 2px;
-}
-
-.metadataLabel {
-  color: #d1d1d6;
-  font-weight: 600;
-}
-
-.metadataValue {
-  color: $ios-white;
-}
-
 .messageText {
   font-size: 17px;
 }

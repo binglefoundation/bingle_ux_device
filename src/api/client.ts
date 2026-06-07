@@ -411,24 +411,27 @@ class JsiBingleClient implements BingleClient {
   async getMessages(handle: string) {
     const { all, status, contacts } = await getMessagesSnapshot();
     const myHandle = status.handle;
-    const myId = status.id;
     const contactIdByHandle = new Map(contacts.map(c => [c.handle, c.id]));
 
     return (all as NativeStoredMessage[])
       .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
       .map(m => {
+        const isSentMessage = m.sender_handle === myHandle;
+        const peerHandle = isSentMessage
+          ? (m.recipient_handles.find(recipientHandle => recipientHandle !== myHandle) ?? handle)
+          : m.sender_handle;
+        const peerId = senderIdByHandle.get(peerHandle) ?? contactIdByHandle.get(peerHandle) ?? null;
+
         console.log(`getMessages: ${JSON.stringify(m)}`);
         return {
           // Use a more stable ID based on content and timestamp to avoid random ID issues
           id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
           text: m.text,
-          sender: m.sender_handle === myHandle ? 'me' : m.sender_handle,
+          sender: isSentMessage ? 'me' : m.sender_handle,
           timestamp: new Date(m.timestamp).toISOString(),
-          algoAddress: m.sender_handle === myHandle
-            ? (myId ?? null)
-            : (senderIdByHandle.get(m.sender_handle) ?? contactIdByHandle.get(m.sender_handle) ?? null),
+          algoAddress: peerId,
           cipherSuite: resolveCipherSuite(m),
-          sentAt: m.sender_handle === myHandle ? new Date(m.timestamp).toISOString() : null,
+          sentAt: isSentMessage ? new Date(m.timestamp).toISOString() : null,
           isPending: false,
         };
       });

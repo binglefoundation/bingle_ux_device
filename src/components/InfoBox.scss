@@ -1,0 +1,65 @@
+@import "../styles/variables";
+
+.metadataModalRoot {
+  flex: 1;
+}
+
+.metadataPopover {
+  position: absolute;
+  z-index: 1000;
+  elevation: 1000;
+  background-color: #C0C0C0;
+  border-width: 1px;
+  border-color: #F5F5F5;
+  border-radius: 10px;
+  padding-horizontal: 12px;
+  padding-vertical: 10px;
+}
+
+.metadataLine {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.metadataValueRow {
+  flex-direction: row;
+  align-items: center;
+  margin-left: 16px;
+  margin-right: 16px;
+  min-width: 0;
+}
+
+.metadataLabel {
+  width: 100%;
+  text-align: left;
+  color: #1C1C1E;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.metadataValue {
+  flex: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  color: #1C1C1E;
+  font-size: 12px;
+}
+
+.metadataCopyableValue {
+  margin-right: 8px;
+}
+
+.metadataCopyButton {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding-horizontal: 6px;
+  padding-vertical: 2px;
+  border-radius: 4px;
+  background-color: rgba(60, 60, 67, 0.28);
+}
+
+.metadataCopyText {
+  color: #1C1C1E;
+  font-size: 11px;
+  font-weight: 600;
+}

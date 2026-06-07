@@ -76,6 +76,38 @@ describe('client getMessages cipher suite mapping', () => {
     expect(messages[0].cipherSuite).toBeNull();
   });
 
+  it('uses recipient id for sent messages and sender id for received messages', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.keypairStatus.mockResolvedValue({
+      status: 'ACTIVE',
+      id: 'MY_ALGO_ID',
+      handle: 'me-handle',
+    });
+    BingleJsi.getContacts.mockResolvedValue([
+      { id: 'ALICE_ID', handle: 'alice' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([
+      {
+        sender_handle: 'alice',
+        recipient_handles: ['me-handle'],
+        timestamp: 1_717_540_000_000,
+        text: 'received from alice',
+      },
+      {
+        sender_handle: 'me-handle',
+        recipient_handles: ['alice'],
+        timestamp: 1_717_540_100_000,
+        text: 'sent to alice',
+      },
+    ]);
+
+    const messages = await client.getMessages('alice');
+
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toMatchObject({ sender: 'alice', algoAddress: 'ALICE_ID' });
+    expect(messages[1]).toMatchObject({ sender: 'me', algoAddress: 'ALICE_ID' });
+  });
+
   it('coalesces overlapping getMessages calls into one native snapshot request', async () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.keypairStatus.mockResolvedValue({

@@ -2,7 +2,7 @@ import {
   buildMessageMetadata,
   computeMetadataPopoverLayout,
   formatMetadataTimestamp,
-} from '../src/screens/ChatScreen';
+} from '../src/components/InfoBox';
 import type { Message } from '../src/api/client';
 
 const baseMessage: Message = {
@@ -18,6 +18,10 @@ describe('ChatScreen metadata helpers', () => {
     expect(formatMetadataTimestamp(null)).toBe('Unknown');
   });
 
+  it('formats valid timestamps as YYYY-MM-DD hh:mm:ss', () => {
+    expect(formatMetadataTimestamp('2024-01-02T03:04:05')).toBe('2024-01-02 03:04:05');
+  });
+
   it('builds received metadata rows using algo address, cipher and timestamp', () => {
     const message: Message = {
       ...baseMessage,
@@ -27,7 +31,7 @@ describe('ChatScreen metadata helpers', () => {
     };
 
     expect(buildMessageMetadata(message)).toEqual([
-      { label: 'Algo address', value: 'ALGO_RECEIVED_ID' },
+      { label: 'Id', value: 'ALGO_RECEIVED_ID', copyable: true },
       { label: 'Cipher', value: 'TLS_AES_128_GCM_SHA256' },
       { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
     ]);
@@ -43,7 +47,7 @@ describe('ChatScreen metadata helpers', () => {
     };
 
     expect(buildMessageMetadata(message)).toEqual([
-      { label: 'Algo address', value: 'ALGO_SENT_ID' },
+      { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
       { label: 'Sent', value: '<pending>' },
     ]);
   });
@@ -58,8 +62,23 @@ describe('ChatScreen metadata helpers', () => {
     };
 
     expect(buildMessageMetadata(message)).toEqual([
-      { label: 'Algo address', value: 'ALGO_SENT_ID' },
+      { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
       { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+    ]);
+  });
+
+  it('falls back to message id when algo address is missing', () => {
+    const message: Message = {
+      ...baseMessage,
+      sender: 'me',
+      algoAddress: null,
+      isPending: true,
+      sentAt: null,
+    };
+
+    expect(buildMessageMetadata(message)).toEqual([
+      { label: 'Id', value: 'message-1', copyable: true },
+      { label: 'Sent', value: '<pending>' },
     ]);
   });
 
@@ -73,8 +92,8 @@ describe('ChatScreen metadata helpers', () => {
       viewportHeight: 844,
       topInset: 47,
     })).toEqual({
-      top: 524,
-      left: 134,
+      top: 488,
+      left: 81.5,
     });
   });
 

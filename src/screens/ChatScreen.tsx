@@ -10,7 +10,6 @@ import {
   DeviceEventEmitter,
   Keyboard,
   Animated,
-  Modal,
   useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
@@ -22,6 +21,7 @@ import {
   AvatarPlaceholder,
   BingleIcon,
 } from '../components/Icons';
+import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
@@ -50,109 +50,6 @@ const formatChatMessageDate = (dateString: string) => {
   }
 };
 
-export const formatMetadataTimestamp = (timestamp: string | null | undefined) => {
-  if (!timestamp) {
-    return 'Unknown';
-  }
-
-  const parsed = new Date(timestamp);
-  if (Number.isNaN(parsed.getTime())) {
-    return timestamp;
-  }
-
-  return parsed.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-};
-
-export const buildMessageMetadata = (message: Message) => {
-  const algoAddress = message.algoAddress ?? 'Unknown';
-
-  if (message.sender === 'me') {
-    return [
-      { label: 'Algo address', value: algoAddress },
-      {
-        label: 'Sent',
-        value: message.isPending ? '<pending>' : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
-      },
-    ];
-  }
-
-  return [
-    { label: 'Algo address', value: algoAddress },
-    { label: 'Cipher', value: message.cipherSuite ?? 'Unknown' },
-    { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
-  ];
-};
-
-const METADATA_POPOVER_MAX_WIDTH = 240;
-const METADATA_POPOVER_EDGE_MARGIN = 16;
-const METADATA_POPOVER_VERTICAL_GAP = 10;
-const METADATA_POPOVER_BASE_HEIGHT = 20;
-const METADATA_POPOVER_ROW_HEIGHT = 22;
-
-type MetadataRow = ReturnType<typeof buildMessageMetadata>[number];
-
-type MetadataPopoverLayoutInput = {
-  anchorX: number;
-  anchorY: number;
-  isSentMessage: boolean;
-  rowCount: number;
-  viewportWidth: number;
-  viewportHeight: number;
-  topInset: number;
-};
-
-type MetadataPopoverLayout = {
-  top: number;
-  left: number;
-};
-
-const clamp = (value: number, minimum: number, maximum: number) => {
-  if (minimum > maximum) {
-    return minimum;
-  }
-
-  return Math.min(Math.max(value, minimum), maximum);
-};
-
-export const computeMetadataPopoverLayout = ({
-  anchorX,
-  anchorY,
-  isSentMessage,
-  rowCount,
-  viewportWidth,
-  viewportHeight,
-  topInset,
-}: MetadataPopoverLayoutInput): MetadataPopoverLayout => {
-  const estimatedHeight = METADATA_POPOVER_BASE_HEIGHT + rowCount * METADATA_POPOVER_ROW_HEIGHT;
-  const minLeft = METADATA_POPOVER_EDGE_MARGIN;
-  const maxLeft = viewportWidth - METADATA_POPOVER_EDGE_MARGIN - METADATA_POPOVER_MAX_WIDTH;
-
-  const preferredLeft = isSentMessage
-    ? anchorX - METADATA_POPOVER_MAX_WIDTH + 24
-    : anchorX - 20;
-
-  const left = clamp(preferredLeft, minLeft, maxLeft);
-
-  const preferredAboveTop = anchorY - estimatedHeight - METADATA_POPOVER_VERTICAL_GAP;
-  const minTop = topInset + METADATA_POPOVER_EDGE_MARGIN;
-  const maxTop = viewportHeight - METADATA_POPOVER_EDGE_MARGIN - estimatedHeight;
-
-  let top = preferredAboveTop;
-  if (top < minTop) {
-    top = anchorY + METADATA_POPOVER_VERTICAL_GAP;
-  }
-
-  top = clamp(top, minTop, maxTop);
-
-  return { top, left };
-};
-
 type MetadataPopoverState = {
   messageId: string;
   rows: MetadataRow[];
@@ -167,7 +64,6 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
-  const [myAlgoAddress, setMyAlgoAddress] = useState<string | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
@@ -194,14 +90,12 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData, keypairStatus] = await Promise.all([
+      const [messagesData, natTypeData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
-        client.getKeypairStatus(),
       ]);
       setMessages(messagesData);
       setNatType(natTypeData);
-      setMyAlgoAddress(keypairStatus.address ?? null);
     } catch (error) {
       showBoundary(error);
     }
@@ -292,7 +186,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         timestamp: new Date().toISOString(),
         sentAt: null,
         isPending: true,
-        algoAddress: myAlgoAddress,
+        algoAddress: handle,
         cipherSuite: null,
       };
 
@@ -452,39 +346,13 @@ const ChatScreen = ({ route, navigation }: any) => {
         </View>
       </KeyboardAvoidingView>
 
-      {metadataPopover && (
-        <Modal
-          transparent
-          visible
-          animationType="none"
-          onRequestClose={closeMetadataPopover}
-        >
-          <View style={styles.metadataModalRoot}>
-            <TouchableOpacity
-              style={styles.metadataOverlayBackdrop}
-              activeOpacity={1}
-              onPress={closeMetadataPopover}
-            />
-            <View
-              style={[
-                styles.metadataPopover,
-                styles.metadataPopoverOverlay,
-                {
-                  top: metadataPopover.top,
-                  left: metadataPopover.left,
-                },
-              ]}
-            >
-              {metadataPopover.rows.map(row => (
-                <Text key={row.label} style={styles.metadataLine}>
-                  <Text style={styles.metadataLabel}>{row.label}: </Text>
-                  <Text style={styles.metadataValue}>{row.value}</Text>
-                </Text>
-              ))}
-            </View>
-          </View>
-        </Modal>
-      )}
+      <InfoBox
+        visible={Boolean(metadataPopover)}
+        rows={metadataPopover?.rows ?? []}
+        top={metadataPopover?.top ?? 0}
+        left={metadataPopover?.left ?? 0}
+        onDismiss={closeMetadataPopover}
+      />
     </View>
   );
 };
