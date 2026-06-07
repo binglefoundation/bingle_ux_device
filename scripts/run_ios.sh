@@ -174,11 +174,33 @@ fi
 
 cd "$PROJECT_DIR"
 
-# Start Metro if not running
-if ! lsof -i :8081 -stcp:LISTEN > /dev/null 2>&1; then
-  echo "Metro packager is not running. It will be started by react-native run-ios"
-  echo "or you can start it manually with 'npm start'."
+METRO_PORT=8081
+
+# Start Metro in this controlled shell environment so TMPDIR is always respected.
+if ! lsof -i :"$METRO_PORT" -stcp:LISTEN > /dev/null 2>&1; then
+  echo "Starting Metro packager on port $METRO_PORT..."
+  METRO_LOG_FILE="$PROJECT_DIR/tmp/metro.log"
+  mkdir -p "$PROJECT_DIR/tmp"
+  bash "$PROJECT_DIR/scripts/start_metro.sh" --port "$METRO_PORT" > "$METRO_LOG_FILE" 2>&1 &
+
+  for attempt in {1..30}; do
+    if lsof -i :"$METRO_PORT" -stcp:LISTEN > /dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+
+  if ! lsof -i :"$METRO_PORT" -stcp:LISTEN > /dev/null 2>&1; then
+    echo "Error: Metro failed to start on port $METRO_PORT."
+    echo "Last Metro log lines:"
+    tail -n 40 "$METRO_LOG_FILE" 2>/dev/null || true
+    exit 1
+  fi
+else
+  echo "Metro packager is already running on port $METRO_PORT."
 fi
+
+RUN_IOS_ARGS+=(--no-packager)
 
 EXTRA_PARAMS="-parallelizeTargets"
 
