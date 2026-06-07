@@ -29,6 +29,9 @@ export type MetadataRow = {
   label: string;
   value: string;
   copyable?: boolean;
+  multiline?: boolean;
+  numberOfLines?: number;
+  ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
 };
 
 export const buildMessageMetadata = (message: Message): MetadataRow[] => {
@@ -151,28 +154,35 @@ export const InfoBox = ({ visible, rows, top, left, onDismiss }: InfoBoxProps) =
           activeOpacity={1}
           onPress={onDismiss}
         >
-          {rows.map(row => (
-            <View key={row.label} style={styles.metadataLine}>
-              <Text style={styles.metadataLabel}>{row.label}:</Text>
-              <View style={styles.metadataValueRow}>
-                <Text
-                  style={[styles.metadataValue, row.copyable ? styles.metadataCopyableValue : null]}
-                  numberOfLines={1}
-                  ellipsizeMode={row.copyable ? 'middle' : 'tail'}
-                >
-                  {row.value}
-                </Text>
-                {row.copyable && (
-                  <TouchableOpacity
-                    style={styles.metadataCopyButton}
-                    onPress={(event) => handleCopy(row.value, event)}
+          {rows.map(row => {
+            const numberOfLines = row.multiline ? undefined : (row.numberOfLines ?? 1);
+            const ellipsizeMode = row.multiline
+              ? undefined
+              : (row.ellipsizeMode ?? (row.copyable ? 'middle' : 'tail'));
+
+            return (
+              <View key={row.label} style={styles.metadataLine}>
+                <Text style={styles.metadataLabel}>{row.label}:</Text>
+                <View style={styles.metadataValueRow}>
+                  <Text
+                    style={[styles.metadataValue, row.copyable ? styles.metadataCopyableValue : null]}
+                    numberOfLines={numberOfLines}
+                    ellipsizeMode={ellipsizeMode}
                   >
-                    <Text style={styles.metadataCopyText}>Copy</Text>
-                  </TouchableOpacity>
-                )}
+                    {row.value}
+                  </Text>
+                  {row.copyable && (
+                    <TouchableOpacity
+                      style={styles.metadataCopyButton}
+                      onPress={(event) => handleCopy(row.value, event)}
+                    >
+                      <Text style={styles.metadataCopyText}>Copy</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </TouchableOpacity>
       </TouchableOpacity>
     </Modal>
