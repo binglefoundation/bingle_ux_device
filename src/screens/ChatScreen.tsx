@@ -119,6 +119,11 @@ const ChatScreen = ({ route, navigation }: any) => {
     });
 
     const listeningSubscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
+      if (!event.listening) {
+        setNatType('NoConnection');
+        return;
+      }
+
       if (event.nat_type) {
         setNatType(event.nat_type);
       }

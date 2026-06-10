@@ -80,12 +80,6 @@ function App() {
               onBlockchainError={() => setBlockchainError(true)}
             />
           </NavigationContainer>
-        ) : !isListening ? (
-          <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
-            <BingleIcon size={80} />
-            <ActivityIndicator size="large" color="#32a87d" style={{ marginTop: 20 }} />
-            <Text style={styles.loadingText}>Registering with Bingle network</Text>
-          </SafeAreaView>
         ) : (
           <NavigationContainer>
             <Stack.Navigator
