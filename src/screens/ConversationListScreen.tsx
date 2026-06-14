@@ -14,6 +14,9 @@ import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ConversationListScreen.scss';
 
+export const normalizeHandleForMatch = (handle: string): string =>
+  handle.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 const formatDate = (dateString?: string) => {
   if (!dateString) return '';
   const date = new Date(dateString);
@@ -87,18 +90,24 @@ const ConversationListScreen = ({ navigation }: any) => {
   }, [showBoundary]);
 
   useEffect(() => {
-    if (!searchQuery || searchQuery.trim().length < 2) {
+    if (!searchQuery || !searchQuery.trim()) {
       setLookupResult(null);
       return;
     }
 
     const doLookup = async () => {
-      const handle = searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery;
+      const registeredHandle = (searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery).trim();
+      const normalizedHandle = normalizeHandleForMatch(registeredHandle);
+
+      if (normalizedHandle.length < 2) {
+        setLookupResult(null);
+        return;
+      }
       
       // Don't lookup if it looks like we are typing a search for something already there
       const alreadyInConversations = conversations.some(
-        c => c.contact.handle.toLowerCase() === handle.toLowerCase() || 
-             c.contact.name.toLowerCase() === handle.toLowerCase()
+        c => normalizeHandleForMatch(c.contact.handle) === normalizedHandle ||
+             c.contact.name.toLowerCase() === registeredHandle.toLowerCase()
       );
       
       if (alreadyInConversations) {
@@ -107,12 +116,12 @@ const ConversationListScreen = ({ navigation }: any) => {
       }
 
       try {
-        const result = await client.handleLookup(handle);
+        const result = await client.handleLookup(normalizedHandle);
         if (result) {
           setLookupResult({
             id: result.id,
-            name: handle,
-            handle: handle,
+            name: registeredHandle,
+            handle: registeredHandle,
           });
         } else {
           setLookupResult(null);
@@ -126,13 +135,21 @@ const ConversationListScreen = ({ navigation }: any) => {
     return () => clearTimeout(debounce);
   }, [searchQuery, conversations]);
 
+  const normalizedSearchQuery = normalizeHandleForMatch(
+    searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery
+  );
+
   const filteredConversations = conversations.filter((conv) =>
     conv.contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase())
+    conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (normalizedSearchQuery.length > 0 &&
+      normalizeHandleForMatch(conv.contact.handle).includes(normalizedSearchQuery))
   );
 
   const displayData = [...filteredConversations];
-  if (lookupResult && !filteredConversations.find(c => c.contact.handle === lookupResult.handle)) {
+  if (lookupResult && !filteredConversations.find(
+    c => normalizeHandleForMatch(c.contact.handle) === normalizeHandleForMatch(lookupResult.handle)
+  )) {
     displayData.push({
       contact: lookupResult,
       lastMessage: undefined,
@@ -145,7 +162,7 @@ const ConversationListScreen = ({ navigation }: any) => {
       // If we're starting a chat with someone not in our conversations/contacts,
       // adding them to contacts ensures they show up correctly.
       const allContacts = await client.getContacts();
-      if (!allContacts.find(c => c.handle === contact.handle)) {
+      if (!allContacts.find(c => normalizeHandleForMatch(c.handle) === normalizeHandleForMatch(contact.handle))) {
         await client.addContact({ name: contact.name, handle: contact.handle });
       }
     } catch (error) {
