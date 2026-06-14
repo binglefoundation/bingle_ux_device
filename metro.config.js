@@ -32,7 +32,7 @@ module.exports = (async () => {
     ],
     fileMapCacheDirectory: metroFileMapCacheDirectory,
     transformer: {
-      babelTransformerPath: require.resolve('react-native-sass-transformer'),
+      babelTransformerPath: require.resolve('./sassTransformer'),
     },
     watchFolders: [
       jsiModulePath
