@@ -14,6 +14,13 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # JSI_DIR is relative to PROJECT_DIR
 JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
 
+# Force a writable project-local temp dir for Rust/clang temporary files.
+# This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.
+SAFE_TMPDIR="$PROJECT_DIR/tmp/system-tmp"
+mkdir -p "$SAFE_TMPDIR"
+chmod 700 "$SAFE_TMPDIR" 2>/dev/null || true
+export TMPDIR="$SAFE_TMPDIR"
+
 echo "=== bingle_ux Setup ==="
 echo "Project root: $PROJECT_DIR"
 echo "JSI module:   $JSI_DIR"

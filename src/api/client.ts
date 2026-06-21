@@ -33,6 +33,8 @@ export interface Message {
   cipherSuite?: string | null;
   sentAt?: string | null;
   isPending?: boolean;
+  progress?: number;
+  failureReason?: string | null;
 }
 
 export interface Conversation {
@@ -50,6 +52,7 @@ export interface BingleClient {
   getMessages(handle: string): Promise<Message[]>;
   getConversations(): Promise<Conversation[]>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
+  queueMessage(handle: string, text: string): Promise<void>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
 }
 
@@ -87,6 +90,8 @@ type NativeStoredMessage = {
   timestamp: number;
   text: string;
   cipher_suite?: string | null;
+  progress?: number;
+  failure_reason?: string | null;
 };
 
 type NativeLogEvent = {
@@ -422,9 +427,9 @@ class JsiBingleClient implements BingleClient {
           : m.sender_handle;
         const peerId = senderIdByHandle.get(peerHandle) ?? contactIdByHandle.get(peerHandle) ?? null;
 
+        const progress = m.progress ?? 1.0;
         console.log(`getMessages: ${JSON.stringify(m)}`);
         return {
-          // Use a more stable ID based on content and timestamp to avoid random ID issues
           id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
           text: m.text,
           sender: isSentMessage ? 'me' : m.sender_handle,
@@ -432,7 +437,9 @@ class JsiBingleClient implements BingleClient {
           algoAddress: peerId,
           cipherSuite: resolveCipherSuite(m),
           sentAt: isSentMessage ? new Date(m.timestamp).toISOString() : null,
-          isPending: false,
+          isPending: isSentMessage && progress < 1.0,
+          progress,
+          failureReason: m.failure_reason ?? null,
         };
       });
   }
@@ -526,6 +533,11 @@ class JsiBingleClient implements BingleClient {
         text
       );
     }
+  }
+
+  async queueMessage(handle: string, text: string) {
+    await ensureInitialized();
+    await BingleJsi.queueMessage([handle], text);
   }
 
   async handleLookup(handle: string) {

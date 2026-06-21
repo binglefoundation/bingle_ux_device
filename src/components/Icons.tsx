@@ -79,6 +79,20 @@ export const HelpCircleIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
   </Svg>
 );
 
+export const ClockIcon = ({ size = 24, color = "#8E8E93" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth="2"/>
+    <Path d="M12 7V12L15 15" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
+export const AlertIcon = ({ size = 24, color = "#FF3B30" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <Path d="M12 9V13M12 17H12.01" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
 export const BingleIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     {/* Stylized 'B' using vintage telephone ringer gongs and clappers */}

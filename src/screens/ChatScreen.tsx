@@ -20,6 +20,8 @@ import {
   SendIcon,
   AvatarPlaceholder,
   BingleIcon,
+  ClockIcon,
+  AlertIcon,
 } from '../components/Icons';
 import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
@@ -179,41 +181,27 @@ const ChatScreen = ({ route, navigation }: any) => {
     });
   }, [insets.top, viewportHeight, viewportWidth]);
 
+  const hasPendingMessages = useMemo(
+    () => messages.some(m => m.isPending),
+    [messages]
+  );
+
+  useEffect(() => {
+    if (!hasPendingMessages) return;
+    const timer = setInterval(fetchData, 2000);
+    return () => clearInterval(timer);
+  }, [hasPendingMessages, fetchData]);
+
   const handleSend = async () => {
     if (inputText.trim() && !isSending) {
       const textToSend = inputText.trim();
-      const pendingMessageId = `pending-${Date.now()}`;
-
-      const pendingMessage: Message = {
-        id: pendingMessageId,
-        text: textToSend,
-        sender: 'me',
-        timestamp: new Date().toISOString(),
-        sentAt: null,
-        isPending: true,
-        algoAddress: handle,
-        cipherSuite: null,
-      };
-
       setInputText('');
       setIsSending(true);
-      setMessages(prev => [...prev, pendingMessage]);
-      
       try {
-        await client.sendMessageToHandle(handle, textToSend);
-        setMessages(prev => prev.map(message => (
-          message.id === pendingMessageId
-            ? {
-                ...message,
-                isPending: false,
-                sentAt: new Date().toISOString(),
-              }
-            : message
-        )));
+        await client.queueMessage(handle, textToSend);
         await fetchData();
       } catch (error) {
-        setMessages(prev => prev.filter(message => message.id !== pendingMessageId));
-        setInputText(textToSend); // Restore text on error
+        setInputText(textToSend);
         showBoundary(error);
       } finally {
         setIsSending(false);
@@ -255,6 +243,7 @@ const ChatScreen = ({ route, navigation }: any) => {
               style={[
                 styles.bubble,
                 isMe ? styles.sentBubble : styles.receivedBubble,
+                isMe && item.isPending ? styles.pendingBubble : null,
               ]}
             >
               <Text style={[styles.messageText, isMe ? styles.sentText : styles.receivedText]}>
@@ -271,6 +260,21 @@ const ChatScreen = ({ route, navigation }: any) => {
             <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />
           </View>
         </View>
+        {isMe && (item.isPending || item.failureReason) && (
+          <View style={styles.messageStatusContainer}>
+            {item.failureReason ? (
+              <>
+                <AlertIcon size={11} color="#FF3B30" />
+                <Text style={styles.messageStatusError}>Failed to send</Text>
+              </>
+            ) : (
+              <>
+                <ClockIcon size={11} color="#8E8E93" />
+                <Text style={styles.messageStatusPending}>Sending</Text>
+              </>
+            )}
+          </View>
+        )}
       </View>
     );
   };

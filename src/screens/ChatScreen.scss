@@ -235,6 +235,30 @@
   margin-right: 8px;
 }
 
+.pendingBubble {
+  opacity: 0.7;
+}
+
+.messageStatusContainer {
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  padding-right: 28px;
+  margin-top: -10px;
+  margin-bottom: 6px;
+  gap: 3px;
+}
+
+.messageStatusPending {
+  font-size: 11px;
+  color: $ios-gray;
+}
+
+.messageStatusError {
+  font-size: 11px;
+  color: #FF3B30;
+}
+
 .progressBarContainer {
   position: absolute;
   bottom: 0;
