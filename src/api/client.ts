@@ -69,7 +69,7 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   debug: true,
 };
 
-let initialized = false;
+let initPromise: Promise<void> | null = null;
 const senderIdByHandle = new Map<string, string>();
 let messageEventVersion = 0;
 let inFlightMessagesSnapshot: Promise<{
@@ -197,7 +197,13 @@ function normalizeLogMessage(message: unknown): string {
 }
 
 async function ensureInitialized() {
-  if (!initialized) {
+  if (!initPromise) {
+    initPromise = _initialize();
+  }
+  return initPromise;
+}
+
+async function _initialize() {
     const statePath = Platform.OS === 'ios'
       ? `${RNFS.LibraryDirectoryPath}/Application Support`
       : RNFS.DocumentDirectoryPath;
@@ -208,6 +214,10 @@ async function ensureInitialized() {
     }
 
     const localStateFile = `${statePath}/bingle_state.json`;
+
+    if (!(await RNFS.exists(localStateFile))) {
+      await RNFS.writeFile(localStateFile, '{}', 'utf8');
+    }
 
     let stunServersFile = '';
     let nodeFile = '';
@@ -307,8 +317,6 @@ async function ensureInitialized() {
       console.log('Message callback registered.');
     }
 
-    initialized = true;
-  }
 }
 
 const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
