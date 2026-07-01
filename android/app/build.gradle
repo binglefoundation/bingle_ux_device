@@ -72,6 +72,13 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def generatedNodeConfigAssetsDir = layout.buildDirectory.dir("generated/assets/nodeConfig")
+
+tasks.register("copyNodeConfigToGeneratedAssets", Copy) {
+    from("${rootDir}/../nodely_staging_testnet_node.json")
+    into(generatedNodeConfigAssetsDir)
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -105,6 +112,16 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    sourceSets {
+        main {
+            assets.srcDir(generatedNodeConfigAssetsDir)
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyNodeConfigToGeneratedAssets")
 }
 
 dependencies {

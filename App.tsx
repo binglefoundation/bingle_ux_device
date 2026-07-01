@@ -14,6 +14,9 @@ import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import styles from './src/styles/App.scss';
+import {
+  BingleJsi
+} from 'react-native-bingle-jsi';
 
 const Stack = createNativeStackNavigator();
 
@@ -25,18 +28,29 @@ function App() {
 
   const checkActivation = async () => {
     console.log('Checking activation status...');
+    let keypairStatus;
     try {
-      const { status } = await client.getKeypairStatus();
-      console.log('keypair status:', status);
-      if (status === 'NO_BLOCKCHAIN') {
-        setBlockchainError(true);
-      } else {
-        setBlockchainError(false);
-        setIsActivated(status === 'ACTIVE');
-      }
+      keypairStatus = await client.getKeypairStatus();
+
     } catch (error) {
       console.error('Failed to check keypair status:', error);
       setIsActivated(false);
+    }
+
+    console.log('keypair status:', keypairStatus.status);
+    if (keypairStatus.status === 'NO_BLOCKCHAIN') {
+      setBlockchainError(true);
+    } else {
+      setBlockchainError(false);
+      if(keypairStatus.status === 'ACTIVE') {
+        setIsActivated(true);
+        console.log('Starting BingleJsi...');
+        await BingleJsi.start();
+        console.log('BingleJsi started.');
+      }
+      else {
+        setIsActivated(false);
+      }
     }
   };
 

@@ -538,13 +538,15 @@ class JsiBingleClient implements BingleClient {
         status.handle,
         [handle],
         Date.now(),
-        text
+        text,
+        null
       );
     }
   }
 
   async queueMessage(handle: string, text: string) {
     await ensureInitialized();
+    console.log(`Queueing message to ${handle}: ${text}`);
     await BingleJsi.queueMessage([handle], text);
   }
 

@@ -26,7 +26,7 @@
 		5DCACB8F33CDC322A6C60F78 /* libPods-bingle_ux.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-bingle_ux.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = bingle_ux/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EF2CA45674006654EE /* stunservers.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = stunservers.txt; path = bingle_ux/stunservers.txt; sourceTree = "<group>"; };
-		761780F12CA45674006654EE /* nodely_staging_testnet_node.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = nodely_staging_testnet_node.json; path = bingle_ux/nodely_staging_testnet_node.json; sourceTree = "<group>"; };
+		761780F12CA45674006654EE /* nodely_staging_testnet_node.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = nodely_staging_testnet_node.json; path = ../nodely_staging_testnet_node.json; sourceTree = SOURCE_ROOT; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = bingle_ux/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
