@@ -21,7 +21,6 @@ import {
   AvatarPlaceholder,
   BingleIcon,
   ClockIcon,
-  AlertIcon,
 } from '../components/Icons';
 import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
@@ -54,7 +53,6 @@ const formatChatMessageDate = (dateString: string) => {
 
 type MetadataPopoverState = {
   messageId: string;
-  rows: MetadataRow[];
   top: number;
   left: number;
 };
@@ -174,12 +172,22 @@ const ChatScreen = ({ route, navigation }: any) => {
 
       return {
         messageId: item.id,
-        rows,
         top: layout.top,
         left: layout.left,
       };
     });
   }, [insets.top, viewportHeight, viewportWidth]);
+
+  // Derive rows from the live message list so the popup reflects status
+  // changes (e.g. a failure reason arriving) while it is open.
+  const metadataRows = useMemo<MetadataRow[]>(() => {
+    if (!metadataPopover) {
+      return [];
+    }
+
+    const message = messages.find(m => m.id === metadataPopover.messageId);
+    return message ? buildMessageMetadata(message) : [];
+  }, [messages, metadataPopover]);
 
   const hasPendingMessages = useMemo(
     () => messages.some(m => m.isPending),
@@ -253,26 +261,21 @@ const ChatScreen = ({ route, navigation }: any) => {
                 style={[styles.messageInfoButton, isMe ? styles.sentInfoButton : styles.receivedInfoButton]}
                 onPress={(event) => handleInfoPress(item, event)}
               >
-                <InfoIcon size={14} color="#8E8E93" />
+                <InfoIcon
+                  size={14}
+                  color={item.failureReason ? '#000000' : '#8E8E93'}
+                  fill={item.failureReason ? '#FF3B30' : 'none'}
+                />
               </TouchableOpacity>
             </View>
             <View style={[styles.tailCircle, styles.tailCircleMedium, isMe ? styles.sentTailMedium : styles.receivedTailMedium]} />
             <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />
           </View>
         </View>
-        {isMe && (item.isPending || item.failureReason) && (
+        {isMe && item.isPending && !item.failureReason && (
           <View style={styles.messageStatusContainer}>
-            {item.failureReason ? (
-              <>
-                <AlertIcon size={11} color="#FF3B30" />
-                <Text style={styles.messageStatusError}>Failed to send</Text>
-              </>
-            ) : (
-              <>
-                <ClockIcon size={11} color="#8E8E93" />
-                <Text style={styles.messageStatusPending}>Sending</Text>
-              </>
-            )}
+            <ClockIcon size={11} color="#8E8E93" />
+            <Text style={styles.messageStatusPending}>Sending</Text>
           </View>
         )}
       </View>
@@ -357,7 +360,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
       <InfoBox
         visible={Boolean(metadataPopover)}
-        rows={metadataPopover?.rows ?? []}
+        rows={metadataRows}
         top={metadataPopover?.top ?? 0}
         left={metadataPopover?.left ?? 0}
         onDismiss={closeMetadataPopover}

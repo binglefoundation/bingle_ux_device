@@ -39,13 +39,19 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
   const idRow = { label: 'Id', value: resolvedId, copyable: true };
 
   if (message.sender === 'me') {
-    return [
+    const rows: MetadataRow[] = [
       idRow,
       {
         label: 'Sent',
         value: message.isPending ? '<pending>' : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
       },
     ];
+
+    if (message.failureReason) {
+      rows.push({ label: 'Error', value: message.failureReason, multiline: true });
+    }
+
+    return rows;
   }
 
   return [
