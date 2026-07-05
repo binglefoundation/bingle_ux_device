@@ -23,6 +23,7 @@ import {
   BingleIcon,
   ClockIcon,
 } from '../components/Icons';
+import { BingleJsi } from 'react-native-bingle-jsi';
 import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
@@ -65,9 +66,12 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
+  const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
+  const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -92,16 +96,49 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData] = await Promise.all([
+      const [messagesData, natTypeData, keypairStatusData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
+        client.getKeypairStatus(),
       ]);
       setMessages(messagesData);
       setNatType(natTypeData);
+      setIsKeypairActive(keypairStatusData.status === 'ACTIVE');
     } catch (error) {
       showBoundary(error);
     }
   }, [handle, showBoundary]);
+
+  const handleRestart = useCallback(async () => {
+    if (!isKeypairActive || isRestarting) {
+      return;
+    }
+
+    const bingleJsiWithStop = BingleJsi as typeof BingleJsi & {
+      stop?: () => Promise<void>;
+    };
+
+    if (typeof bingleJsiWithStop.stop !== 'function') {
+      showBoundary(new Error('BingleJsi.stop is not available'));
+      return;
+    }
+
+    try {
+      setIsRestarting(true);
+      setRestartLabel('Stopping');
+      await bingleJsiWithStop.stop();
+      setRestartLabel('Starting');
+      await BingleJsi.start();
+      setIsMenuVisible(false);
+    } catch (error) {
+      showBoundary(error);
+    } finally {
+      setIsRestarting(false);
+      setRestartLabel('Restart');
+    }
+  }, [isKeypairActive, isRestarting, showBoundary]);
+
+  const isRestartEnabled = isKeypairActive && !isRestarting;
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -304,7 +341,11 @@ const ChatScreen = ({ route, navigation }: any) => {
           <NatIndicator natType={natType} size={20} />
           <TouchableOpacity
             style={styles.menuButton}
-            onPress={() => setIsMenuVisible(previous => !previous)}
+            onPress={() => {
+              if (!isRestarting) {
+                setIsMenuVisible(previous => !previous);
+              }
+            }}
             testID="chat-header-menu-button"
           >
             <MenuIcon size={24} />
@@ -377,16 +418,21 @@ const ChatScreen = ({ route, navigation }: any) => {
           <TouchableOpacity
             style={styles.menuOverlay}
             activeOpacity={1}
-            onPress={() => setIsMenuVisible(false)}
+            onPress={() => {
+              if (!isRestarting) {
+                setIsMenuVisible(false);
+              }
+            }}
           />
           <View style={[styles.menuContainer, { top: insets.top + 44 }]}> 
             <TouchableOpacity
               style={styles.menuItem}
-              disabled
-              activeOpacity={1}
+              onPress={handleRestart}
+              disabled={!isRestartEnabled}
+              activeOpacity={isRestartEnabled ? 0.7 : 1}
               testID="chat-menu-option-restart"
             >
-              <Text style={styles.menuItemDisabledText}>Restart</Text>
+              <Text style={isRestartEnabled || isRestarting ? styles.menuItemText : styles.menuItemDisabledText}>{restartLabel}</Text>
             </TouchableOpacity>
             <View style={styles.menuDivider} />
             <TouchableOpacity

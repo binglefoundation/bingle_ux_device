@@ -8,6 +8,7 @@ import {
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BingleJsi } from 'react-native-bingle-jsi';
 import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
@@ -47,7 +48,10 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [lookupResult, setLookupResult] = useState<Contact | null>(null);
   const [natType, setNatType] = useState<string>('Unknown');
   const [myHandle, setMyHandle] = useState<string>('');
+  const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
+  const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
@@ -60,6 +64,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         ]);
         setConversations(conversationsData);
         setNatType(natTypeData);
+        setIsKeypairActive(status.status === 'ACTIVE');
         if (status.handle) {
           setMyHandle(status.handle);
         }
@@ -172,6 +177,37 @@ const ConversationListScreen = ({ navigation }: any) => {
     navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
   };
 
+  const handleRestart = async () => {
+    if (!isKeypairActive || isRestarting) {
+      return;
+    }
+
+    const bingleJsiWithStop = BingleJsi as typeof BingleJsi & {
+      stop?: () => Promise<void>;
+    };
+
+    if (typeof bingleJsiWithStop.stop !== 'function') {
+      showBoundary(new Error('BingleJsi.stop is not available'));
+      return;
+    }
+
+    try {
+      setIsRestarting(true);
+      setRestartLabel('Stopping');
+      await bingleJsiWithStop.stop();
+      setRestartLabel('Starting');
+      await BingleJsi.start();
+      setIsMenuVisible(false);
+    } catch (error) {
+      showBoundary(error);
+    } finally {
+      setIsRestarting(false);
+      setRestartLabel('Restart');
+    }
+  };
+
+  const isRestartEnabled = isKeypairActive && !isRestarting;
+
   const renderItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.itemRow}
@@ -218,7 +254,11 @@ const ConversationListScreen = ({ navigation }: any) => {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerActionButton}
-            onPress={() => setIsMenuVisible(previous => !previous)}
+            onPress={() => {
+              if (!isRestarting) {
+                setIsMenuVisible(previous => !previous);
+              }
+            }}
             testID="conversation-header-menu-button"
           >
             <MenuIcon size={24} />
@@ -265,16 +305,21 @@ const ConversationListScreen = ({ navigation }: any) => {
           <TouchableOpacity
             style={styles.menuOverlay}
             activeOpacity={1}
-            onPress={() => setIsMenuVisible(false)}
+            onPress={() => {
+              if (!isRestarting) {
+                setIsMenuVisible(false);
+              }
+            }}
           />
-          <View style={[styles.menuContainer, { top: insets.top + 44 }]}>
+          <View style={[styles.menuContainer, { top: insets.top + 44 }]}> 
             <TouchableOpacity
               style={styles.menuItem}
-              disabled
-              activeOpacity={1}
+              onPress={handleRestart}
+              disabled={!isRestartEnabled}
+              activeOpacity={isRestartEnabled ? 0.7 : 1}
               testID="conversation-menu-option-restart"
             >
-              <Text style={styles.menuItemDisabledText}>Restart</Text>
+              <Text style={isRestartEnabled || isRestarting ? styles.menuItemText : styles.menuItemDisabledText}>{restartLabel}</Text>
             </TouchableOpacity>
             <View style={styles.menuDivider} />
             <TouchableOpacity

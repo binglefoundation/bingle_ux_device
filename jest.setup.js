@@ -24,6 +24,7 @@ jest.mock('react-native-bingle-jsi', () => ({
   BingleJsi: {
     init: jest.fn(async () => undefined),
     start: jest.fn(async () => undefined),
+    stop: jest.fn(async () => undefined),
     isStarted: jest.fn(async () => true),
     startListening: jest.fn(async () => undefined),
     shutdown: jest.fn(async () => undefined),
