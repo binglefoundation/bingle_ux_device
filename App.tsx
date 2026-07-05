@@ -11,12 +11,12 @@ import NewMessageScreen from './src/screens/NewMessageScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
-import { client } from './src/api/client';
-import { BingleIcon } from './src/components/Icons';
-import styles from './src/styles/App.scss';
 import {
   BingleJsi
 } from 'react-native-bingle-jsi';
+import { client } from './src/api/client';
+import { BingleIcon } from './src/components/Icons';
+import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
 
@@ -35,9 +35,10 @@ function App() {
     } catch (error) {
       console.error('Failed to check keypair status:', error);
       setIsActivated(false);
+      return;
     }
 
-    console.log('keypair status:', keypairStatus.status);
+    console.log('keypair status:', keypairStatus);
     if (keypairStatus.status === 'NO_BLOCKCHAIN') {
       setBlockchainError(true);
     } else {

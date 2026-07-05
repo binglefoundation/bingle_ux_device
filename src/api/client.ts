@@ -196,6 +196,14 @@ function normalizeLogMessage(message: unknown): string {
   }
 }
 
+function normalizeHandleForKey(handle: string | null | undefined): string {
+  if (typeof handle !== 'string') {
+    return '';
+  }
+
+  return handle.trim().toLowerCase();
+}
+
 async function ensureInitialized() {
   if (!initPromise) {
     initPromise = _initialize();
@@ -258,20 +266,35 @@ async function _initialize() {
         const message = normalizeLogMessage(event?.message);
         const line = `[Bingle/${level}] ${timestamp} ${message}`;
 
-        switch (level) {
-          case 'ERROR':
-            console.error(line);
-            break;
-          case 'WARN':
-            console.warn(line);
-            break;
-          case 'DEBUG':
-          case 'TRACE':
-            console.debug(line);
-            break;
-          default:
-            console.log(line);
-            break;
+        const payload = {
+          level,
+          timestamp,
+          message,
+          line,
+        };
+
+        const listenerCount = typeof (DeviceEventEmitter as any).listenerCount === 'function'
+          ? (DeviceEventEmitter as any).listenerCount('bingle:onLog')
+          : 0;
+
+        DeviceEventEmitter.emit('bingle:onLog', payload);
+
+        if (listenerCount < 1) {
+          switch (level) {
+            case 'ERROR':
+              console.error(line);
+              break;
+            case 'WARN':
+              console.warn(line);
+              break;
+            case 'DEBUG':
+            case 'TRACE':
+              console.debug(line);
+              break;
+            default:
+              console.log(line);
+              break;
+          }
         }
       });
 
@@ -345,14 +368,6 @@ class JsiBingleClient implements BingleClient {
     try {
       const resp = await BingleJsi.keypairStatus();
       const status = mapStatus(resp.status as JsiKeypairStatus);
-
-      if (status === 'ACTIVE') {
-        const started = await BingleJsi.isStarted();
-        if (!started) {
-          console.log('Keypair status ACTIVE but Bingle not started. Starting now...');
-          await BingleJsi.start();
-        }
-      }
 
       return {
         status,
@@ -454,45 +469,68 @@ class JsiBingleClient implements BingleClient {
 
   async getConversations() {
     const { all: allMessages, status, contacts } = await getMessagesSnapshot();
-    const myHandle = status.handle;
+    const normalizedMyHandle = normalizeHandleForKey(status.handle);
     const normalizedContacts = contacts.map(c => ({
       id: c.id,
       name: c.handle,
       handle: c.handle,
     }));
 
-    // Get all unique handles from messages (excluding me)
-    const messageHandles = new Set<string>();
-    allMessages.forEach(m => {
-      if (m.sender_handle && m.sender_handle !== myHandle) {
-        messageHandles.add(m.sender_handle);
+    const contactByNormalizedHandle = new Map<string, Contact>();
+    normalizedContacts.forEach(c => {
+      const normalizedHandle = normalizeHandleForKey(c.handle);
+      if (normalizedHandle && !contactByNormalizedHandle.has(normalizedHandle)) {
+        contactByNormalizedHandle.set(normalizedHandle, c);
       }
+    });
+
+    // Get all unique normalized handles from messages (excluding me)
+    const allNormalizedHandles = new Set<string>();
+    const firstSeenHandleByNormalized = new Map<string, string>();
+
+    allMessages.forEach(m => {
+      const normalizedSenderHandle = normalizeHandleForKey(m.sender_handle);
+      if (normalizedSenderHandle && normalizedSenderHandle !== normalizedMyHandle) {
+        allNormalizedHandles.add(normalizedSenderHandle);
+        if (!firstSeenHandleByNormalized.has(normalizedSenderHandle)) {
+          firstSeenHandleByNormalized.set(normalizedSenderHandle, m.sender_handle);
+        }
+      }
+
       if (m.recipient_handles) {
         m.recipient_handles.forEach(h => {
-          if (h && h !== myHandle) {
-            messageHandles.add(h);
+          const normalizedRecipientHandle = normalizeHandleForKey(h);
+          if (normalizedRecipientHandle && normalizedRecipientHandle !== normalizedMyHandle) {
+            allNormalizedHandles.add(normalizedRecipientHandle);
+            if (!firstSeenHandleByNormalized.has(normalizedRecipientHandle)) {
+              firstSeenHandleByNormalized.set(normalizedRecipientHandle, h);
+            }
           }
         });
       }
     });
 
-    // Create a map of contacts for easy lookup
-    const contactMap = new Map(normalizedContacts.map(c => [c.handle, c]));
+    contactByNormalizedHandle.forEach((_contact, normalizedHandle) => {
+      allNormalizedHandles.add(normalizedHandle);
+    });
 
-    // All handles we care about: those from messages + those from contacts
-    const allHandles = new Set([...messageHandles, ...normalizedContacts.map(c => c.handle)]);
+    return Array.from(allNormalizedHandles).map(normalizedHandle => {
+      const existingContact = contactByNormalizedHandle.get(normalizedHandle);
+      const displayHandle = existingContact?.handle
+        ?? firstSeenHandleByNormalized.get(normalizedHandle)
+        ?? normalizedHandle;
 
-    return Array.from(allHandles).map(handle => {
-      const contact = contactMap.get(handle) || {
-        id: handle, // Use handle as ID if no contact exists
-        name: handle,
-        handle: handle,
+      const contact = existingContact || {
+        id: displayHandle, // Use handle as ID if no contact exists
+        name: displayHandle,
+        handle: displayHandle,
       };
 
-      const contactMessages = allMessages.filter(m => 
-        m.sender_handle === handle || m.recipient_handles.includes(handle)
+      const contactMessages = allMessages.filter(m =>
+        normalizeHandleForKey(m.sender_handle) === normalizedHandle
+          || m.recipient_handles.some(h => normalizeHandleForKey(h) === normalizedHandle)
       );
-      
+
       let lastMessage: Message | undefined;
       if (contactMessages.length > 0) {
         // Find latest message
@@ -503,7 +541,7 @@ class JsiBingleClient implements BingleClient {
         lastMessage = {
           id: `${latest.sender_handle}-${latest.timestamp}-${latest.text.substring(0, 32)}`,
           text: latest.text,
-          sender: latest.sender_handle === myHandle ? 'me' : latest.sender_handle,
+          sender: normalizeHandleForKey(latest.sender_handle) === normalizedMyHandle ? 'me' : latest.sender_handle,
           timestamp: new Date(latest.timestamp).toISOString(), // Keep it ISO for better formatting in UI
         };
       }

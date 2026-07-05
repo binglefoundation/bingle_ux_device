@@ -31,6 +31,7 @@ const ActivationScreen = ({
   const [requiredAlgo, setRequiredAlgo] = useState<number | undefined>();
   const [address, setAddress] = useState<string | undefined>();
   const [handle, setHandle] = useState('');
+  const [registerError, setRegisterError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -111,6 +112,7 @@ const ActivationScreen = ({
 
   const handleRegister = async () => {
     if (!handle.trim()) return;
+    setRegisterError(null);
     setLoading(true);
     try {
       await client.registerKeypair(handle);
@@ -118,6 +120,8 @@ const ActivationScreen = ({
     } catch (error: any) {
       if (error?.message === 'NoBlockchain') {
         onBlockchainError();
+      } else if (error instanceof Error && error.message.includes('Handle already in use')) {
+        setRegisterError('Handle already in use. Please choose a different handle.');
       } else {
         showBoundary(error);
       }
@@ -198,9 +202,17 @@ const ActivationScreen = ({
               style={styles.input}
               placeholder="Enter your handle (e.g. alice)"
               value={handle}
-              onChangeText={setHandle}
+              onChangeText={(value) => {
+                setHandle(value);
+                if (registerError) {
+                  setRegisterError(null);
+                }
+              }}
               autoCapitalize="none"
             />
+            {registerError && (
+              <Text style={styles.errorText}>{registerError}</Text>
+            )}
             <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
               {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Register Handle</Text>}
             </TouchableOpacity>
