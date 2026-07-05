@@ -211,17 +211,22 @@ async function ensureInitialized() {
   return initPromise;
 }
 
+function getLocalStateFilePath() {
+  const statePath = Platform.OS === 'ios'
+    ? `${RNFS.LibraryDirectoryPath}/Application Support`
+    : RNFS.DocumentDirectoryPath;
+
+  return `${statePath}/bingle_state.json`;
+}
+
 async function _initialize() {
-    const statePath = Platform.OS === 'ios'
-      ? `${RNFS.LibraryDirectoryPath}/Application Support`
-      : RNFS.DocumentDirectoryPath;
+    const localStateFile = getLocalStateFilePath();
+    const statePath = localStateFile.substring(0, localStateFile.lastIndexOf('/'));
 
     // Ensure state directory exists
     if (!(await RNFS.exists(statePath))) {
       await RNFS.mkdir(statePath);
     }
-
-    const localStateFile = `${statePath}/bingle_state.json`;
 
     if (!(await RNFS.exists(localStateFile))) {
       await RNFS.writeFile(localStateFile, '{}', 'utf8');
@@ -408,6 +413,45 @@ class JsiBingleClient implements BingleClient {
       }
       throw error;
     }
+  }
+
+  async getExportedKey() {
+    await ensureInitialized();
+    const localStateFile = getLocalStateFilePath();
+
+    await BingleJsi.save(localStateFile);
+
+    let rawState: string;
+    try {
+      rawState = await RNFS.readFile(localStateFile, 'utf8');
+    } catch (error) {
+      throw new Error(`Unable to read key export file: ${String(error)}`);
+    }
+
+    let parsedState: {
+      keypair?: {
+        id?: unknown;
+        passphrase?: unknown;
+      } | null;
+    };
+
+    try {
+      parsedState = JSON.parse(rawState);
+    } catch {
+      throw new Error('Unable to parse key export data');
+    }
+
+    const id = parsedState.keypair?.id;
+    const passphrase = parsedState.keypair?.passphrase;
+
+    if (typeof id !== 'string' || typeof passphrase !== 'string' || !id || !passphrase.trim()) {
+      throw new Error('No keypair available for export');
+    }
+
+    return {
+      id,
+      passphrase,
+    };
   }
 
   async getNatType() {

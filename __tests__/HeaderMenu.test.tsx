@@ -47,6 +47,10 @@ describe('Header menu actions', () => {
       handle: 'alice',
     });
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
+    jest.spyOn(client, 'getExportedKey').mockResolvedValue({
+      id: 'EXPORT_ADDR',
+      passphrase: 'alpha bravo charlie delta',
+    });
   });
 
   afterEach(() => {
@@ -79,7 +83,7 @@ describe('Header menu actions', () => {
     const exportOption = renderer!.root.findByProps({ testID: 'conversation-menu-option-export-key' });
 
     expect(restartOption.props.disabled).toBe(false);
-    expect(exportOption.props.disabled).toBe(true);
+    expect(exportOption.props.disabled).toBe(false);
 
     ReactTestRenderer.act(() => {
       restartOption.props.onPress();
@@ -124,7 +128,48 @@ describe('Header menu actions', () => {
     });
   });
 
-  it('enables Restart and keeps Export Key disabled from chat menu for active keypair', async () => {
+  it('opens and dismisses Export Key page from conversation list menu', async () => {
+    const navigation = { navigate: jest.fn() };
+    let renderer: ReactTestRenderer.ReactTestRenderer;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(<ConversationListScreen navigation={navigation} />);
+    });
+
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+
+    const menuButton = renderer!.root.findByProps({ testID: 'conversation-header-menu-button' });
+
+    ReactTestRenderer.act(() => {
+      menuButton.props.onPress();
+    });
+
+    const exportOption = renderer!.root.findByProps({ testID: 'conversation-menu-option-export-key' });
+
+    await ReactTestRenderer.act(async () => {
+      await exportOption.props.onPress();
+    });
+
+    expect(client.getExportedKey).toHaveBeenCalledTimes(1);
+    const overlay = renderer!.root.findByProps({ testID: 'conversation-export-key-overlay' });
+    const renderedText = renderer!.root.findAllByType(Text).map(node => node.props.children).flat().join(' ');
+    expect(renderedText).toContain('EXPORT_ADDR');
+    expect(renderedText).toContain('alpha bravo charlie delta');
+
+    ReactTestRenderer.act(() => {
+      overlay.props.onPress();
+    });
+
+    expect(renderer!.root.findAllByProps({ testID: 'conversation-export-key-overlay' })).toHaveLength(0);
+
+    ReactTestRenderer.act(() => {
+      renderer!.unmount();
+    });
+  });
+
+  it('enables Restart and Export Key from chat menu for active keypair', async () => {
     const navigation = { goBack: jest.fn() };
     const route = { params: { handle: 'alice', name: 'Alice' } };
     let renderer: ReactTestRenderer.ReactTestRenderer;
@@ -147,7 +192,24 @@ describe('Header menu actions', () => {
     const exportOption = renderer!.root.findByProps({ testID: 'chat-menu-option-export-key' });
 
     expect(restartOption.props.disabled).toBe(false);
-    expect(exportOption.props.disabled).toBe(true);
+
+    expect(exportOption.props.disabled).toBe(false);
+
+    await ReactTestRenderer.act(async () => {
+      await exportOption.props.onPress();
+    });
+
+    expect(client.getExportedKey).toHaveBeenCalledTimes(1);
+    const overlay = renderer!.root.findByProps({ testID: 'chat-export-key-overlay' });
+    const renderedText = renderer!.root.findAllByType(Text).map(node => node.props.children).flat().join(' ');
+    expect(renderedText).toContain('EXPORT_ADDR');
+    expect(renderedText).toContain('alpha bravo charlie delta');
+
+    ReactTestRenderer.act(() => {
+      overlay.props.onPress();
+    });
+
+    expect(renderer!.root.findAllByProps({ testID: 'chat-export-key-overlay' })).toHaveLength(0);
 
     ReactTestRenderer.act(() => {
       renderer!.unmount();
@@ -183,15 +245,22 @@ describe('Header menu actions', () => {
     });
 
     const restartOption = renderer!.root.findByProps({ testID: 'chat-menu-option-restart' });
+    const exportOption = renderer!.root.findByProps({ testID: 'chat-menu-option-export-key' });
 
     expect(restartOption.props.disabled).toBe(true);
+    expect(exportOption.props.disabled).toBe(true);
 
     ReactTestRenderer.act(() => {
       restartOption.props.onPress();
     });
 
+    ReactTestRenderer.act(() => {
+      exportOption.props.onPress();
+    });
+
     expect(stopMock).not.toHaveBeenCalled();
     expect(startMock).not.toHaveBeenCalled();
+    expect(client.getExportedKey).not.toHaveBeenCalled();
 
     ReactTestRenderer.act(() => {
       renderer!.unmount();

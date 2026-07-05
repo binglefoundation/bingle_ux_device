@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Conversation, Contact } from '../api/client';
+import { client, Conversation, Contact, ExportedKey } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ConversationListScreen.scss';
 
@@ -52,6 +52,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
+  const [isExportingKey, setIsExportingKey] = useState(false);
+  const [isExportKeyVisible, setIsExportKeyVisible] = useState(false);
+  const [exportedKey, setExportedKey] = useState<ExportedKey | null>(null);
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
@@ -207,6 +210,25 @@ const ConversationListScreen = ({ navigation }: any) => {
   };
 
   const isRestartEnabled = isKeypairActive && !isRestarting;
+  const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
+
+  const handleExportKey = async () => {
+    if (!isExportKeyEnabled) {
+      return;
+    }
+
+    try {
+      setIsExportingKey(true);
+      const keyData = await client.getExportedKey();
+      setExportedKey(keyData);
+      setIsMenuVisible(false);
+      setIsExportKeyVisible(true);
+    } catch (error) {
+      showBoundary(error);
+    } finally {
+      setIsExportingKey(false);
+    }
+  };
 
   const renderItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
@@ -306,7 +328,7 @@ const ConversationListScreen = ({ navigation }: any) => {
             style={styles.menuOverlay}
             activeOpacity={1}
             onPress={() => {
-              if (!isRestarting) {
+              if (!isRestarting && !isExportingKey) {
                 setIsMenuVisible(false);
               }
             }}
@@ -324,14 +346,33 @@ const ConversationListScreen = ({ navigation }: any) => {
             <View style={styles.menuDivider} />
             <TouchableOpacity
               style={styles.menuItem}
-              disabled
-              activeOpacity={1}
+              onPress={handleExportKey}
+              disabled={!isExportKeyEnabled}
+              activeOpacity={isExportKeyEnabled ? 0.7 : 1}
               testID="conversation-menu-option-export-key"
             >
-              <Text style={styles.menuItemDisabledText}>Export Key</Text>
+              <Text style={isExportKeyEnabled ? styles.menuItemText : styles.menuItemDisabledText}>Export Key</Text>
             </TouchableOpacity>
           </View>
         </>
+      )}
+
+      {isExportKeyVisible && exportedKey && (
+        <TouchableOpacity
+          style={styles.exportOverlay}
+          activeOpacity={1}
+          onPress={() => setIsExportKeyVisible(false)}
+          testID="conversation-export-key-overlay"
+        >
+          <View style={styles.exportPage}>
+            <Text style={styles.exportTitle}>Export Key</Text>
+            <Text style={styles.exportLabel}>ID</Text>
+            <Text style={styles.exportValue} selectable>{exportedKey.id}</Text>
+            <Text style={styles.exportLabel}>Passphrase</Text>
+            <Text style={styles.exportMnemonic} selectable>{exportedKey.passphrase}</Text>
+            <Text style={styles.exportHint}>Tap anywhere to hide</Text>
+          </View>
+        </TouchableOpacity>
       )}
     </View>
   );

@@ -26,7 +26,7 @@ import {
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Message } from '../api/client';
+import { client, Message, ExportedKey } from '../api/client';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 
@@ -72,6 +72,9 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
+  const [isExportingKey, setIsExportingKey] = useState(false);
+  const [isExportKeyVisible, setIsExportKeyVisible] = useState(false);
+  const [exportedKey, setExportedKey] = useState<ExportedKey | null>(null);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -139,6 +142,25 @@ const ChatScreen = ({ route, navigation }: any) => {
   }, [isKeypairActive, isRestarting, showBoundary]);
 
   const isRestartEnabled = isKeypairActive && !isRestarting;
+  const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
+
+  const handleExportKey = useCallback(async () => {
+    if (!isExportKeyEnabled) {
+      return;
+    }
+
+    try {
+      setIsExportingKey(true);
+      const keyData = await client.getExportedKey();
+      setExportedKey(keyData);
+      setIsMenuVisible(false);
+      setIsExportKeyVisible(true);
+    } catch (error) {
+      showBoundary(error);
+    } finally {
+      setIsExportingKey(false);
+    }
+  }, [isExportKeyEnabled, showBoundary]);
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -419,7 +441,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             style={styles.menuOverlay}
             activeOpacity={1}
             onPress={() => {
-              if (!isRestarting) {
+              if (!isRestarting && !isExportingKey) {
                 setIsMenuVisible(false);
               }
             }}
@@ -437,14 +459,33 @@ const ChatScreen = ({ route, navigation }: any) => {
             <View style={styles.menuDivider} />
             <TouchableOpacity
               style={styles.menuItem}
-              disabled
-              activeOpacity={1}
+              onPress={handleExportKey}
+              disabled={!isExportKeyEnabled}
+              activeOpacity={isExportKeyEnabled ? 0.7 : 1}
               testID="chat-menu-option-export-key"
             >
-              <Text style={styles.menuItemDisabledText}>Export Key</Text>
+              <Text style={isExportKeyEnabled ? styles.menuItemText : styles.menuItemDisabledText}>Export Key</Text>
             </TouchableOpacity>
           </View>
         </>
+      )}
+
+      {isExportKeyVisible && exportedKey && (
+        <TouchableOpacity
+          style={styles.exportOverlay}
+          activeOpacity={1}
+          onPress={() => setIsExportKeyVisible(false)}
+          testID="chat-export-key-overlay"
+        >
+          <View style={styles.exportPage}>
+            <Text style={styles.exportTitle}>Export Key</Text>
+            <Text style={styles.exportLabel}>ID</Text>
+            <Text style={styles.exportValue} selectable>{exportedKey.id}</Text>
+            <Text style={styles.exportLabel}>Passphrase</Text>
+            <Text style={styles.exportMnemonic} selectable>{exportedKey.passphrase}</Text>
+            <Text style={styles.exportHint}>Tap anywhere to hide</Text>
+          </View>
+        </TouchableOpacity>
       )}
     </View>
   );
