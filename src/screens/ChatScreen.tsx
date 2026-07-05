@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BackIcon,
   InfoIcon,
+  MenuIcon,
   SendIcon,
   AvatarPlaceholder,
   BingleIcon,
@@ -66,6 +67,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [natType, setNatType] = useState<string>('Unknown');
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -300,8 +302,12 @@ const ChatScreen = ({ route, navigation }: any) => {
         </View>
         <View style={styles.headerRight}>
           <NatIndicator natType={natType} size={20} />
-          <TouchableOpacity style={styles.infoButton}>
-            <InfoIcon size={24} />
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => setIsMenuVisible(previous => !previous)}
+            testID="chat-header-menu-button"
+          >
+            <MenuIcon size={24} />
           </TouchableOpacity>
         </View>
       </View>
@@ -365,6 +371,35 @@ const ChatScreen = ({ route, navigation }: any) => {
         left={metadataPopover?.left ?? 0}
         onDismiss={closeMetadataPopover}
       />
+
+      {isMenuVisible && (
+        <>
+          <TouchableOpacity
+            style={styles.menuOverlay}
+            activeOpacity={1}
+            onPress={() => setIsMenuVisible(false)}
+          />
+          <View style={[styles.menuContainer, { top: insets.top + 44 }]}> 
+            <TouchableOpacity
+              style={styles.menuItem}
+              disabled
+              activeOpacity={1}
+              testID="chat-menu-option-restart"
+            >
+              <Text style={styles.menuItemDisabledText}>Restart</Text>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              disabled
+              activeOpacity={1}
+              testID="chat-menu-option-export-key"
+            >
+              <Text style={styles.menuItemDisabledText}>Export Key</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
     </View>
   );
 };

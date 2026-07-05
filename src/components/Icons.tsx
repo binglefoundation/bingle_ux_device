@@ -40,6 +40,12 @@ export const ComposeIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
   </Svg>
 );
 
+export const MenuIcon = ({ size = 24, color = "#32a87d" }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M4 7H20M4 12H20M4 17H20" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
 export const InfoIcon = ({ size = 24, color = "#32a87d", fill = "none" }: IconProps & { fill?: string }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="12" r="10" fill={fill} stroke={color} strokeWidth="2"/>

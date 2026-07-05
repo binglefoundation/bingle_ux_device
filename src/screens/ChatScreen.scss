@@ -50,8 +50,43 @@
   width: 140px;
 }
 
-.infoButton {
+.menuButton {
   margin-left: 8px;
+}
+
+.menuOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: transparent;
+}
+
+.menuContainer {
+  position: absolute;
+  right: 12px;
+  width: 160px;
+  border-radius: 12px;
+  background-color: $ios-white;
+  border-width: 0.5px;
+  border-color: $ios-separator;
+  overflow: hidden;
+}
+
+.menuItem {
+  padding-horizontal: 14px;
+  padding-vertical: 12px;
+}
+
+.menuItemDisabledText {
+  font-size: 16px;
+  color: $ios-gray;
+}
+
+.menuDivider {
+  height: 0.5px;
+  background-color: $ios-separator;
 }
 
 .thread {

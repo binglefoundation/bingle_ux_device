@@ -8,7 +8,7 @@ import {
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons';
+import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -47,6 +47,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [lookupResult, setLookupResult] = useState<Contact | null>(null);
   const [natType, setNatType] = useState<string>('Unknown');
   const [myHandle, setMyHandle] = useState<string>('');
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
   const { showBoundary } = useErrorBoundary();
 
   useEffect(() => {
@@ -207,9 +208,22 @@ const ConversationListScreen = ({ navigation }: any) => {
           <BingleIcon size={24} />
           <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail"> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
         </View>
-        <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
-          <ComposeIcon size={24} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.headerActionButton}
+            onPress={() => navigation.navigate('NewMessage')}
+            testID="conversation-compose-button"
+          >
+            <ComposeIcon size={24} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerActionButton}
+            onPress={() => setIsMenuVisible(previous => !previous)}
+            testID="conversation-header-menu-button"
+          >
+            <MenuIcon size={24} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FlatList
@@ -245,6 +259,35 @@ const ConversationListScreen = ({ navigation }: any) => {
           ) : null
         }
       />
+
+      {isMenuVisible && (
+        <>
+          <TouchableOpacity
+            style={styles.menuOverlay}
+            activeOpacity={1}
+            onPress={() => setIsMenuVisible(false)}
+          />
+          <View style={[styles.menuContainer, { top: insets.top + 44 }]}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              disabled
+              activeOpacity={1}
+              testID="conversation-menu-option-restart"
+            >
+              <Text style={styles.menuItemDisabledText}>Restart</Text>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              disabled
+              activeOpacity={1}
+              testID="conversation-menu-option-export-key"
+            >
+              <Text style={styles.menuItemDisabledText}>Export Key</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
     </View>
   );
 };
