@@ -8,11 +8,11 @@ import {
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BingleJsi } from 'react-native-bingle-jsi';
 import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Conversation, Contact, ExportedKey } from '../api/client';
+import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAppMenu } from '../hooks/useAppMenu';
 import styles from './ConversationListScreen.scss';
 
 export const normalizeHandleForMatch = (handle: string): string =>
@@ -49,13 +49,21 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [natType, setNatType] = useState<string>('Unknown');
   const [myHandle, setMyHandle] = useState<string>('');
   const [isKeypairActive, setIsKeypairActive] = useState(false);
-  const [isMenuVisible, setIsMenuVisible] = useState(false);
-  const [isRestarting, setIsRestarting] = useState(false);
-  const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
-  const [isExportingKey, setIsExportingKey] = useState(false);
-  const [isExportKeyVisible, setIsExportKeyVisible] = useState(false);
-  const [exportedKey, setExportedKey] = useState<ExportedKey | null>(null);
   const { showBoundary } = useErrorBoundary();
+  const {
+    isMenuVisible,
+    setIsMenuVisible,
+    isRestarting,
+    restartLabel,
+    isExportingKey,
+    isExportKeyVisible,
+    setIsExportKeyVisible,
+    exportedKey,
+    isRestartEnabled,
+    isExportKeyEnabled,
+    handleRestart,
+    handleExportKey,
+  } = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -178,47 +186,6 @@ const ConversationListScreen = ({ navigation }: any) => {
       console.info('Failed to add contact on selection:', error);
     }
     navigation.navigate('Chat', { handle: contact.handle, name: contact.name });
-  };
-
-  const handleRestart = async () => {
-    if (!isKeypairActive || isRestarting) {
-      return;
-    }
-
-    try {
-      setIsRestarting(true);
-      setRestartLabel('Stopping');
-      await BingleJsi.stop();
-      setRestartLabel('Starting');
-      await BingleJsi.start();
-      setIsMenuVisible(false);
-    } catch (error) {
-      showBoundary(error);
-    } finally {
-      setIsRestarting(false);
-      setRestartLabel('Restart');
-    }
-  };
-
-  const isRestartEnabled = isKeypairActive && !isRestarting;
-  const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
-
-  const handleExportKey = async () => {
-    if (!isExportKeyEnabled) {
-      return;
-    }
-
-    try {
-      setIsExportingKey(true);
-      const keyData = await client.getExportedKey();
-      setExportedKey(keyData);
-      setIsMenuVisible(false);
-      setIsExportKeyVisible(true);
-    } catch (error) {
-      showBoundary(error);
-    } finally {
-      setIsExportingKey(false);
-    }
   };
 
   const renderItem = ({ item }: { item: Conversation }) => (

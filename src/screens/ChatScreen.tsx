@@ -23,12 +23,12 @@ import {
   BingleIcon,
   ClockIcon,
 } from '../components/Icons';
-import { BingleJsi } from 'react-native-bingle-jsi';
 import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
-import { client, Message, ExportedKey } from '../api/client';
+import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAppMenu } from '../hooks/useAppMenu';
 
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -69,12 +69,6 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isMenuVisible, setIsMenuVisible] = useState(false);
-  const [isRestarting, setIsRestarting] = useState(false);
-  const [restartLabel, setRestartLabel] = useState<'Restart' | 'Stopping' | 'Starting'>('Restart');
-  const [isExportingKey, setIsExportingKey] = useState(false);
-  const [isExportKeyVisible, setIsExportKeyVisible] = useState(false);
-  const [exportedKey, setExportedKey] = useState<ExportedKey | null>(null);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -112,46 +106,20 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
   }, [handle, showBoundary]);
 
-  const handleRestart = useCallback(async () => {
-    if (!isKeypairActive || isRestarting) {
-      return;
-    }
-
-    try {
-      setIsRestarting(true);
-      setRestartLabel('Stopping');
-      await BingleJsi.stop();
-      setRestartLabel('Starting');
-      await BingleJsi.start();
-      setIsMenuVisible(false);
-    } catch (error) {
-      showBoundary(error);
-    } finally {
-      setIsRestarting(false);
-      setRestartLabel('Restart');
-    }
-  }, [isKeypairActive, isRestarting, showBoundary]);
-
-  const isRestartEnabled = isKeypairActive && !isRestarting;
-  const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
-
-  const handleExportKey = useCallback(async () => {
-    if (!isExportKeyEnabled) {
-      return;
-    }
-
-    try {
-      setIsExportingKey(true);
-      const keyData = await client.getExportedKey();
-      setExportedKey(keyData);
-      setIsMenuVisible(false);
-      setIsExportKeyVisible(true);
-    } catch (error) {
-      showBoundary(error);
-    } finally {
-      setIsExportingKey(false);
-    }
-  }, [isExportKeyEnabled, showBoundary]);
+  const {
+    isMenuVisible,
+    setIsMenuVisible,
+    isRestarting,
+    restartLabel,
+    isExportingKey,
+    isExportKeyVisible,
+    setIsExportKeyVisible,
+    exportedKey,
+    isRestartEnabled,
+    isExportKeyEnabled,
+    handleRestart,
+    handleExportKey,
+  } = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     // Focus the input field when the screen appears

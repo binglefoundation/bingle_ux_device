@@ -42,6 +42,11 @@ export interface Conversation {
   lastMessage?: Message;
 }
 
+export interface ExportedKey {
+  id: string;
+  passphrase: string;
+}
+
 export interface BingleClient {
   getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string; handle?: string }>;
   generateKeypair(): Promise<void>;
@@ -54,6 +59,7 @@ export interface BingleClient {
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
+  getExportedKey(): Promise<ExportedKey>;
 }
 
 const defaultConfig: Partial<BingleJsiConfig> = {
