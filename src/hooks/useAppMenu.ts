@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client, ExportedKey } from '../api/client';
 
@@ -28,7 +28,7 @@ export function useAppMenu(
   const isRestartEnabled = isKeypairActive && !isRestarting;
   const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
 
-  const handleRestart = useCallback(async () => {
+  const handleRestart = async () => {
     if (!isKeypairActive || isRestarting) {
       return;
     }
@@ -46,9 +46,9 @@ export function useAppMenu(
       setIsRestarting(false);
       setRestartLabel('Restart');
     }
-  }, [isKeypairActive, isRestarting, onError]);
+  };
 
-  const handleExportKey = useCallback(async () => {
+  const handleExportKey = async () => {
     if (!isExportKeyEnabled) {
       return;
     }
@@ -64,7 +64,7 @@ export function useAppMenu(
     } finally {
       setIsExportingKey(false);
     }
-  }, [isExportKeyEnabled, onError]);
+  };
 
   return {
     isMenuVisible,
