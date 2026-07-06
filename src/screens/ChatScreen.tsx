@@ -117,19 +117,10 @@ const ChatScreen = ({ route, navigation }: any) => {
       return;
     }
 
-    const bingleJsiWithStop = BingleJsi as typeof BingleJsi & {
-      stop?: () => Promise<void>;
-    };
-
-    if (typeof bingleJsiWithStop.stop !== 'function') {
-      showBoundary(new Error('BingleJsi.stop is not available'));
-      return;
-    }
-
     try {
       setIsRestarting(true);
       setRestartLabel('Stopping');
-      await bingleJsiWithStop.stop();
+      await BingleJsi.stop();
       setRestartLabel('Starting');
       await BingleJsi.start();
       setIsMenuVisible(false);
