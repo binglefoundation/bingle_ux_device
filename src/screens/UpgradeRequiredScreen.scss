@@ -1,0 +1,36 @@
+@use "../styles/variables" as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-white;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  margin-bottom: 32px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.message {
+  font-size: 17px;
+  color: $ios-gray;
+  text-align: center;
+  margin-bottom: 24px;
+  line-height: 22px;
+}
+
+.devMessage {
+  font-size: 15px;
+  color: $ios-gray;
+  text-align: center;
+  line-height: 20px;
+  font-style: italic;
+}

@@ -11,6 +11,7 @@ import NewMessageScreen from './src/screens/NewMessageScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
+import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
 import {
   BingleJsi
 } from 'react-native-bingle-jsi';
@@ -25,6 +26,7 @@ function App() {
   const [isActivated, setIsActivated] = useState<boolean | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
   const [blockchainError, setBlockchainError] = useState(false);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
 
   const checkActivation = async () => {
     console.log('Checking activation status...');
@@ -39,7 +41,11 @@ function App() {
     }
 
     console.log('keypair status:', keypairStatus);
-    if (keypairStatus.status === 'NO_BLOCKCHAIN') {
+    if (keypairStatus.status === 'UPGRADE_REQUIRED') {
+      // The app is too old to understand the current keypair. Halt here and
+      // tell the user to upgrade; do not continue into the app.
+      setUpgradeRequired(true);
+    } else if (keypairStatus.status === 'NO_BLOCKCHAIN') {
       setBlockchainError(true);
     } else {
       setBlockchainError(false);
@@ -64,9 +70,14 @@ function App() {
       setBlockchainError(true);
     });
 
+    const upgradeSub = DeviceEventEmitter.addListener('bingle:upgradeRequired', () => {
+      setUpgradeRequired(true);
+    });
+
     return () => {
       listenSub.remove();
       errorSub.remove();
+      upgradeSub.remove();
     };
   }, []);
 
@@ -79,9 +90,12 @@ function App() {
       <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => {
         setIsActivated(null);
         setBlockchainError(false);
+        setUpgradeRequired(false);
       }}>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-        {blockchainError ? (
+        {upgradeRequired ? (
+          <UpgradeRequiredScreen />
+        ) : blockchainError ? (
           <BlockchainErrorScreen onRecovered={checkActivation} />
         ) : isActivated === null ? (
           <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>

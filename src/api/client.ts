@@ -15,7 +15,7 @@ import {
 
 import RNFS from 'react-native-fs';
 
-export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN';
+export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN' | 'UPGRADE_REQUIRED';
 
 export interface Contact {
   id: string;
@@ -351,18 +351,26 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   if ((s as any) === 'NoBlockchain') {
     return 'NO_BLOCKCHAIN';
   }
+  // The native lib (bingle_rust PR#11) reports an app that is too old to
+  // understand the current keypair as "UpgradeRequired". The bundled JSI enum
+  // may predate this variant, so match on the raw string as well.
+  if ((s as any) === 'UpgradeRequired') {
+    return 'UPGRADE_REQUIRED';
+  }
 
   const enumValues = (JsiKeypairStatus as any) ?? {};
   const activeStatus = enumValues.Active ?? 'ACTIVE';
   const noneStatus = enumValues.None ?? 'None';
   const unfundedStatus = enumValues.Unfunded ?? 'UNFUNDED';
   const fundedStatus = enumValues.Funded ?? 'FUNDED';
+  const upgradeRequiredStatus = enumValues.UpgradeRequired ?? 'UpgradeRequired';
 
   switch (s) {
     case activeStatus: return 'ACTIVE';
     case noneStatus: return 'None';
     case unfundedStatus: return 'UNFUNDED';
     case fundedStatus: return 'FUNDED';
+    case upgradeRequiredStatus: return 'UPGRADE_REQUIRED';
     default: return 'None';
   }
 };
@@ -373,6 +381,10 @@ class JsiBingleClient implements BingleClient {
     try {
       const resp = await BingleJsi.keypairStatus();
       const status = mapStatus(resp.status as JsiKeypairStatus);
+
+      if (status === 'UPGRADE_REQUIRED') {
+        DeviceEventEmitter.emit('bingle:upgradeRequired');
+      }
 
       return {
         status,
