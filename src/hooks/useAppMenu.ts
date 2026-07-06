@@ -12,6 +12,8 @@ type RestartLabel = 'Restart' | 'Stopping' | 'Starting';
  * @param isKeypairActive whether the keypair is active (menu actions require it)
  * @param onError         called with any error thrown by a menu action
  */
+export type AppMenuState = ReturnType<typeof useAppMenu>;
+
 export function useAppMenu(
   isKeypairActive: boolean,
   onError: (error: unknown) => void,

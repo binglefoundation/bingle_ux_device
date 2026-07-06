@@ -13,6 +13,7 @@ import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAppMenu } from '../hooks/useAppMenu';
+import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
 
 export const normalizeHandleForMatch = (handle: string): string =>
@@ -50,20 +51,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [myHandle, setMyHandle] = useState<string>('');
   const [isKeypairActive, setIsKeypairActive] = useState(false);
   const { showBoundary } = useErrorBoundary();
-  const {
-    isMenuVisible,
-    setIsMenuVisible,
-    isRestarting,
-    restartLabel,
-    isExportingKey,
-    isExportKeyVisible,
-    setIsExportKeyVisible,
-    exportedKey,
-    isRestartEnabled,
-    isExportKeyEnabled,
-    handleRestart,
-    handleExportKey,
-  } = useAppMenu(isKeypairActive, showBoundary);
+  const menu = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -235,8 +223,8 @@ const ConversationListScreen = ({ navigation }: any) => {
           <TouchableOpacity
             style={styles.headerActionButton}
             onPress={() => {
-              if (!isRestarting) {
-                setIsMenuVisible(previous => !previous);
+              if (!menu.isRestarting) {
+                menu.setIsMenuVisible(previous => !previous);
               }
             }}
             testID="conversation-header-menu-button"
@@ -280,58 +268,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         }
       />
 
-      {isMenuVisible && (
-        <>
-          <TouchableOpacity
-            style={styles.menuOverlay}
-            activeOpacity={1}
-            onPress={() => {
-              if (!isRestarting && !isExportingKey) {
-                setIsMenuVisible(false);
-              }
-            }}
-          />
-          <View style={[styles.menuContainer, { top: insets.top + 44 }]}> 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={handleRestart}
-              disabled={!isRestartEnabled}
-              activeOpacity={isRestartEnabled ? 0.7 : 1}
-              testID="conversation-menu-option-restart"
-            >
-              <Text style={isRestartEnabled || isRestarting ? styles.menuItemText : styles.menuItemDisabledText}>{restartLabel}</Text>
-            </TouchableOpacity>
-            <View style={styles.menuDivider} />
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={handleExportKey}
-              disabled={!isExportKeyEnabled}
-              activeOpacity={isExportKeyEnabled ? 0.7 : 1}
-              testID="conversation-menu-option-export-key"
-            >
-              <Text style={isExportKeyEnabled ? styles.menuItemText : styles.menuItemDisabledText}>Export Key</Text>
-            </TouchableOpacity>
-          </View>
-        </>
-      )}
-
-      {isExportKeyVisible && exportedKey && (
-        <TouchableOpacity
-          style={styles.exportOverlay}
-          activeOpacity={1}
-          onPress={() => setIsExportKeyVisible(false)}
-          testID="conversation-export-key-overlay"
-        >
-          <View style={styles.exportPage}>
-            <Text style={styles.exportTitle}>Export Key</Text>
-            <Text style={styles.exportLabel}>ID</Text>
-            <Text style={styles.exportValue} selectable>{exportedKey.id}</Text>
-            <Text style={styles.exportLabel}>Passphrase</Text>
-            <Text style={styles.exportMnemonic} selectable>{exportedKey.passphrase}</Text>
-            <Text style={styles.exportHint}>Tap anywhere to hide</Text>
-          </View>
-        </TouchableOpacity>
-      )}
+      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="conversation" />
     </View>
   );
 };

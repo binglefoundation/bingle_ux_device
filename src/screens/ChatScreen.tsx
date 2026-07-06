@@ -29,6 +29,7 @@ import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAppMenu } from '../hooks/useAppMenu';
+import AppMenu from '../components/AppMenu';
 
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -106,20 +107,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
   }, [handle, showBoundary]);
 
-  const {
-    isMenuVisible,
-    setIsMenuVisible,
-    isRestarting,
-    restartLabel,
-    isExportingKey,
-    isExportKeyVisible,
-    setIsExportKeyVisible,
-    exportedKey,
-    isRestartEnabled,
-    isExportKeyEnabled,
-    handleRestart,
-    handleExportKey,
-  } = useAppMenu(isKeypairActive, showBoundary);
+  const menu = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -323,8 +311,8 @@ const ChatScreen = ({ route, navigation }: any) => {
           <TouchableOpacity
             style={styles.menuButton}
             onPress={() => {
-              if (!isRestarting) {
-                setIsMenuVisible(previous => !previous);
+              if (!menu.isRestarting) {
+                menu.setIsMenuVisible(previous => !previous);
               }
             }}
             testID="chat-header-menu-button"
@@ -394,58 +382,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         onDismiss={closeMetadataPopover}
       />
 
-      {isMenuVisible && (
-        <>
-          <TouchableOpacity
-            style={styles.menuOverlay}
-            activeOpacity={1}
-            onPress={() => {
-              if (!isRestarting && !isExportingKey) {
-                setIsMenuVisible(false);
-              }
-            }}
-          />
-          <View style={[styles.menuContainer, { top: insets.top + 44 }]}> 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={handleRestart}
-              disabled={!isRestartEnabled}
-              activeOpacity={isRestartEnabled ? 0.7 : 1}
-              testID="chat-menu-option-restart"
-            >
-              <Text style={isRestartEnabled || isRestarting ? styles.menuItemText : styles.menuItemDisabledText}>{restartLabel}</Text>
-            </TouchableOpacity>
-            <View style={styles.menuDivider} />
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={handleExportKey}
-              disabled={!isExportKeyEnabled}
-              activeOpacity={isExportKeyEnabled ? 0.7 : 1}
-              testID="chat-menu-option-export-key"
-            >
-              <Text style={isExportKeyEnabled ? styles.menuItemText : styles.menuItemDisabledText}>Export Key</Text>
-            </TouchableOpacity>
-          </View>
-        </>
-      )}
-
-      {isExportKeyVisible && exportedKey && (
-        <TouchableOpacity
-          style={styles.exportOverlay}
-          activeOpacity={1}
-          onPress={() => setIsExportKeyVisible(false)}
-          testID="chat-export-key-overlay"
-        >
-          <View style={styles.exportPage}>
-            <Text style={styles.exportTitle}>Export Key</Text>
-            <Text style={styles.exportLabel}>ID</Text>
-            <Text style={styles.exportValue} selectable>{exportedKey.id}</Text>
-            <Text style={styles.exportLabel}>Passphrase</Text>
-            <Text style={styles.exportMnemonic} selectable>{exportedKey.passphrase}</Text>
-            <Text style={styles.exportHint}>Tap anywhere to hide</Text>
-          </View>
-        </TouchableOpacity>
-      )}
+      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="chat" />
     </View>
   );
 };
