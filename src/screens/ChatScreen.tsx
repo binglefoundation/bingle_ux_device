@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BackIcon,
   InfoIcon,
+  MenuIcon,
   SendIcon,
   AvatarPlaceholder,
   BingleIcon,
@@ -27,6 +28,8 @@ import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAppMenu } from '../hooks/useAppMenu';
+import AppMenu from '../components/AppMenu';
 
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -64,6 +67,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
+  const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
@@ -90,16 +94,20 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData] = await Promise.all([
+      const [messagesData, natTypeData, keypairStatusData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
+        client.getKeypairStatus(),
       ]);
       setMessages(messagesData);
       setNatType(natTypeData);
+      setIsKeypairActive(keypairStatusData.status === 'ACTIVE');
     } catch (error) {
       showBoundary(error);
     }
   }, [handle, showBoundary]);
+
+  const menu = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     // Focus the input field when the screen appears
@@ -300,8 +308,16 @@ const ChatScreen = ({ route, navigation }: any) => {
         </View>
         <View style={styles.headerRight}>
           <NatIndicator natType={natType} size={20} />
-          <TouchableOpacity style={styles.infoButton}>
-            <InfoIcon size={24} />
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => {
+              if (!menu.isRestarting) {
+                menu.setIsMenuVisible(previous => !previous);
+              }
+            }}
+            testID="chat-header-menu-button"
+          >
+            <MenuIcon size={24} />
           </TouchableOpacity>
         </View>
       </View>
@@ -365,6 +381,8 @@ const ChatScreen = ({ route, navigation }: any) => {
         left={metadataPopover?.left ?? 0}
         onDismiss={closeMetadataPopover}
       />
+
+      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="chat" />
     </View>
   );
 };

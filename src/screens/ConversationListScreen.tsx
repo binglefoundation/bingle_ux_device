@@ -8,10 +8,12 @@ import {
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ComposeIcon, AvatarPlaceholder, BingleIcon } from '../components/Icons';
+import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAppMenu } from '../hooks/useAppMenu';
+import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
 
 export const normalizeHandleForMatch = (handle: string): string =>
@@ -47,7 +49,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [lookupResult, setLookupResult] = useState<Contact | null>(null);
   const [natType, setNatType] = useState<string>('Unknown');
   const [myHandle, setMyHandle] = useState<string>('');
+  const [isKeypairActive, setIsKeypairActive] = useState(false);
   const { showBoundary } = useErrorBoundary();
+  const menu = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -59,6 +63,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         ]);
         setConversations(conversationsData);
         setNatType(natTypeData);
+        setIsKeypairActive(status.status === 'ACTIVE');
         if (status.handle) {
           setMyHandle(status.handle);
         }
@@ -207,9 +212,26 @@ const ConversationListScreen = ({ navigation }: any) => {
           <BingleIcon size={24} />
           <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail"> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
         </View>
-        <TouchableOpacity onPress={() => navigation.navigate('NewMessage')}>
-          <ComposeIcon size={24} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.headerActionButton}
+            onPress={() => navigation.navigate('NewMessage')}
+            testID="conversation-compose-button"
+          >
+            <ComposeIcon size={24} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerActionButton}
+            onPress={() => {
+              if (!menu.isRestarting) {
+                menu.setIsMenuVisible(previous => !previous);
+              }
+            }}
+            testID="conversation-header-menu-button"
+          >
+            <MenuIcon size={24} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FlatList
@@ -245,6 +267,8 @@ const ConversationListScreen = ({ navigation }: any) => {
           ) : null
         }
       />
+
+      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="conversation" />
     </View>
   );
 };

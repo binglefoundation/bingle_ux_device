@@ -15,7 +15,7 @@ import {
 
 import RNFS from 'react-native-fs';
 
-export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN';
+export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN' | 'UPGRADE_REQUIRED';
 
 export interface Contact {
   id: string;
@@ -42,6 +42,11 @@ export interface Conversation {
   lastMessage?: Message;
 }
 
+export interface ExportedKey {
+  id: string;
+  passphrase: string;
+}
+
 export interface BingleClient {
   getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string; handle?: string }>;
   generateKeypair(): Promise<void>;
@@ -54,6 +59,7 @@ export interface BingleClient {
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
+  getExportedKey(): Promise<ExportedKey>;
 }
 
 const defaultConfig: Partial<BingleJsiConfig> = {
@@ -211,17 +217,22 @@ async function ensureInitialized() {
   return initPromise;
 }
 
+function getLocalStateFilePath() {
+  const statePath = Platform.OS === 'ios'
+    ? `${RNFS.LibraryDirectoryPath}/Application Support`
+    : RNFS.DocumentDirectoryPath;
+
+  return `${statePath}/bingle_state.json`;
+}
+
 async function _initialize() {
-    const statePath = Platform.OS === 'ios'
-      ? `${RNFS.LibraryDirectoryPath}/Application Support`
-      : RNFS.DocumentDirectoryPath;
+    const localStateFile = getLocalStateFilePath();
+    const statePath = localStateFile.substring(0, localStateFile.lastIndexOf('/'));
 
     // Ensure state directory exists
     if (!(await RNFS.exists(statePath))) {
       await RNFS.mkdir(statePath);
     }
-
-    const localStateFile = `${statePath}/bingle_state.json`;
 
     if (!(await RNFS.exists(localStateFile))) {
       await RNFS.writeFile(localStateFile, '{}', 'utf8');
@@ -346,18 +357,26 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   if ((s as any) === 'NoBlockchain') {
     return 'NO_BLOCKCHAIN';
   }
+  // The native lib (bingle_rust PR#11) reports an app that is too old to
+  // understand the current keypair as "UpgradeRequired". The bundled JSI enum
+  // may predate this variant, so match on the raw string as well.
+  if ((s as any) === 'UpgradeRequired') {
+    return 'UPGRADE_REQUIRED';
+  }
 
   const enumValues = (JsiKeypairStatus as any) ?? {};
   const activeStatus = enumValues.Active ?? 'ACTIVE';
   const noneStatus = enumValues.None ?? 'None';
   const unfundedStatus = enumValues.Unfunded ?? 'UNFUNDED';
   const fundedStatus = enumValues.Funded ?? 'FUNDED';
+  const upgradeRequiredStatus = enumValues.UpgradeRequired ?? 'UpgradeRequired';
 
   switch (s) {
     case activeStatus: return 'ACTIVE';
     case noneStatus: return 'None';
     case unfundedStatus: return 'UNFUNDED';
     case fundedStatus: return 'FUNDED';
+    case upgradeRequiredStatus: return 'UPGRADE_REQUIRED';
     default: return 'None';
   }
 };
@@ -368,6 +387,10 @@ class JsiBingleClient implements BingleClient {
     try {
       const resp = await BingleJsi.keypairStatus();
       const status = mapStatus(resp.status as JsiKeypairStatus);
+
+      if (status === 'UPGRADE_REQUIRED') {
+        DeviceEventEmitter.emit('bingle:upgradeRequired');
+      }
 
       return {
         status,
@@ -408,6 +431,45 @@ class JsiBingleClient implements BingleClient {
       }
       throw error;
     }
+  }
+
+  async getExportedKey() {
+    await ensureInitialized();
+    const localStateFile = getLocalStateFilePath();
+
+    await BingleJsi.save(localStateFile);
+
+    let rawState: string;
+    try {
+      rawState = await RNFS.readFile(localStateFile, 'utf8');
+    } catch (error) {
+      throw new Error(`Unable to read key export file: ${String(error)}`);
+    }
+
+    let parsedState: {
+      keypair?: {
+        id?: unknown;
+        passphrase?: unknown;
+      } | null;
+    };
+
+    try {
+      parsedState = JSON.parse(rawState);
+    } catch {
+      throw new Error('Unable to parse key export data');
+    }
+
+    const id = parsedState.keypair?.id;
+    const passphrase = parsedState.keypair?.passphrase;
+
+    if (typeof id !== 'string' || typeof passphrase !== 'string' || !id || !passphrase.trim()) {
+      throw new Error('No keypair available for export');
+    }
+
+    return {
+      id,
+      passphrase,
+    };
   }
 
   async getNatType() {

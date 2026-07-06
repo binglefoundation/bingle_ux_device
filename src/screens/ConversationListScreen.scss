@@ -24,6 +24,15 @@
   align-items: center;
 }
 
+.headerActions {
+  flex-direction: row;
+  align-items: center;
+}
+
+.headerActionButton {
+  margin-left: 10px;
+}
+
 .searchContainer {
   padding: 10px;
   background-color: $ios-background;
