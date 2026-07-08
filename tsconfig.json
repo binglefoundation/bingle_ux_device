@@ -14,7 +14,7 @@
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
-      "react-native-bingle-jsi": ["../bingle_rust_branches/master/bingle_jsi/ts/index.ts"]
+      "react-native-bingle-jsi": ["../bingle_rust_branches/master/.claude/worktrees/master/bingle_jsi/ts/index.ts"]
     },
     "ignoreDeprecations": "6.0"
   },

@@ -31,17 +31,19 @@ const NewMessageScreen = ({ navigation }: any) => {
           
           setSuggestions(localFiltered);
 
-          // DESIGN_BLUEPRINT: perform global handle lookup if needed
-          if (recipient.startsWith('@') || recipient.length > 3) {
-             const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
+          // DESIGN_BLUEPRINT: once enough has been typed, run a partial (prefix)
+          // handle lookup and surface the match under its canonical handle.
+          const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
+          if (handle.length >= 3) {
              try {
-               const remote = await client.handleLookup(handle);
+               const remote = await client.handleLookupPartial(handle);
                if (remote) {
-                  if (!localFiltered.find(c => c.handle === handle)) {
-                     setSuggestions(prev => [...prev, { id: remote.id, name: handle, handle: handle }]);
+                  const canonicalHandle = remote.canonicalHandle;
+                  if (!localFiltered.find(c => c.handle.toLowerCase() === canonicalHandle.toLowerCase())) {
+                     setSuggestions(prev => [...prev, { id: remote.id, name: canonicalHandle, handle: canonicalHandle }]);
                   }
                } else if (recipient.startsWith('@') && localFiltered.length === 0) {
-                  // Explicit handle lookup failed and no local contact match
+                  // Explicit handle lookup found no match and no local contact match
                   setLookupFailed(true);
                }
              } catch (e) {

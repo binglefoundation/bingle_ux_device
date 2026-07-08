@@ -59,6 +59,7 @@ export interface BingleClient {
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
+  handleLookupPartial(handle: string): Promise<{ id: string; canonicalHandle: string } | null>;
   getExportedKey(): Promise<ExportedKey>;
 }
 
@@ -661,6 +662,23 @@ class JsiBingleClient implements BingleClient {
         throw new Error('NoBlockchain');
       }
       console.info(`Handle lookup failed for ${handle}:`, error);
+      return null;
+    }
+  }
+
+  async handleLookupPartial(handle: string) {
+    await ensureInitialized();
+    try {
+      const result = await BingleJsi.handleLookupPartial(handle);
+      return result ? { id: result.id, canonicalHandle: result.canonical_handle } : null;
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
+      // NotFound (no registered handle starts with this prefix) is a normal
+      // "no match" outcome for a partial search, not an error to surface.
+      console.info(`Partial handle lookup failed for ${handle}:`, error);
       return null;
     }
   }
