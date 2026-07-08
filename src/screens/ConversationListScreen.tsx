@@ -121,12 +121,14 @@ const ConversationListScreen = ({ navigation }: any) => {
       }
 
       try {
-        const result = await client.handleLookup(normalizedHandle);
+        // Partial (prefix) lookup: surface the match under its canonical handle
+        // rather than whatever prefix the user typed.
+        const result = await client.handleLookupPartial(registeredHandle);
         if (result) {
           setLookupResult({
             id: result.id,
-            name: registeredHandle,
-            handle: registeredHandle,
+            name: result.canonicalHandle,
+            handle: result.canonicalHandle,
           });
         } else {
           setLookupResult(null);

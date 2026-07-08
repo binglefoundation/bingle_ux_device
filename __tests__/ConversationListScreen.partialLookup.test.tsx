@@ -1,0 +1,76 @@
+import React from 'react';
+import ReactTestRenderer from 'react-test-renderer';
+import { TextInput, Text } from 'react-native';
+import ConversationListScreen from '../src/screens/ConversationListScreen';
+import { client } from '../src/api/client';
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.mock('react-error-boundary', () => ({
+  useErrorBoundary: () => ({ showBoundary: jest.fn() }),
+}));
+
+describe('ConversationListScreen partial lookup', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const renderScreen = async () => {
+    jest.spyOn(client, 'getConversations').mockResolvedValue([]);
+    jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      requiredAlgo: 0,
+      address: 'ADDR',
+      handle: 'me',
+    });
+
+    const navigation = { navigate: jest.fn() };
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<ConversationListScreen navigation={navigation} />);
+    });
+    // Let the initial fetchData (conversations/nat/status) settle.
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+    return { testRenderer: testRenderer!, navigation };
+  };
+
+  it('surfaces a partial match under its canonical handle', async () => {
+    const partial = jest
+      .spyOn(client, 'handleLookupPartial')
+      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2' });
+
+    const { testRenderer } = await renderScreen();
+
+    const searchInput = testRenderer.root.findByType(TextInput);
+    await ReactTestRenderer.act(async () => {
+      searchInput.props.onChangeText('rel');
+    });
+    // Fire the 500ms lookup debounce and settle the async lookup.
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(partial).toHaveBeenCalledWith('rel');
+    // Displayed under the canonical handle, not the typed prefix.
+    expect(
+      testRenderer.root
+        .findAllByType(Text)
+        .some(node => node.props.children === 'Relay_Staging_2')
+    ).toBe(true);
+  });
+});
