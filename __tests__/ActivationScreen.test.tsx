@@ -1,8 +1,18 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { TextInput, TouchableOpacity } from 'react-native';
+import { Linking, Text, TextInput, TouchableOpacity } from 'react-native';
 import ActivationScreen from '../src/screens/ActivationScreen';
 import { client } from '../src/api/client';
+
+const textContent = (node: ReactTestRenderer.ReactTestInstance): string => {
+  const children = node.props.children;
+  const parts = Array.isArray(children) ? children : [children];
+  return parts.map((part) => (part == null ? '' : String(part))).join('');
+};
+
+const findRegisterButton = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
+  testRenderer.root.findAllByType(TouchableOpacity)
+    .find(node => node.props.onPress && node.props.disabled !== true && node.findAllByType(TextInput).length === 0);
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -83,6 +93,141 @@ describe('ActivationScreen', () => {
 
     expect(registerMock).toHaveBeenCalledWith('alice2');
     expect(onActivated).toHaveBeenCalledTimes(1);
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+
+    jest.runOnlyPendingTimers();
+  });
+
+  it('re-queries status after a failed register so the funding state is not stale', async () => {
+    // The account is FUNDED until a register attempt fails; a subsequent status
+    // query reflects the real (semi-funded) state.
+    let registerAttempted = false;
+    const statusMock = jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockImplementation(async () =>
+        registerAttempted
+          ? {
+              status: 'UNFUNDED',
+              requiredAlgo: 0.5,
+              address: 'TEST_ADDRESS',
+              handle: null,
+              passphrase: null,
+            }
+          : {
+              status: 'FUNDED',
+              requiredAlgo: 1.5,
+              address: 'TEST_ADDRESS',
+              handle: null,
+              passphrase: null,
+            }
+      );
+
+    jest.spyOn(client, 'registerKeypair').mockImplementation(async () => {
+      registerAttempted = true;
+      throw new Error('transient failure');
+    });
+
+    const onActivated = jest.fn();
+    const onBlockchainError = jest.fn();
+
+    jest.useFakeTimers();
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(
+        <ActivationScreen onActivated={onActivated} onBlockchainError={onBlockchainError} />
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+
+    // Starts on the FUNDED screen.
+    const handleInput = testRenderer!.root.findByType(TextInput);
+    await ReactTestRenderer.act(async () => {
+      handleInput.props.onChangeText('alice');
+    });
+
+    const registerButton = findRegisterButton(testRenderer!);
+    if (!registerButton) {
+      throw new Error('Register button not found');
+    }
+
+    const callsBeforeRegister = statusMock.mock.calls.length;
+
+    await ReactTestRenderer.act(async () => {
+      await registerButton.props.onPress();
+    });
+
+    // The failed attempt triggered a fresh status query...
+    expect(statusMock.mock.calls.length).toBeGreaterThan(callsBeforeRegister);
+    expect(onActivated).not.toHaveBeenCalled();
+
+    // ...and the screen now reflects the refreshed UNFUNDED / top-up state.
+    const fundingText = testRenderer!.root
+      .findAllByType(Text)
+      .map(textContent)
+      .find(text => text.includes('top up'));
+    expect(fundingText).toBeTruthy();
+    expect(fundingText).toContain('0.50');
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+
+    jest.runOnlyPendingTimers();
+  });
+
+  it('uses the required top-up amount (not a flat 1.5) for the funding copy and URL', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'UNFUNDED',
+      requiredAlgo: 0.3,
+      address: 'TEST_ADDRESS',
+      handle: null,
+      passphrase: null,
+    });
+
+    const openUrlMock = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as any);
+
+    const onActivated = jest.fn();
+    const onBlockchainError = jest.fn();
+
+    jest.useFakeTimers();
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(
+        <ActivationScreen onActivated={onActivated} onBlockchainError={onBlockchainError} />
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+
+    const fundingText = testRenderer!.root
+      .findAllByType(Text)
+      .map(textContent)
+      .find(text => text.includes('top up'));
+    expect(fundingText).toContain('0.30');
+    expect(fundingText).not.toContain('1.5');
+
+    const walletButton = testRenderer!.root
+      .findAllByType(TouchableOpacity)
+      .find(node => node.findAllByType(Text).some(t => t.props.children === 'Open in Algorand Wallet'));
+    if (!walletButton) {
+      throw new Error('Wallet button not found');
+    }
+
+    await ReactTestRenderer.act(async () => {
+      walletButton.props.onPress();
+    });
+
+    expect(openUrlMock).toHaveBeenCalledWith('algorand://TEST_ADDRESS?amount=0.3');
 
     ReactTestRenderer.act(() => {
       testRenderer!.unmount();

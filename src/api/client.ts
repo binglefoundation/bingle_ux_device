@@ -17,6 +17,18 @@ import RNFS from 'react-native-fs';
 
 export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN' | 'UPGRADE_REQUIRED';
 
+/**
+ * Stable, typed error for a handle-registration conflict. The jsi/rust side
+ * throws a `HandleTaken` error whose message contains "Handle already in use";
+ * we normalise it here so callers can match on the type rather than the copy.
+ */
+export class HandleTakenError extends Error {
+  constructor(message = 'Handle already in use') {
+    super(message);
+    this.name = 'HandleTaken';
+  }
+}
+
 export interface Contact {
   id: string;
   name: string;
@@ -429,6 +441,13 @@ class JsiBingleClient implements BingleClient {
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
+      }
+      if (
+        error?.name === 'HandleTaken' ||
+        error?.message?.includes('HandleTaken') ||
+        error?.message?.includes('Handle already in use')
+      ) {
+        throw new HandleTakenError();
       }
       throw error;
     }
