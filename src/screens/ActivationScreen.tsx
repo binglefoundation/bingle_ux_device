@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Copy, Check } from 'lucide-react-native';
-import { client, KeypairStatus } from '../api/client';
+import { client, KeypairStatus, HandleTakenError } from '../api/client';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../constants';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -37,33 +37,33 @@ const ActivationScreen = ({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const { showBoundary } = useErrorBoundary();
 
-  useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const data = await client.getKeypairStatus();
-        if (data.status === 'NO_BLOCKCHAIN') {
-          onBlockchainError();
-          return;
-        }
-        setStatus(data.status);
-        setRequiredAlgo(data.requiredAlgo);
-        setAddress(data.address);
-        if (data.status === 'ACTIVE') {
-          onActivated();
-        }
-      } catch (error) {
-        if (error instanceof Error && error.message === 'NoBlockchain') {
-          onBlockchainError();
-        } else {
-          showBoundary(error);
-        }
+  const refreshStatus = useCallback(async () => {
+    try {
+      const data = await client.getKeypairStatus();
+      if (data.status === 'NO_BLOCKCHAIN') {
+        onBlockchainError();
+        return;
       }
-    };
-
-    checkStatus();
-    const interval = setInterval(checkStatus, BLOCKCHAIN_RETRY_INTERVAL);
-    return () => clearInterval(interval);
+      setStatus(data.status);
+      setRequiredAlgo(data.requiredAlgo);
+      setAddress(data.address);
+      if (data.status === 'ACTIVE') {
+        onActivated();
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'NoBlockchain') {
+        onBlockchainError();
+      } else {
+        showBoundary(error);
+      }
+    }
   }, [onActivated, onBlockchainError, showBoundary]);
+
+  useEffect(() => {
+    refreshStatus();
+    const interval = setInterval(refreshStatus, BLOCKCHAIN_RETRY_INTERVAL);
+    return () => clearInterval(interval);
+  }, [refreshStatus]);
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -106,7 +106,8 @@ const ActivationScreen = ({
     }
   };
 
-  const fundAmount = requiredAlgo || 1.5;
+  const fundAmount = requiredAlgo ?? 1.5;
+  const fundAmountDisplay = fundAmount.toFixed(2);
   const fundUrl = address ? `algorand://${address}?amount=${fundAmount}` : '';
   const qrCodeUrl = address ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fundUrl)}` : '';
 
@@ -120,10 +121,18 @@ const ActivationScreen = ({
     } catch (error: any) {
       if (error?.message === 'NoBlockchain') {
         onBlockchainError();
-      } else if (error instanceof Error && error.message.includes('Handle already in use')) {
-        setRegisterError('Handle already in use. Please choose a different handle.');
       } else {
-        showBoundary(error);
+        if (
+          error instanceof HandleTakenError ||
+          (error instanceof Error && error.message.includes('Handle already in use'))
+        ) {
+          setRegisterError('Handle already in use. Please choose a different handle.');
+        } else {
+          showBoundary(error);
+        }
+        // The attempt failed without spending: re-query so the displayed
+        // funding/balance state reflects reality instead of the pre-attempt values.
+        await refreshStatus();
       }
     } finally {
       setLoading(false);
@@ -151,7 +160,7 @@ const ActivationScreen = ({
           <View style={styles.section}>
             <Text style={styles.subtitle}>Activation Required</Text>
             <Text style={styles.description}>
-              To activate Bingle, start by funding this Algorand address with {fundAmount} Algo
+              To activate Bingle, top up this Algorand address with {fundAmountDisplay} Algo to reach the required balance
             </Text>
             
             <View style={[styles.qrContainer, {
