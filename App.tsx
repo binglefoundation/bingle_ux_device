@@ -17,6 +17,7 @@ import {
 } from 'react-native-bingle-jsi';
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
+import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -28,6 +29,10 @@ function App() {
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const engineStartedRef = useRef(false);
+  // Mirror of isActivated readable from event/timer callbacks without stale
+  // closures, so we can tell an already-ACTIVE session from first-run.
+  const isActivatedRef = useRef(isActivated);
+  isActivatedRef.current = isActivated;
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run
@@ -78,7 +83,12 @@ function App() {
       // tell the user to upgrade; do not continue into the app.
       setUpgradeRequired(true);
     } else if (keypairStatus.status === 'NO_BLOCKCHAIN') {
-      setBlockchainError(true);
+      // A genuine first run (no cached status) routes to the blockchain-error
+      // screen. An already-ACTIVE session treats a NO_BLOCKCHAIN poll as a
+      // transient blip and keeps going — messages just queue until it clears.
+      if (isActivatedRef.current !== true) {
+        setBlockchainError(true);
+      }
     } else {
       setBlockchainError(false);
       if(keypairStatus.status === 'ACTIVE') {
@@ -97,7 +107,11 @@ function App() {
     });
 
     const errorSub = DeviceEventEmitter.addListener('bingle:blockchainError', () => {
-      setBlockchainError(true);
+      // Only fall back to the blockchain-error screen from first-run/activation.
+      // An already-ACTIVE session rides out the blip rather than blanking out.
+      if (isActivatedRef.current !== true) {
+        setBlockchainError(true);
+      }
     });
 
     const upgradeSub = DeviceEventEmitter.addListener('bingle:upgradeRequired', () => {
@@ -115,12 +129,28 @@ function App() {
     checkActivation();
   }, []);
 
+  // The spinner (isActivated === null) must never be terminal. While we haven't
+  // resolved to a real screen, keep re-checking so a transient outage — or a
+  // reset that lands us back on null — recovers on its own instead of hanging.
+  useEffect(() => {
+    if (isActivated !== null) {
+      return;
+    }
+    const interval = setInterval(() => {
+      checkActivation();
+    }, BLOCKCHAIN_RETRY_INTERVAL);
+    return () => clearInterval(interval);
+  }, [isActivated]);
+
   return (
     <SafeAreaProvider>
       <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => {
         setIsActivated(null);
         setBlockchainError(false);
         setUpgradeRequired(false);
+        // Re-resolve to a real screen. Without this the app sits on the spinner
+        // forever after a reset because nothing else re-checks activation.
+        checkActivation();
       }}>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         {upgradeRequired ? (

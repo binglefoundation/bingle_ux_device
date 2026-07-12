@@ -4,10 +4,13 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { DeviceEventEmitter, Text } from 'react-native';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import App from '../App';
 import ActivationScreen from '../src/screens/ActivationScreen';
+import BlockchainErrorScreen from '../src/screens/BlockchainErrorScreen';
 import { client } from '../src/api/client';
+import { BLOCKCHAIN_RETRY_INTERVAL } from '../src/constants';
 
 // SafeAreaProvider renders nothing until it measures layout, which never happens
 // under the test renderer, so stub it (and its hooks) to a passthrough.
@@ -20,11 +23,55 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+// The real native-stack navigator pulls react-navigation internals that need a
+// fuller safe-area-context than we stub here. Bypass it: render the initial
+// screen directly so the ACTIVE branch mounts without those internals.
+jest.mock('@react-navigation/native', () => ({
+  NavigationContainer: ({ children }: any) => children,
+}));
+jest.mock('@react-navigation/native-stack', () => {
+  const actualReact = require('react');
+  return {
+    createNativeStackNavigator: () => ({
+      Navigator: ({ children }: any) => {
+        const first = actualReact.Children.toArray(children)[0] as any;
+        return actualReact.createElement(first.props.component, {
+          navigation: { navigate: () => {}, goBack: () => {} },
+          route: { params: {} },
+        });
+      },
+      Screen: () => null,
+    }),
+  };
+});
+
+// Stub the conversation list to a recognisable, dependency-free component so the
+// ACTIVE branch renders deterministically under the test renderer.
+jest.mock('../src/screens/ConversationListScreen', () => {
+  const actualReact = require('react');
+  const { Text: RNText } = require('react-native');
+  return {
+    __esModule: true,
+    default: () => actualReact.createElement(RNText, null, 'CONVO_LIST'),
+  };
+});
+
+const flush = async () => {
+  await ReactTestRenderer.act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
+const textValues = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
+  testRenderer.root.findAllByType(Text).map(node => node.props.children);
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -95,6 +142,82 @@ test('starts BingleJsi when the activation screen reports activation', async () 
     await onActivated();
   });
   expect(startSpy).toHaveBeenCalledTimes(1);
+
+  ReactTestRenderer.act(() => {
+    testRenderer!.unmount();
+  });
+});
+
+test('an ACTIVE session ignores a transient blockchain-error blip', async () => {
+  jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'ACTIVE',
+    requiredAlgo: 1,
+    address: 'TEST_ADDRESS',
+    handle: 'alice',
+  });
+  jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+
+  // The active session is showing the conversation list.
+  expect(textValues(testRenderer!)).toContain('CONVO_LIST');
+
+  // A mid-session blip emits the blockchain-error event.
+  await ReactTestRenderer.act(async () => {
+    DeviceEventEmitter.emit('bingle:blockchainError');
+  });
+  await flush();
+
+  // It must not blank the app out to the blockchain-error screen.
+  expect(testRenderer!.root.findAllByType(BlockchainErrorScreen)).toHaveLength(0);
+  expect(textValues(testRenderer!)).toContain('CONVO_LIST');
+
+  ReactTestRenderer.act(() => {
+    testRenderer!.unmount();
+  });
+});
+
+// Uses fake timers; kept last so its timer/act state can't leak into the
+// real-timer tests above (async `act` relies on a real setImmediate).
+test('recovers from the spinner: keeps re-checking activation until status resolves', async () => {
+  // First check never settles, so the app stays on the initial spinner. The
+  // bounded retry must fire so a later successful check leaves the spinner.
+  const statusSpy = jest
+    .spyOn(client, 'getKeypairStatus')
+    .mockReturnValueOnce(new Promise(() => {}) as any)
+    .mockResolvedValue({
+      status: 'ACTIVE',
+      requiredAlgo: 1,
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+  const startSpy = jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+
+  jest.useFakeTimers();
+
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+
+  // Still stuck on the spinner: the first status check never resolved.
+  expect(statusSpy).toHaveBeenCalledTimes(1);
+  expect(startSpy).not.toHaveBeenCalled();
+
+  // The retry interval fires and this time the status resolves to ACTIVE.
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(BLOCKCHAIN_RETRY_INTERVAL);
+  });
+  await flush();
+
+  expect(statusSpy.mock.calls.length).toBeGreaterThan(1);
+  expect(startSpy).toHaveBeenCalledTimes(1);
+  expect(textValues(testRenderer!)).toContain('CONVO_LIST');
 
   ReactTestRenderer.act(() => {
     testRenderer!.unmount();
