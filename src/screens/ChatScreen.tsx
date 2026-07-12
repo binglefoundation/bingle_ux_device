@@ -60,6 +60,14 @@ type MetadataPopoverState = {
   left: number;
 };
 
+// A send that fails for a transient/connectivity reason is recoverable: the
+// background drain loop keeps retrying delivery, so we surface an inline notice
+// rather than tearing the whole screen down through the ErrorBoundary.
+const isTransientSendError = (error: unknown): boolean => {
+  const message = error instanceof Error ? error.message : String(error);
+  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout/i.test(message);
+};
+
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
@@ -70,6 +78,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -212,13 +221,21 @@ const ChatScreen = ({ route, navigation }: any) => {
     if (inputText.trim() && !isSending) {
       const textToSend = inputText.trim();
       setInputText('');
+      setSendError(null);
       setIsSending(true);
       try {
         await client.queueMessage(handle, textToSend);
         await fetchData();
       } catch (error) {
+        // Restore the text so nothing is lost on failure.
         setInputText(textToSend);
-        showBoundary(error);
+        if (isTransientSendError(error)) {
+          // Recoverable: keep the user in the chat and let them retry / let the
+          // drain loop deliver once connectivity returns.
+          setSendError("Couldn't send — you appear to be offline. Try again when you're reconnected.");
+        } else {
+          showBoundary(error);
+        }
       } finally {
         setIsSending(false);
       }
@@ -337,13 +354,21 @@ const ChatScreen = ({ route, navigation }: any) => {
           keyboardDismissMode="interactive"
         />
 
+        {sendError && (
+          <Text style={styles.sendErrorText}>{sendError}</Text>
+        )}
         <View style={[styles.inputToolbar, { paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8 }]}>
           <View style={styles.inputFieldContainer}>
             <TextInput
               ref={inputRef}
               style={styles.inputField}
               value={inputText}
-              onChangeText={setInputText}
+              onChangeText={(value) => {
+                setInputText(value);
+                if (sendError) {
+                  setSendError(null);
+                }
+              }}
               placeholder="Bingle message"
               multiline
               autoFocus={true}

@@ -82,6 +82,8 @@ Once signing is configured, you can also use the CLI:
 npx react-native run-ios --device "Your Device Name"
 ```
 
+(To find devices use `xcrun xctrace list devices`). Use the name without the version, e.g. "Brians iPhone".
+
 If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
 
 ### Development Scripts
