@@ -60,9 +60,9 @@ type MetadataPopoverState = {
   left: number;
 };
 
-// A send that fails for a transient/connectivity reason is recoverable: the
-// background drain loop keeps retrying delivery, so we surface an inline notice
-// rather than tearing the whole screen down through the ErrorBoundary.
+// A live send that fails for a transient/connectivity reason is recoverable: we
+// fall back to the pending queue (the background drain loop keeps retrying
+// delivery) rather than tearing the whole screen down through the ErrorBoundary.
 const isTransientSendError = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : String(error);
   return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout/i.test(message);
@@ -78,7 +78,6 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isKeypairActive, setIsKeypairActive] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
@@ -144,6 +143,11 @@ const ChatScreen = ({ route, navigation }: any) => {
       if (event.nat_type) {
         setNatType(event.nat_type);
       }
+
+      // Transport just came back up — force a fresh reachability check so the
+      // JSI drain loop re-attempts any pending sends without waiting for its
+      // cache (bingle_rust #43, recovery path).
+      client.networkAvailable(true).catch(() => {});
     });
 
     return () => {
@@ -218,27 +222,51 @@ const ChatScreen = ({ route, navigation }: any) => {
   }, [hasPendingMessages, fetchData]);
 
   const handleSend = async () => {
-    if (inputText.trim() && !isSending) {
-      const textToSend = inputText.trim();
-      setInputText('');
-      setSendError(null);
-      setIsSending(true);
-      try {
-        await client.queueMessage(handle, textToSend);
-        await fetchData();
-      } catch (error) {
-        // Restore the text so nothing is lost on failure.
-        setInputText(textToSend);
-        if (isTransientSendError(error)) {
-          // Recoverable: keep the user in the chat and let them retry / let the
-          // drain loop deliver once connectivity returns.
-          setSendError("Couldn't send — you appear to be offline. Try again when you're reconnected.");
-        } else {
-          showBoundary(error);
+    if (!inputText.trim() || isSending) {
+      return;
+    }
+    const textToSend = inputText.trim();
+    setInputText('');
+    setIsSending(true);
+    try {
+      // Decide queue-vs-send (bingle_rust #43). Cheap signals first: a
+      // NoConnection NAT type — which the listening callback also sets when the
+      // transport stops listening — means the transport is down, so we queue
+      // without probing. Otherwise confirm Algorand-node reachability before
+      // attempting a live send.
+      let transportDown = natType === 'NoConnection';
+      if (!transportDown) {
+        try {
+          transportDown = !(await client.networkAvailable(false));
+        } catch {
+          // Can't determine reachability — prefer queuing so nothing is lost.
+          transportDown = true;
         }
-      } finally {
-        setIsSending(false);
       }
+
+      if (transportDown) {
+        // Offline: queue as pending. The background drain loop delivers it once
+        // connectivity returns, and it shows as a pending bubble — no popup.
+        await client.queueMessage(handle, textToSend);
+      } else {
+        try {
+          await client.sendMessageToHandle(handle, textToSend);
+        } catch (error) {
+          if (!isTransientSendError(error)) {
+            throw error;
+          }
+          // The transport looked up but the live send hit a transient failure;
+          // fall back to the pending queue rather than surfacing an error.
+          await client.queueMessage(handle, textToSend);
+        }
+      }
+      await fetchData();
+    } catch (error) {
+      // A genuinely non-recoverable failure: restore the text and escalate.
+      setInputText(textToSend);
+      showBoundary(error);
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -354,21 +382,13 @@ const ChatScreen = ({ route, navigation }: any) => {
           keyboardDismissMode="interactive"
         />
 
-        {sendError && (
-          <Text style={styles.sendErrorText}>{sendError}</Text>
-        )}
         <View style={[styles.inputToolbar, { paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8 }]}>
           <View style={styles.inputFieldContainer}>
             <TextInput
               ref={inputRef}
               style={styles.inputField}
               value={inputText}
-              onChangeText={(value) => {
-                setInputText(value);
-                if (sendError) {
-                  setSendError(null);
-                }
-              }}
+              onChangeText={setInputText}
               placeholder="Bingle message"
               multiline
               autoFocus={true}
