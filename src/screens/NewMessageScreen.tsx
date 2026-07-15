@@ -16,10 +16,14 @@ const NewMessageScreen = ({ navigation }: any) => {
   const [recipient, setRecipient] = useState('');
   const [suggestions, setSuggestions] = useState<Contact[]>([]);
   const [lookupFailed, setLookupFailed] = useState(false);
+  // True when a remote (blockchain-backed) handle lookup was wanted but the
+  // transport was down, so we skipped it and hint the user is offline.
+  const [lookupOffline, setLookupOffline] = useState(false);
 
   useEffect(() => {
     const searchContacts = async () => {
       setLookupFailed(false);
+      setLookupOffline(false);
       if (recipient.trim().length > 0) {
         try {
           // In a real app, this would be a debounced API call
@@ -35,6 +39,14 @@ const NewMessageScreen = ({ navigation }: any) => {
           // handle lookup and surface the match under its canonical handle.
           const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
           if (handle.length >= 3) {
+             // Gate the blockchain-backed lookup on the transport being up. Most
+             // mobile network failures mean no signal, so skip the doomed round-trip
+             // and hint offline instead of surfacing a lookup error.
+             const online = await client.networkAvailable(false);
+             if (!online) {
+               setLookupOffline(true);
+               return;
+             }
              try {
                const remote = await client.handleLookupPartial(handle);
                if (remote) {
@@ -101,6 +113,12 @@ const NewMessageScreen = ({ navigation }: any) => {
           autoCapitalize="none"
         />
       </View>
+
+      {lookupOffline && (
+        <Text style={styles.offlineHint} testID="new-message-offline-hint">
+          You appear to be offline. Connect to a network to search for new contacts.
+        </Text>
+      )}
 
       <ScrollView style={styles.suggestions} keyboardDismissMode="on-drag">
         {suggestions.map((item) => (

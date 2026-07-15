@@ -16,6 +16,7 @@ const flush = async () => {
   await ReactTestRenderer.act(async () => {
     await Promise.resolve();
     await Promise.resolve();
+    await Promise.resolve();
   });
 };
 
@@ -23,6 +24,8 @@ describe('NewMessageScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
+    // The remote handle lookup is gated on the transport being up; default online.
+    jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -70,6 +73,20 @@ describe('NewMessageScreen', () => {
     await type(testRenderer, 'al');
 
     expect(partial).not.toHaveBeenCalled();
+  });
+
+  it('skips the remote lookup and hints offline when the transport is down', async () => {
+    jest.spyOn(client, 'getContacts').mockResolvedValue([]);
+    jest.spyOn(client, 'networkAvailable').mockResolvedValue(false);
+    const partial = jest
+      .spyOn(client, 'handleLookupPartial')
+      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
+
+    const { testRenderer } = render();
+    await type(testRenderer, 'ali');
+
+    expect(partial).not.toHaveBeenCalled();
+    expect(testRenderer.root.findByProps({ testID: 'new-message-offline-hint' })).toBeTruthy();
   });
 
   it('starts the conversation using the canonical handle', async () => {

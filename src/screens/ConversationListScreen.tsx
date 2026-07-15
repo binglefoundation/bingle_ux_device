@@ -48,6 +48,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [lookupResult, setLookupResult] = useState<Contact | null>(null);
+  // True when a search wanted a blockchain-backed handle lookup but the transport
+  // was down, so we skipped the doomed round-trip and hint the user is offline.
+  const [searchOffline, setSearchOffline] = useState(false);
   const [natType, setNatType] = useState<string>('Unknown');
   // Handle + ACTIVE state come from AccountContext (resolved once at startup); no
   // per-fetch keypair-status / blockchain read is needed here.
@@ -94,6 +97,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   useEffect(() => {
     if (!searchQuery || !searchQuery.trim()) {
       setLookupResult(null);
+      setSearchOffline(false);
       return;
     }
 
@@ -103,19 +107,32 @@ const ConversationListScreen = ({ navigation }: any) => {
 
       if (normalizedHandle.length < 2) {
         setLookupResult(null);
+        setSearchOffline(false);
         return;
       }
-      
+
       // Don't lookup if it looks like we are typing a search for something already there
       const alreadyInConversations = conversations.some(
         c => normalizeHandleForMatch(c.contact.handle) === normalizedHandle ||
              c.contact.name.toLowerCase() === registeredHandle.toLowerCase()
       );
-      
+
       if (alreadyInConversations) {
         setLookupResult(null);
+        setSearchOffline(false);
         return;
       }
+
+      // Gate the blockchain-backed handle lookup on the transport being up. Most
+      // mobile network failures mean no signal, so skip the doomed round-trip and
+      // hint offline rather than spinning or letting a lookup error surface.
+      const online = await client.networkAvailable(false);
+      if (!online) {
+        setLookupResult(null);
+        setSearchOffline(true);
+        return;
+      }
+      setSearchOffline(false);
 
       try {
         // Partial (prefix) lookup: surface the match under its canonical handle
@@ -254,6 +271,16 @@ const ConversationListScreen = ({ navigation }: any) => {
         keyExtractor={(item) => item.contact.id}
         style={styles.list}
         keyboardDismissMode="on-drag"
+        ListFooterComponent={
+          searchOffline && !!searchQuery ? (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText} testID="conversation-search-offline-hint">
+                You appear to be offline.{"\n"}
+                Connect to a network to search for new contacts.
+              </Text>
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           !searchQuery ? (
             <View style={styles.emptyContainer}>

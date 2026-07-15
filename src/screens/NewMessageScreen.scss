@@ -45,6 +45,13 @@
   font-size: 17px;
 }
 
+.offlineHint {
+  padding: 12px;
+  font-size: 15px;
+  color: $ios-gray;
+  text-align: center;
+}
+
 .suggestions {
   flex: 1;
 }
