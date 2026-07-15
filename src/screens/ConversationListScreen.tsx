@@ -12,6 +12,7 @@ import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../compone
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
@@ -48,25 +49,21 @@ const ConversationListScreen = ({ navigation }: any) => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [lookupResult, setLookupResult] = useState<Contact | null>(null);
   const [natType, setNatType] = useState<string>('Unknown');
-  const [myHandle, setMyHandle] = useState<string>('');
-  const [isKeypairActive, setIsKeypairActive] = useState(false);
+  // Handle + ACTIVE state come from AccountContext (resolved once at startup); no
+  // per-fetch keypair-status / blockchain read is needed here.
+  const { myHandle, isActive: isKeypairActive } = useAccount();
   const { showBoundary } = useErrorBoundary();
   const menu = useAppMenu(isKeypairActive, showBoundary);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [conversationsData, natTypeData, status] = await Promise.all([
+        const [conversationsData, natTypeData] = await Promise.all([
           client.getConversations(),
           client.getNatType(),
-          client.getKeypairStatus(),
         ]);
         setConversations(conversationsData);
         setNatType(natTypeData);
-        setIsKeypairActive(status.status === 'ACTIVE');
-        if (status.handle) {
-          setMyHandle(status.handle);
-        }
       } catch (error) {
         showBoundary(error);
       }
