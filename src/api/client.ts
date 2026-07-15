@@ -70,6 +70,7 @@ export interface BingleClient {
   getConversations(): Promise<Conversation[]>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
+  networkAvailable(forceRecheck: boolean): Promise<boolean>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
   handleLookupPartial(handle: string): Promise<{ id: string; canonicalHandle: string } | null>;
   getExportedKey(): Promise<ExportedKey>;
@@ -668,6 +669,15 @@ class JsiBingleClient implements BingleClient {
     await ensureInitialized();
     console.log(`Queueing message to ${handle}: ${text}`);
     await BingleJsi.queueMessage([handle], text);
+  }
+
+  // Whether the transport is up for sending (bingle_rust #31/#43). Returns false
+  // when not listening or NatType == NoConnection (no probe), otherwise reflects
+  // Algorand-node reachability. `forceRecheck` bypasses the ~5s native cache and
+  // also nudges the drain loop to re-attempt pending sends.
+  async networkAvailable(forceRecheck: boolean) {
+    await ensureInitialized();
+    return BingleJsi.networkAvailable(forceRecheck);
   }
 
   async handleLookup(handle: string) {
