@@ -28,6 +28,7 @@ import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
+import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import AppMenu from '../components/AppMenu';
 
@@ -75,7 +76,9 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
-  const [isKeypairActive, setIsKeypairActive] = useState(false);
+  // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
+  // keypair-status / blockchain read is needed here.
+  const { isActive: isKeypairActive } = useAccount();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
@@ -102,14 +105,12 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData, keypairStatusData] = await Promise.all([
+      const [messagesData, natTypeData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
-        client.getKeypairStatus(),
       ]);
       setMessages(messagesData);
       setNatType(natTypeData);
-      setIsKeypairActive(keypairStatusData.status === 'ACTIVE');
     } catch (error) {
       showBoundary(error);
     }

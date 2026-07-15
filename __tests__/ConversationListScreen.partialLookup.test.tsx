@@ -26,12 +26,8 @@ describe('ConversationListScreen partial lookup', () => {
   const renderScreen = async () => {
     jest.spyOn(client, 'getConversations').mockResolvedValue([]);
     jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
-    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
-      status: 'ACTIVE',
-      requiredAlgo: 0,
-      address: 'ADDR',
-      handle: 'me',
-    });
+    // The handle lookup is gated on the transport being up; default to online.
+    jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
 
     const navigation = { navigate: jest.fn() };
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
@@ -63,6 +59,7 @@ describe('ConversationListScreen partial lookup', () => {
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
       await Promise.resolve();
+      await Promise.resolve();
     });
 
     expect(partial).toHaveBeenCalledWith('rel');
@@ -72,5 +69,33 @@ describe('ConversationListScreen partial lookup', () => {
         .findAllByType(Text)
         .some(node => node.props.children === 'Relay_Staging_2')
     ).toBe(true);
+  });
+
+  it('skips the lookup and hints offline when the transport is down', async () => {
+    const partial = jest
+      .spyOn(client, 'handleLookupPartial')
+      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2' });
+
+    const { testRenderer } = await renderScreen();
+    // renderScreen defaults networkAvailable to true; flip it after mount.
+    jest.spyOn(client, 'networkAvailable').mockResolvedValue(false);
+
+    const searchInput = testRenderer.root.findByType(TextInput);
+    await ReactTestRenderer.act(async () => {
+      searchInput.props.onChangeText('rel');
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(partial).not.toHaveBeenCalled();
+    expect(
+      testRenderer.root.findByProps({ testID: 'conversation-search-offline-hint' })
+    ).toBeTruthy();
   });
 });

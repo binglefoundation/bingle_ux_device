@@ -18,6 +18,7 @@ import {
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
+import { AccountContext } from './src/context/AccountContext';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -25,6 +26,9 @@ const Stack = createNativeStackNavigator();
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [isActivated, setIsActivated] = useState<boolean | null>(null);
+  // The registered handle, resolved once we reach ACTIVE and then held in memory
+  // (and shared via AccountContext) so screens never re-query keypair status.
+  const [myHandle, setMyHandle] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
@@ -58,6 +62,16 @@ function App() {
   // but never begin listening (no TrianglePing -> never Registered).
   const handleActivated = async () => {
     setIsActivated(true);
+    // Resolve the handle once, now that the account is ACTIVE (registered). This is a
+    // one-time read; the native side serves it from its memo with no blockchain call.
+    try {
+      const status = await client.getKeypairStatus();
+      if (status.handle) {
+        setMyHandle(status.handle);
+      }
+    } catch (error) {
+      console.info('Could not resolve handle after activation:', error);
+    }
     try {
       await startEngine();
     } catch (error) {
@@ -92,6 +106,9 @@ function App() {
     } else {
       setBlockchainError(false);
       if(keypairStatus.status === 'ACTIVE') {
+        if (keypairStatus.handle) {
+          setMyHandle(keypairStatus.handle);
+        }
         setIsActivated(true);
         await startEngine();
       }
@@ -170,20 +187,22 @@ function App() {
             />
           </NavigationContainer>
         ) : (
-          <NavigationContainer>
-            <Stack.Navigator
-                screenOptions={{
-                  headerShown: false,
-                }}
-              >
-                <Stack.Screen
-                  name="ConversationList"
-                  component={ConversationListScreen}
-                />
-                <Stack.Screen name="Chat" component={ChatScreen} />
-                <Stack.Screen name="NewMessage" component={NewMessageScreen} />
-              </Stack.Navigator>
-          </NavigationContainer>
+          <AccountContext.Provider value={{ myHandle, isActive: isActivated === true }}>
+            <NavigationContainer>
+              <Stack.Navigator
+                  screenOptions={{
+                    headerShown: false,
+                  }}
+                >
+                  <Stack.Screen
+                    name="ConversationList"
+                    component={ConversationListScreen}
+                  />
+                  <Stack.Screen name="Chat" component={ChatScreen} />
+                  <Stack.Screen name="NewMessage" component={NewMessageScreen} />
+                </Stack.Navigator>
+            </NavigationContainer>
+          </AccountContext.Provider>
         )}
       </ErrorBoundary>
     </SafeAreaProvider>

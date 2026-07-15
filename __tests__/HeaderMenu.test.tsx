@@ -4,7 +4,12 @@ import { DeviceEventEmitter, Keyboard, Text } from 'react-native';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import ConversationListScreen from '../src/screens/ConversationListScreen';
 import ChatScreen from '../src/screens/ChatScreen';
+import { AccountContext } from '../src/context/AccountContext';
 import { client } from '../src/api/client';
+
+// The screens read handle + ACTIVE state from AccountContext; provide an active
+// account so the menu (Restart / Export Key) is enabled.
+const activeAccount = { myHandle: 'alice', isActive: true };
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -66,7 +71,7 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<ConversationListScreen navigation={navigation} />);
+      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ConversationListScreen navigation={navigation} /></AccountContext.Provider>);
     });
 
     await ReactTestRenderer.act(async () => {
@@ -133,7 +138,7 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<ConversationListScreen navigation={navigation} />);
+      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ConversationListScreen navigation={navigation} /></AccountContext.Provider>);
     });
 
     await ReactTestRenderer.act(async () => {
@@ -175,7 +180,7 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<ChatScreen route={route} navigation={navigation} />);
+      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ChatScreen route={route} navigation={navigation} /></AccountContext.Provider>);
     });
 
     await ReactTestRenderer.act(async () => {
@@ -217,13 +222,9 @@ describe('Header menu actions', () => {
   });
 
   it('keeps Restart disabled from chat menu when keypair is not active', async () => {
-    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
-      status: 'FUNDED',
-      requiredAlgo: 0,
-      address: 'ADDR',
-      handle: 'alice',
-    });
-
+    // ACTIVE state is sourced from AccountContext now; provide an inactive account
+    // so the menu options (Restart / Export Key) stay disabled.
+    const inactiveAccount = { myHandle: null, isActive: false };
     const stopMock = jest.spyOn(BingleJsi as any, 'stop');
     const startMock = jest.spyOn(BingleJsi, 'start');
     const navigation = { goBack: jest.fn() };
@@ -231,7 +232,7 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<ChatScreen route={route} navigation={navigation} />);
+      renderer = ReactTestRenderer.create(<AccountContext.Provider value={inactiveAccount}><ChatScreen route={route} navigation={navigation} /></AccountContext.Provider>);
     });
 
     await ReactTestRenderer.act(async () => {
