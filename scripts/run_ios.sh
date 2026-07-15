@@ -10,8 +10,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# JSI_DIR is relative to PROJECT_DIR
-JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
+# JSI_DIR is resolved from package.json only when a --rebuild is requested
+# (see the rebuild block below), so plain runs don't require the jsi checkout.
 
 REBUILD=false
 NO_BUILD=false
@@ -69,6 +69,9 @@ if $REBUILD; then
   rm -rf "$PROJECT_DIR/ios/Pods" "$PROJECT_DIR/ios/Podfile.lock"
 
   echo "Rebuilding bingle_jsi iOS native libraries..."
+  # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
+  # exact checkout the app links against, not a stale sibling.
+  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
   cd "$JSI_DIR"
   bash scripts/build_ios.sh
   cd "$PROJECT_DIR"

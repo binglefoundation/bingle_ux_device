@@ -10,8 +10,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# JSI_DIR is relative to PROJECT_DIR
-JSI_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master/bingle_jsi" && pwd)"
+# JSI_DIR is resolved from package.json only when a --rebuild is requested
+# (see the rebuild block below), so plain runs don't require the jsi checkout.
 
 REBUILD=false
 for arg in "$@"; do
@@ -31,6 +31,9 @@ export TMPDIR="$SAFE_TMPDIR"
 # Optionally rebuild native libraries
 if $REBUILD; then
   echo "Rebuilding bingle_jsi Android native libraries..."
+  # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
+  # exact checkout the app links against, not a stale sibling.
+  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
   cd "$JSI_DIR"
   bash scripts/build_android.sh
   cd "$PROJECT_DIR"

@@ -12,7 +12,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-RUST_DIR="$(cd "$PROJECT_DIR/../bingle_rust_branches/master" && pwd)"
+# Resolve the jsi checkout from package.json (single source of truth) and derive
+# the Rust workspace root from it, so we clean the exact worktree the app builds
+# against — not a stale sibling checkout with its own target/ and generated dirs.
+source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+RUST_DIR="$(cd "$JSI_DIR/.." && pwd)"
 
 FULL_CLEAN=false
 for arg in "$@"; do
@@ -96,9 +100,9 @@ if [ -d "$RUST_DIR" ]; then
     rm -rf target/aarch64-linux-android
     rm -rf target/x86_64-linux-android
   fi
-  # Also clean the generated bindings directory in JSI module
-  rm -rf bingle_jsi/ios/generated
-  rm -rf bingle_jsi/android/src/main/java/org/reactjs/native/example/bingle_jsi/generated
+  # Also clean the generated bindings directory in the JSI module (worktree)
+  rm -rf "$JSI_DIR/ios/generated"
+  rm -rf "$JSI_DIR/android/src/main/java/org/reactjs/native/example/bingle_jsi/generated"
   cd "$PROJECT_DIR"
 else
   echo "Warning: Rust directory not found at $RUST_DIR. Skipping Rust clean."

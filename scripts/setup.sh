@@ -12,8 +12,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # JSI_DIR is derived from the file: path in package.json — single source of truth
-_JSI_REL="$(node -e "const p=require('$PROJECT_DIR/package.json'); console.log(p.dependencies['react-native-bingle-jsi'].replace(/^file:/,''))")"
-JSI_DIR="$(cd "$PROJECT_DIR/$_JSI_REL" && pwd)"
+source "$SCRIPT_DIR/resolve_jsi_dir.sh"
 
 # Force a writable project-local temp dir for Rust/clang temporary files.
 # This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.
