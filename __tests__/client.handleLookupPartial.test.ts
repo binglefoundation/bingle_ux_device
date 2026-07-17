@@ -22,7 +22,7 @@ describe('client handleLookupPartial', () => {
   it('returns null when no handle matches (NotFound)', async () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.handleLookupPartial.mockRejectedValue(
-      new Error("No handle matching 'zzz' found")
+      new Error("No handle matching 'zzz' found"),
     );
 
     const result = await client.handleLookupPartial('zzz');
@@ -34,6 +34,8 @@ describe('client handleLookupPartial', () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.handleLookupPartial.mockRejectedValue(new Error('NoBlockchain'));
 
-    await expect(client.handleLookupPartial('abc')).rejects.toThrow('NoBlockchain');
+    await expect(client.handleLookupPartial('abc')).rejects.toThrow(
+      'NoBlockchain',
+    );
   });
 });

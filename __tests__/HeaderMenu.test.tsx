@@ -21,7 +21,7 @@ jest.mock('react-error-boundary', () => ({
 
 const createDeferred = <T,>() => {
   let resolvePromise: (value: T | PromiseLike<T>) => void = () => undefined;
-  const promise = new Promise<T>((resolve) => {
+  const promise = new Promise<T>(resolve => {
     resolvePromise = resolve;
   });
 
@@ -65,27 +65,41 @@ describe('Header menu actions', () => {
   it('runs Restart sequence from conversation list menu for active keypair', async () => {
     const stopDeferred = createDeferred<void>();
     const startDeferred = createDeferred<void>();
-    const stopMock = jest.spyOn(BingleJsi as any, 'stop').mockImplementationOnce(() => stopDeferred.promise);
-    const startMock = jest.spyOn(BingleJsi, 'start').mockImplementationOnce(() => startDeferred.promise);
+    const stopMock = jest
+      .spyOn(BingleJsi as any, 'stop')
+      .mockImplementationOnce(() => stopDeferred.promise);
+    const startMock = jest
+      .spyOn(BingleJsi, 'start')
+      .mockImplementationOnce(() => startDeferred.promise);
     const navigation = { navigate: jest.fn() };
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ConversationListScreen navigation={navigation} /></AccountContext.Provider>);
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={activeAccount}>
+          <ConversationListScreen navigation={navigation} />
+        </AccountContext.Provider>,
+      );
     });
 
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
     });
 
-    const menuButton = renderer!.root.findByProps({ testID: 'conversation-header-menu-button' });
+    const menuButton = renderer!.root.findByProps({
+      testID: 'conversation-header-menu-button',
+    });
 
     ReactTestRenderer.act(() => {
       menuButton.props.onPress();
     });
 
-    const restartOption = renderer!.root.findByProps({ testID: 'conversation-menu-option-restart' });
-    const exportOption = renderer!.root.findByProps({ testID: 'conversation-menu-option-export-key' });
+    const restartOption = renderer!.root.findByProps({
+      testID: 'conversation-menu-option-restart',
+    });
+    const exportOption = renderer!.root.findByProps({
+      testID: 'conversation-menu-option-export-key',
+    });
 
     expect(restartOption.props.disabled).toBe(false);
     expect(exportOption.props.disabled).toBe(false);
@@ -101,11 +115,9 @@ describe('Header menu actions', () => {
     expect(stopMock).toHaveBeenCalledTimes(1);
     expect(startMock).not.toHaveBeenCalled();
     expect(
-      renderer!
-        .root
+      renderer!.root
         .findByProps({ testID: 'conversation-menu-option-restart' })
-        .findByType(Text)
-        .props.children
+        .findByType(Text).props.children,
     ).toBe('Stopping');
 
     await ReactTestRenderer.act(async () => {
@@ -114,13 +126,13 @@ describe('Header menu actions', () => {
     });
 
     expect(startMock).toHaveBeenCalledTimes(1);
-    expect(stopMock.mock.invocationCallOrder[0]).toBeLessThan(startMock.mock.invocationCallOrder[0]);
+    expect(stopMock.mock.invocationCallOrder[0]).toBeLessThan(
+      startMock.mock.invocationCallOrder[0],
+    );
     expect(
-      renderer!
-        .root
+      renderer!.root
         .findByProps({ testID: 'conversation-menu-option-restart' })
-        .findByType(Text)
-        .props.children
+        .findByType(Text).props.children,
     ).toBe('Starting');
 
     await ReactTestRenderer.act(async () => {
@@ -138,28 +150,42 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ConversationListScreen navigation={navigation} /></AccountContext.Provider>);
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={activeAccount}>
+          <ConversationListScreen navigation={navigation} />
+        </AccountContext.Provider>,
+      );
     });
 
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
     });
 
-    const menuButton = renderer!.root.findByProps({ testID: 'conversation-header-menu-button' });
+    const menuButton = renderer!.root.findByProps({
+      testID: 'conversation-header-menu-button',
+    });
 
     ReactTestRenderer.act(() => {
       menuButton.props.onPress();
     });
 
-    const exportOption = renderer!.root.findByProps({ testID: 'conversation-menu-option-export-key' });
+    const exportOption = renderer!.root.findByProps({
+      testID: 'conversation-menu-option-export-key',
+    });
 
     await ReactTestRenderer.act(async () => {
       await exportOption.props.onPress();
     });
 
     expect(client.getExportedKey).toHaveBeenCalledTimes(1);
-    const overlay = renderer!.root.findByProps({ testID: 'conversation-export-key-overlay' });
-    const renderedText = renderer!.root.findAllByType(Text).map(node => node.props.children).flat().join(' ');
+    const overlay = renderer!.root.findByProps({
+      testID: 'conversation-export-key-overlay',
+    });
+    const renderedText = renderer!.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
     expect(renderedText).toContain('EXPORT_ADDR');
     expect(renderedText).toContain('alpha bravo charlie delta');
 
@@ -167,7 +193,11 @@ describe('Header menu actions', () => {
       overlay.props.onPress();
     });
 
-    expect(renderer!.root.findAllByProps({ testID: 'conversation-export-key-overlay' })).toHaveLength(0);
+    expect(
+      renderer!.root.findAllByProps({
+        testID: 'conversation-export-key-overlay',
+      }),
+    ).toHaveLength(0);
 
     ReactTestRenderer.act(() => {
       renderer!.unmount();
@@ -180,21 +210,31 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<AccountContext.Provider value={activeAccount}><ChatScreen route={route} navigation={navigation} /></AccountContext.Provider>);
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={activeAccount}>
+          <ChatScreen route={route} navigation={navigation} />
+        </AccountContext.Provider>,
+      );
     });
 
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
     });
 
-    const menuButton = renderer!.root.findByProps({ testID: 'chat-header-menu-button' });
+    const menuButton = renderer!.root.findByProps({
+      testID: 'chat-header-menu-button',
+    });
 
     ReactTestRenderer.act(() => {
       menuButton.props.onPress();
     });
 
-    const restartOption = renderer!.root.findByProps({ testID: 'chat-menu-option-restart' });
-    const exportOption = renderer!.root.findByProps({ testID: 'chat-menu-option-export-key' });
+    const restartOption = renderer!.root.findByProps({
+      testID: 'chat-menu-option-restart',
+    });
+    const exportOption = renderer!.root.findByProps({
+      testID: 'chat-menu-option-export-key',
+    });
 
     expect(restartOption.props.disabled).toBe(false);
 
@@ -205,8 +245,14 @@ describe('Header menu actions', () => {
     });
 
     expect(client.getExportedKey).toHaveBeenCalledTimes(1);
-    const overlay = renderer!.root.findByProps({ testID: 'chat-export-key-overlay' });
-    const renderedText = renderer!.root.findAllByType(Text).map(node => node.props.children).flat().join(' ');
+    const overlay = renderer!.root.findByProps({
+      testID: 'chat-export-key-overlay',
+    });
+    const renderedText = renderer!.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
     expect(renderedText).toContain('EXPORT_ADDR');
     expect(renderedText).toContain('alpha bravo charlie delta');
 
@@ -214,7 +260,9 @@ describe('Header menu actions', () => {
       overlay.props.onPress();
     });
 
-    expect(renderer!.root.findAllByProps({ testID: 'chat-export-key-overlay' })).toHaveLength(0);
+    expect(
+      renderer!.root.findAllByProps({ testID: 'chat-export-key-overlay' }),
+    ).toHaveLength(0);
 
     ReactTestRenderer.act(() => {
       renderer!.unmount();
@@ -232,21 +280,31 @@ describe('Header menu actions', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<AccountContext.Provider value={inactiveAccount}><ChatScreen route={route} navigation={navigation} /></AccountContext.Provider>);
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={inactiveAccount}>
+          <ChatScreen route={route} navigation={navigation} />
+        </AccountContext.Provider>,
+      );
     });
 
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
     });
 
-    const menuButton = renderer!.root.findByProps({ testID: 'chat-header-menu-button' });
+    const menuButton = renderer!.root.findByProps({
+      testID: 'chat-header-menu-button',
+    });
 
     ReactTestRenderer.act(() => {
       menuButton.props.onPress();
     });
 
-    const restartOption = renderer!.root.findByProps({ testID: 'chat-menu-option-restart' });
-    const exportOption = renderer!.root.findByProps({ testID: 'chat-menu-option-export-key' });
+    const restartOption = renderer!.root.findByProps({
+      testID: 'chat-menu-option-restart',
+    });
+    const exportOption = renderer!.root.findByProps({
+      testID: 'chat-menu-option-export-key',
+    });
 
     expect(restartOption.props.disabled).toBe(true);
     expect(exportOption.props.disabled).toBe(true);

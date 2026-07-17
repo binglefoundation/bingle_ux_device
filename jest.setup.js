@@ -52,8 +52,14 @@ jest.mock('react-native-bingle-jsi', () => ({
     queueMessage: jest.fn(async () => undefined),
     networkAvailable: jest.fn(async () => true),
     addMessage: jest.fn(async () => undefined),
-    handleLookup: jest.fn(async () => ({ handle: 'mock-handle', id: 'MOCK_ALGO_ID' })),
-    handleLookupPartial: jest.fn(async () => ({ id: 'MOCK_ALGO_ID', canonical_handle: 'Mock_Handle' })),
+    handleLookup: jest.fn(async () => ({
+      handle: 'mock-handle',
+      id: 'MOCK_ALGO_ID',
+    })),
+    handleLookupPartial: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      canonical_handle: 'Mock_Handle',
+    })),
     generateKeypair: jest.fn(async () => undefined),
     registerKeypair: jest.fn(async () => undefined),
   },

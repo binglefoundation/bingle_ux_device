@@ -19,11 +19,11 @@ const BlockchainErrorScreen: React.FC<Props> = ({ onRecovered }) => {
         }
       } catch (error: any) {
         // If it's still a NoBlockchain error, we just wait for next retry.
-        // If it's a different error, we keep waiting because we are specifically 
+        // If it's a different error, we keep waiting because we are specifically
         // in the Blockchain error recovery flow.
         if (!error?.message?.includes('NoBlockchain')) {
-           // Unexpected error during retry, but we'll try again.
-           console.error('Error during blockchain retry:', error);
+          // Unexpected error during retry, but we'll try again.
+          console.error('Error during blockchain retry:', error);
         }
       }
     };
@@ -37,7 +37,7 @@ const BlockchainErrorScreen: React.FC<Props> = ({ onRecovered }) => {
       <WifiOff size={80} color="#8E8E93" style={styles.icon} />
       <Text style={styles.title}>Blockchain Connection Error</Text>
       <Text style={styles.message}>
-        Bingle requires a connection to the blockchain to verify your account. 
+        Bingle requires a connection to the blockchain to verify your account.
         Please check your internet connection and try again.
       </Text>
       <View style={styles.retryContainer}>

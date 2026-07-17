@@ -19,7 +19,9 @@ describe('ChatScreen metadata helpers', () => {
   });
 
   it('formats valid timestamps as YYYY-MM-DD hh:mm:ss', () => {
-    expect(formatMetadataTimestamp('2024-01-02T03:04:05')).toBe('2024-01-02 03:04:05');
+    expect(formatMetadataTimestamp('2024-01-02T03:04:05')).toBe(
+      '2024-01-02 03:04:05',
+    );
   });
 
   it('builds received metadata rows using algo address, cipher and timestamp', () => {
@@ -83,30 +85,34 @@ describe('ChatScreen metadata helpers', () => {
   });
 
   it('positions metadata popover above sent messages and keeps it on screen', () => {
-    expect(computeMetadataPopoverLayout({
-      anchorX: 360,
-      anchorY: 620,
-      isSentMessage: true,
-      rowCount: 3,
-      viewportWidth: 390,
-      viewportHeight: 844,
-      topInset: 47,
-    })).toEqual({
+    expect(
+      computeMetadataPopoverLayout({
+        anchorX: 360,
+        anchorY: 620,
+        isSentMessage: true,
+        rowCount: 3,
+        viewportWidth: 390,
+        viewportHeight: 844,
+        topInset: 47,
+      }),
+    ).toEqual({
       top: 488,
       left: 81.5,
     });
   });
 
   it('moves metadata popover below when there is no room above and clamps left edge', () => {
-    expect(computeMetadataPopoverLayout({
-      anchorX: 8,
-      anchorY: 80,
-      isSentMessage: false,
-      rowCount: 3,
-      viewportWidth: 390,
-      viewportHeight: 844,
-      topInset: 47,
-    })).toEqual({
+    expect(
+      computeMetadataPopoverLayout({
+        anchorX: 8,
+        anchorY: 80,
+        isSentMessage: false,
+        rowCount: 3,
+        viewportWidth: 390,
+        viewportHeight: 844,
+        topInset: 47,
+      }),
+    ).toEqual({
       top: 90,
       left: 16,
     });

@@ -4,10 +4,14 @@ describe('client native event handling', () => {
 
     const listenerByEvent = new Map<string, (event: any) => void>();
     const reactNative = require('react-native');
-    reactNative.NativeModules.BingleJsi = reactNative.NativeModules.BingleJsi ?? {};
+    reactNative.NativeModules.BingleJsi =
+      reactNative.NativeModules.BingleJsi ?? {};
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(eventName: string, listener: (event: any) => void) {
+      .mockImplementation(function addListener(
+        eventName: string,
+        listener: (event: any) => void,
+      ) {
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
@@ -16,13 +20,23 @@ describe('client native event handling', () => {
 
     const listenerCountSpy = jest
       .spyOn(reactNative.DeviceEventEmitter, 'listenerCount')
-      .mockImplementation((eventName: string) => (eventName === 'bingle:onLog' ? 1 : 0));
+      .mockImplementation((eventName: string) =>
+        eventName === 'bingle:onLog' ? 1 : 0,
+      );
 
     const emitSpy = jest.spyOn(reactNative.DeviceEventEmitter, 'emit');
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const consoleDebugSpy = jest.spyOn(console, 'debug').mockImplementation(() => undefined);
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const consoleLogSpy = jest
+      .spyOn(console, 'log')
+      .mockImplementation(() => undefined);
+    const consoleWarnSpy = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    const consoleDebugSpy = jest
+      .spyOn(console, 'debug')
+      .mockImplementation(() => undefined);
+    const consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     const { client } = require('../src/api/client');
 
@@ -37,7 +51,9 @@ describe('client native event handling', () => {
     const onLog = listenerByEvent.get('onLog');
     expect(onLog).toBeDefined();
 
-    expect(() => onLog?.({ level: 'ERROR', message: 'bad log payload' })).not.toThrow();
+    expect(() =>
+      onLog?.({ level: 'ERROR', message: 'bad log payload' }),
+    ).not.toThrow();
 
     expect(emitSpy).toHaveBeenCalledWith('bingle:onLog', {
       level: 'ERROR',
@@ -64,10 +80,14 @@ describe('client native event handling', () => {
 
     const listenerByEvent = new Map<string, (event: any) => void>();
     const reactNative = require('react-native');
-    reactNative.NativeModules.BingleJsi = reactNative.NativeModules.BingleJsi ?? {};
+    reactNative.NativeModules.BingleJsi =
+      reactNative.NativeModules.BingleJsi ?? {};
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(eventName: string, listener: (event: any) => void) {
+      .mockImplementation(function addListener(
+        eventName: string,
+        listener: (event: any) => void,
+      ) {
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
@@ -79,10 +99,18 @@ describe('client native event handling', () => {
       .mockImplementation(() => 0);
 
     const emitSpy = jest.spyOn(reactNative.DeviceEventEmitter, 'emit');
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const consoleDebugSpy = jest.spyOn(console, 'debug').mockImplementation(() => undefined);
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const consoleLogSpy = jest
+      .spyOn(console, 'log')
+      .mockImplementation(() => undefined);
+    const consoleWarnSpy = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    const consoleDebugSpy = jest
+      .spyOn(console, 'debug')
+      .mockImplementation(() => undefined);
+    const consoleErrorSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     const { client } = require('../src/api/client');
 
@@ -97,7 +125,9 @@ describe('client native event handling', () => {
     const onLog = listenerByEvent.get('onLog');
     expect(onLog).toBeDefined();
 
-    expect(() => onLog?.({ level: 'ERROR', message: 'bad log payload' })).not.toThrow();
+    expect(() =>
+      onLog?.({ level: 'ERROR', message: 'bad log payload' }),
+    ).not.toThrow();
 
     expect(emitSpy).toHaveBeenCalledWith('bingle:onLog', {
       level: 'ERROR',
@@ -108,7 +138,9 @@ describe('client native event handling', () => {
     expect(consoleLogSpy).not.toHaveBeenCalled();
     expect(consoleWarnSpy).not.toHaveBeenCalled();
     expect(consoleDebugSpy).not.toHaveBeenCalled();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('[Bingle/ERROR]'));
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[Bingle/ERROR]'),
+    );
 
     addListenerSpy.mockRestore();
     listenerCountSpy.mockRestore();

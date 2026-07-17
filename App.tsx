@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StatusBar, useColorScheme, ActivityIndicator, Text, DeviceEventEmitter } from 'react-native';
+import {
+  StatusBar,
+  useColorScheme,
+  ActivityIndicator,
+  DeviceEventEmitter,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,9 +17,7 @@ import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
-import {
-  BingleJsi
-} from 'react-native-bingle-jsi';
+import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
@@ -29,7 +32,7 @@ function App() {
   // The registered handle, resolved once we reach ACTIVE and then held in memory
   // (and shared via AccountContext) so screens never re-query keypair status.
   const [myHandle, setMyHandle] = useState<string | null>(null);
-  const [isListening, setIsListening] = useState<boolean>(false);
+  const [_isListening, setIsListening] = useState<boolean>(false);
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const engineStartedRef = useRef(false);
@@ -84,7 +87,6 @@ function App() {
     let keypairStatus;
     try {
       keypairStatus = await client.getKeypairStatus();
-
     } catch (error) {
       console.error('Failed to check keypair status:', error);
       setIsActivated(false);
@@ -105,35 +107,43 @@ function App() {
       }
     } else {
       setBlockchainError(false);
-      if(keypairStatus.status === 'ACTIVE') {
+      if (keypairStatus.status === 'ACTIVE') {
         if (keypairStatus.handle) {
           setMyHandle(keypairStatus.handle);
         }
         setIsActivated(true);
         await startEngine();
-      }
-      else {
+      } else {
         setIsActivated(false);
       }
     }
   };
 
   useEffect(() => {
-    const listenSub = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
-      setIsListening(event.listening);
-    });
+    const listenSub = DeviceEventEmitter.addListener(
+      'bingle:onListening',
+      (event: { listening: boolean; nat_type: string }) => {
+        setIsListening(event.listening);
+      },
+    );
 
-    const errorSub = DeviceEventEmitter.addListener('bingle:blockchainError', () => {
-      // Only fall back to the blockchain-error screen from first-run/activation.
-      // An already-ACTIVE session rides out the blip rather than blanking out.
-      if (isActivatedRef.current !== true) {
-        setBlockchainError(true);
-      }
-    });
+    const errorSub = DeviceEventEmitter.addListener(
+      'bingle:blockchainError',
+      () => {
+        // Only fall back to the blockchain-error screen from first-run/activation.
+        // An already-ACTIVE session rides out the blip rather than blanking out.
+        if (isActivatedRef.current !== true) {
+          setBlockchainError(true);
+        }
+      },
+    );
 
-    const upgradeSub = DeviceEventEmitter.addListener('bingle:upgradeRequired', () => {
-      setUpgradeRequired(true);
-    });
+    const upgradeSub = DeviceEventEmitter.addListener(
+      'bingle:upgradeRequired',
+      () => {
+        setUpgradeRequired(true);
+      },
+    );
 
     return () => {
       listenSub.remove();
@@ -144,6 +154,9 @@ function App() {
 
   useEffect(() => {
     checkActivation();
+    // Run once on mount. checkActivation reads the latest state via refs, so it
+    // does not need to be a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The spinner (isActivated === null) must never be terminal. While we haven't
@@ -157,27 +170,44 @@ function App() {
       checkActivation();
     }, BLOCKCHAIN_RETRY_INTERVAL);
     return () => clearInterval(interval);
+    // Re-armed only when isActivated changes; checkActivation reads latest state
+    // via refs so it is intentionally omitted from the dependency list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActivated]);
 
   return (
     <SafeAreaProvider>
-      <ErrorBoundary FallbackComponent={ErrorScreen} onReset={() => {
-        setIsActivated(null);
-        setBlockchainError(false);
-        setUpgradeRequired(false);
-        // Re-resolve to a real screen. Without this the app sits on the spinner
-        // forever after a reset because nothing else re-checks activation.
-        checkActivation();
-      }}>
+      <ErrorBoundary
+        FallbackComponent={ErrorScreen}
+        onReset={() => {
+          setIsActivated(null);
+          setBlockchainError(false);
+          setUpgradeRequired(false);
+          // Re-resolve to a real screen. Without this the app sits on the spinner
+          // forever after a reset because nothing else re-checks activation.
+          checkActivation();
+        }}
+      >
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         {upgradeRequired ? (
           <UpgradeRequiredScreen />
         ) : blockchainError ? (
           <BlockchainErrorScreen onRecovered={checkActivation} />
         ) : isActivated === null ? (
-          <SafeAreaView style={[styles.loadingContainer, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
+          <SafeAreaView
+            style={[
+              styles.loadingContainer,
+              isDarkMode
+                ? styles.loadingContainerDark
+                : styles.loadingContainerLight,
+            ]}
+          >
             <BingleIcon size={80} />
-            <ActivityIndicator size="large" color="#32a87d" style={{ marginTop: 20 }} />
+            <ActivityIndicator
+              size="large"
+              color="#32a87d"
+              style={styles.loadingSpinner}
+            />
           </SafeAreaView>
         ) : !isActivated ? (
           <NavigationContainer>
@@ -187,20 +217,22 @@ function App() {
             />
           </NavigationContainer>
         ) : (
-          <AccountContext.Provider value={{ myHandle, isActive: isActivated === true }}>
+          <AccountContext.Provider
+            value={{ myHandle, isActive: isActivated === true }}
+          >
             <NavigationContainer>
               <Stack.Navigator
-                  screenOptions={{
-                    headerShown: false,
-                  }}
-                >
-                  <Stack.Screen
-                    name="ConversationList"
-                    component={ConversationListScreen}
-                  />
-                  <Stack.Screen name="Chat" component={ChatScreen} />
-                  <Stack.Screen name="NewMessage" component={NewMessageScreen} />
-                </Stack.Navigator>
+                screenOptions={{
+                  headerShown: false,
+                }}
+              >
+                <Stack.Screen
+                  name="ConversationList"
+                  component={ConversationListScreen}
+                />
+                <Stack.Screen name="Chat" component={ChatScreen} />
+                <Stack.Screen name="NewMessage" component={NewMessageScreen} />
+              </Stack.Navigator>
             </NavigationContainer>
           </AccountContext.Provider>
         )}

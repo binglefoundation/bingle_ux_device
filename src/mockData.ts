@@ -22,10 +22,30 @@ export const MOCK_CONVERSATIONS: Conversation[] = [
     timestamp: '10:42 AM',
     avatar: 'https://i.pravatar.cc/150?u=alice',
     messages: [
-      { id: '1-1', text: 'Hey Alice, are we still meeting today?', sender: 'me', timestamp: '10:30 AM' },
-      { id: '1-2', text: 'Yes, definitely!', sender: 'other', timestamp: '10:35 AM' },
-      { id: '1-3', text: 'Great, see you at 5.', sender: 'me', timestamp: '10:40 AM' },
-      { id: '1-4', text: 'Sounds good! See you then.', sender: 'other', timestamp: '10:42 AM' },
+      {
+        id: '1-1',
+        text: 'Hey Alice, are we still meeting today?',
+        sender: 'me',
+        timestamp: '10:30 AM',
+      },
+      {
+        id: '1-2',
+        text: 'Yes, definitely!',
+        sender: 'other',
+        timestamp: '10:35 AM',
+      },
+      {
+        id: '1-3',
+        text: 'Great, see you at 5.',
+        sender: 'me',
+        timestamp: '10:40 AM',
+      },
+      {
+        id: '1-4',
+        text: 'Sounds good! See you then.',
+        sender: 'other',
+        timestamp: '10:42 AM',
+      },
     ],
   },
   {
@@ -35,7 +55,12 @@ export const MOCK_CONVERSATIONS: Conversation[] = [
     timestamp: 'Yesterday',
     avatar: 'https://i.pravatar.cc/150?u=bob',
     messages: [
-      { id: '2-1', text: 'Did you see the new feature?', sender: 'other', timestamp: 'Yesterday' },
+      {
+        id: '2-1',
+        text: 'Did you see the new feature?',
+        sender: 'other',
+        timestamp: 'Yesterday',
+      },
     ],
   },
   {
@@ -45,7 +70,12 @@ export const MOCK_CONVERSATIONS: Conversation[] = [
     timestamp: 'Monday',
     avatar: 'https://i.pravatar.cc/150?u=charlie',
     messages: [
-      { id: '3-1', text: 'The design looks great!', sender: 'other', timestamp: 'Monday' },
+      {
+        id: '3-1',
+        text: 'The design looks great!',
+        sender: 'other',
+        timestamp: 'Monday',
+      },
     ],
   },
   {
@@ -55,7 +85,12 @@ export const MOCK_CONVERSATIONS: Conversation[] = [
     timestamp: 'Monday',
     avatar: 'https://i.pravatar.cc/150?u=design',
     messages: [
-      { id: '4-1', text: 'Meeting moved to 3pm.', sender: 'other', timestamp: 'Monday' },
+      {
+        id: '4-1',
+        text: 'Meeting moved to 3pm.',
+        sender: 'other',
+        timestamp: 'Monday',
+      },
     ],
   },
 ];

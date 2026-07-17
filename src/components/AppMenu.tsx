@@ -54,7 +54,15 @@ const AppMenu: React.FC<AppMenuProps> = ({ menu, topOffset, testIDPrefix }) => {
               activeOpacity={isRestartEnabled ? 0.7 : 1}
               testID={`${testIDPrefix}-menu-option-restart`}
             >
-              <Text style={isRestartEnabled || isRestarting ? styles.menuItemText : styles.menuItemDisabledText}>{restartLabel}</Text>
+              <Text
+                style={
+                  isRestartEnabled || isRestarting
+                    ? styles.menuItemText
+                    : styles.menuItemDisabledText
+                }
+              >
+                {restartLabel}
+              </Text>
             </TouchableOpacity>
             <View style={styles.menuDivider} />
             <TouchableOpacity
@@ -64,7 +72,15 @@ const AppMenu: React.FC<AppMenuProps> = ({ menu, topOffset, testIDPrefix }) => {
               activeOpacity={isExportKeyEnabled ? 0.7 : 1}
               testID={`${testIDPrefix}-menu-option-export-key`}
             >
-              <Text style={isExportKeyEnabled ? styles.menuItemText : styles.menuItemDisabledText}>Export Key</Text>
+              <Text
+                style={
+                  isExportKeyEnabled
+                    ? styles.menuItemText
+                    : styles.menuItemDisabledText
+                }
+              >
+                Export Key
+              </Text>
             </TouchableOpacity>
           </View>
         </>
@@ -80,9 +96,13 @@ const AppMenu: React.FC<AppMenuProps> = ({ menu, topOffset, testIDPrefix }) => {
           <View style={styles.exportPage}>
             <Text style={styles.exportTitle}>Export Key</Text>
             <Text style={styles.exportLabel}>ID</Text>
-            <Text style={styles.exportValue} selectable>{exportedKey.id}</Text>
+            <Text style={styles.exportValue} selectable>
+              {exportedKey.id}
+            </Text>
             <Text style={styles.exportLabel}>Passphrase</Text>
-            <Text style={styles.exportMnemonic} selectable>{exportedKey.passphrase}</Text>
+            <Text style={styles.exportMnemonic} selectable>
+              {exportedKey.passphrase}
+            </Text>
             <Text style={styles.exportHint}>Tap anywhere to hide</Text>
           </View>
         </TouchableOpacity>

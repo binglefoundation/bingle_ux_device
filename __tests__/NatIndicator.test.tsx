@@ -4,11 +4,14 @@ import { Alert, Text, TouchableOpacity } from 'react-native';
 import { NatIndicator } from '../src/components/NatIndicator';
 
 jest.mock('react-native/Libraries/Modal/Modal', () => {
-  const React = require('react');
+  const ReactActual = require('react');
 
   return {
     __esModule: true,
-    default: ({ children, visible }) => (visible ? React.createElement(React.Fragment, null, children) : null),
+    default: ({ children, visible }) =>
+      visible
+        ? ReactActual.createElement(ReactActual.Fragment, null, children)
+        : null,
   };
 });
 
@@ -22,10 +25,13 @@ describe('NatIndicator', () => {
 
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
-      testRenderer = ReactTestRenderer.create(<NatIndicator natType="FullCone" />);
+      testRenderer = ReactTestRenderer.create(
+        <NatIndicator natType="FullCone" />,
+      );
     });
 
-    const trigger = testRenderer!.root.findAllByType(TouchableOpacity)
+    const trigger = testRenderer!.root
+      .findAllByType(TouchableOpacity)
       .find(node => node.props.style === 'container');
 
     if (!trigger) {
@@ -36,24 +42,34 @@ describe('NatIndicator', () => {
       trigger.props.onPress({ nativeEvent: { pageX: 320, pageY: 40 } });
     });
 
-    const renderedText = testRenderer!.root.findAllByType(Text)
-      .map(node => Array.isArray(node.props.children) ? node.props.children.join('') : node.props.children)
+    const renderedText = testRenderer!.root
+      .findAllByType(Text)
+      .map(node =>
+        Array.isArray(node.props.children)
+          ? node.props.children.join('')
+          : node.props.children,
+      )
       .join(' ');
 
     expect(renderedText).toContain('Status:');
     expect(renderedText).toContain('Full Cone NAT or Direct connection');
     expect(renderedText).toContain('Details:');
-    expect(renderedText).toContain('Your network allows direct peer-to-peer connections.');
+    expect(renderedText).toContain(
+      'Your network allows direct peer-to-peer connections.',
+    );
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
   it('dismisses InfoBox when tapping inside the popover body', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
-      testRenderer = ReactTestRenderer.create(<NatIndicator natType="NoConnection" />);
+      testRenderer = ReactTestRenderer.create(
+        <NatIndicator natType="NoConnection" />,
+      );
     });
 
-    const trigger = testRenderer!.root.findAllByType(TouchableOpacity)
+    const trigger = testRenderer!.root
+      .findAllByType(TouchableOpacity)
       .find(node => node.props.style === 'container');
 
     if (!trigger) {
@@ -64,8 +80,13 @@ describe('NatIndicator', () => {
       trigger.props.onPress({ nativeEvent: { pageX: 320, pageY: 40 } });
     });
 
-    const popover = testRenderer!.root.findAllByType(TouchableOpacity)
-      .find(node => Array.isArray(node.props.style) && node.props.style.includes('metadataPopover'));
+    const popover = testRenderer!.root
+      .findAllByType(TouchableOpacity)
+      .find(
+        node =>
+          Array.isArray(node.props.style) &&
+          node.props.style.includes('metadataPopover'),
+      );
 
     if (!popover) {
       throw new Error('InfoBox popover not found');
@@ -75,11 +96,18 @@ describe('NatIndicator', () => {
       popover.props.onPress();
     });
 
-    const renderedText = testRenderer!.root.findAllByType(Text)
-      .map(node => Array.isArray(node.props.children) ? node.props.children.join('') : node.props.children)
+    const renderedText = testRenderer!.root
+      .findAllByType(Text)
+      .map(node =>
+        Array.isArray(node.props.children)
+          ? node.props.children.join('')
+          : node.props.children,
+      )
       .join(' ');
 
     expect(renderedText).not.toContain('No Connection');
-    expect(renderedText).not.toContain('No connection to the Bingle network detected.');
+    expect(renderedText).not.toContain(
+      'No connection to the Bingle network detected.',
+    );
   });
 });

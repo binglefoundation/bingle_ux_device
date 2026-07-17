@@ -17,8 +17,10 @@ import { BLOCKCHAIN_RETRY_INTERVAL } from '../src/constants';
 jest.mock('react-native-safe-area-context', () => {
   const actualReact = require('react');
   return {
-    SafeAreaProvider: ({ children }: any) => actualReact.createElement(actualReact.Fragment, null, children),
-    SafeAreaView: ({ children }: any) => actualReact.createElement(actualReact.Fragment, null, children),
+    SafeAreaProvider: ({ children }: any) =>
+      actualReact.createElement(actualReact.Fragment, null, children),
+    SafeAreaView: ({ children }: any) =>
+      actualReact.createElement(actualReact.Fragment, null, children),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   };
 });
@@ -173,7 +175,9 @@ test('an ACTIVE session ignores a transient blockchain-error blip', async () => 
   await flush();
 
   // It must not blank the app out to the blockchain-error screen.
-  expect(testRenderer!.root.findAllByType(BlockchainErrorScreen)).toHaveLength(0);
+  expect(testRenderer!.root.findAllByType(BlockchainErrorScreen)).toHaveLength(
+    0,
+  );
   expect(textValues(testRenderer!)).toContain('CONVO_LIST');
 
   ReactTestRenderer.act(() => {

@@ -26,7 +26,8 @@ export function useAppMenu(
   const [exportedKey, setExportedKey] = useState<ExportedKey | null>(null);
 
   const isRestartEnabled = isKeypairActive && !isRestarting;
-  const isExportKeyEnabled = isKeypairActive && !isExportingKey && !isRestarting;
+  const isExportKeyEnabled =
+    isKeypairActive && !isExportingKey && !isRestarting;
 
   const handleRestart = async () => {
     if (!isKeypairActive || isRestarting) {

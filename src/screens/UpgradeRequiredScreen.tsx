@@ -15,13 +15,14 @@ const UpgradeRequiredScreen: React.FC = () => {
       <ArrowUpCircle size={80} color="#8E8E93" style={styles.icon} />
       <Text style={styles.title}>Update Required</Text>
       <Text style={styles.message}>
-        This version of Bingle is out of date and can no longer be used.
-        Please update to the latest version from {storeName} to continue.
+        This version of Bingle is out of date and can no longer be used. Please
+        update to the latest version from {storeName} to continue.
       </Text>
       {__DEV__ && (
         <Text style={styles.devMessage}>
-          (Developer build detected) you should probably checkout and redeploy the latest
-          bingle_ux_rn or else (maybe) update the app_id in the nodefile.
+          (Developer build detected) you should probably checkout and redeploy
+          the latest bingle_ux_rn or else (maybe) update the app_id in the
+          nodefile.
         </Text>
       )}
     </View>

@@ -28,42 +28,60 @@ const NewMessageScreen = ({ navigation }: any) => {
         try {
           // In a real app, this would be a debounced API call
           const allContacts = await client.getContacts();
-          const localFiltered = allContacts.filter(c => 
-            c.name.toLowerCase().includes(recipient.toLowerCase()) || 
-            c.handle.toLowerCase().includes(recipient.toLowerCase())
+          const localFiltered = allContacts.filter(
+            c =>
+              c.name.toLowerCase().includes(recipient.toLowerCase()) ||
+              c.handle.toLowerCase().includes(recipient.toLowerCase()),
           );
-          
+
           setSuggestions(localFiltered);
 
           // DESIGN_BLUEPRINT: once enough has been typed, run a partial (prefix)
           // handle lookup and surface the match under its canonical handle.
-          const handle = recipient.startsWith('@') ? recipient.substring(1) : recipient;
+          const handle = recipient.startsWith('@')
+            ? recipient.substring(1)
+            : recipient;
           if (handle.length >= 3) {
-             // Gate the blockchain-backed lookup on the transport being up. Most
-             // mobile network failures mean no signal, so skip the doomed round-trip
-             // and hint offline instead of surfacing a lookup error.
-             const online = await client.networkAvailable(false);
-             if (!online) {
-               setLookupOffline(true);
-               return;
-             }
-             try {
-               const remote = await client.handleLookupPartial(handle);
-               if (remote) {
-                  const canonicalHandle = remote.canonicalHandle;
-                  if (!localFiltered.find(c => c.handle.toLowerCase() === canonicalHandle.toLowerCase())) {
-                     setSuggestions(prev => [...prev, { id: remote.id, name: canonicalHandle, handle: canonicalHandle }]);
-                  }
-               } else if (recipient.startsWith('@') && localFiltered.length === 0) {
-                  // Explicit handle lookup found no match and no local contact match
-                  setLookupFailed(true);
-               }
-             } catch (e) {
-               console.info('Global lookup failed:', e);
-               if (recipient.startsWith('@')) {
-                 setLookupFailed(true);
-               }
-             }
+            // Gate the blockchain-backed lookup on the transport being up. Most
+            // mobile network failures mean no signal, so skip the doomed round-trip
+            // and hint offline instead of surfacing a lookup error.
+            const online = await client.networkAvailable(false);
+            if (!online) {
+              setLookupOffline(true);
+              return;
+            }
+            try {
+              const remote = await client.handleLookupPartial(handle);
+              if (remote) {
+                const canonicalHandle = remote.canonicalHandle;
+                if (
+                  !localFiltered.find(
+                    c =>
+                      c.handle.toLowerCase() === canonicalHandle.toLowerCase(),
+                  )
+                ) {
+                  setSuggestions(prev => [
+                    ...prev,
+                    {
+                      id: remote.id,
+                      name: canonicalHandle,
+                      handle: canonicalHandle,
+                    },
+                  ]);
+                }
+              } else if (
+                recipient.startsWith('@') &&
+                localFiltered.length === 0
+              ) {
+                // Explicit handle lookup found no match and no local contact match
+                setLookupFailed(true);
+              }
+            } catch (e) {
+              console.info('Global lookup failed:', e);
+              if (recipient.startsWith('@')) {
+                setLookupFailed(true);
+              }
+            }
           }
         } catch (error) {
           // Silently handle search errors
@@ -85,7 +103,10 @@ const NewMessageScreen = ({ navigation }: any) => {
       if (!allContacts.find(c => c.handle === contact.handle)) {
         await client.addContact({ name: contact.name, handle: contact.handle });
       }
-      navigation.replace('Chat', { handle: contact.handle, name: contact.name });
+      navigation.replace('Chat', {
+        handle: contact.handle,
+        name: contact.name,
+      });
     } catch (error) {
       console.info('Selection failed:', error);
       setLookupFailed(true);
@@ -99,13 +120,13 @@ const NewMessageScreen = ({ navigation }: any) => {
           <Text style={styles.headerButton}>Cancel</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>New Message</Text>
-        <View style={{ width: 50 }} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <View style={styles.recipientInput}>
         <Text style={styles.label}>To:</Text>
         <TextInput
-          style={[styles.input, lookupFailed && { color: '#FF3B30' }]}
+          style={[styles.input, lookupFailed && styles.inputError]}
           placeholder="Enter name or handle"
           value={recipient}
           onChangeText={setRecipient}
@@ -116,12 +137,13 @@ const NewMessageScreen = ({ navigation }: any) => {
 
       {lookupOffline && (
         <Text style={styles.offlineHint} testID="new-message-offline-hint">
-          You appear to be offline. Connect to a network to search for new contacts.
+          You appear to be offline. Connect to a network to search for new
+          contacts.
         </Text>
       )}
 
       <ScrollView style={styles.suggestions} keyboardDismissMode="on-drag">
-        {suggestions.map((item) => (
+        {suggestions.map(item => (
           <TouchableOpacity
             key={item.id}
             style={styles.item}

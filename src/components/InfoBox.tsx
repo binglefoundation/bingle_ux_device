@@ -1,5 +1,11 @@
 import React, { useCallback } from 'react';
-import { GestureResponderEvent, Modal, Text, TouchableOpacity, View } from 'react-native';
+import {
+  GestureResponderEvent,
+  Modal,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import type { Message } from '../api/client';
 import styles from './InfoBox.scss';
@@ -12,7 +18,9 @@ const METADATA_POPOVER_ROW_HEIGHT = 34;
 
 const padTwoDigits = (value: number) => String(value).padStart(2, '0');
 
-export const formatMetadataTimestamp = (timestamp: string | null | undefined) => {
+export const formatMetadataTimestamp = (
+  timestamp: string | null | undefined,
+) => {
   if (!timestamp) {
     return 'Unknown';
   }
@@ -43,12 +51,18 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
       idRow,
       {
         label: 'Sent',
-        value: message.isPending ? '<pending>' : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
+        value: message.isPending
+          ? '<pending>'
+          : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
       },
     ];
 
     if (message.failureReason) {
-      rows.push({ label: 'Error', value: message.failureReason, multiline: true });
+      rows.push({
+        label: 'Error',
+        value: message.failureReason,
+        multiline: true,
+      });
     }
 
     return rows;
@@ -94,7 +108,8 @@ export const computeMetadataPopoverLayout = ({
   topInset,
 }: MetadataPopoverLayoutInput): MetadataPopoverLayout => {
   const popoverWidth = viewportWidth * METADATA_POPOVER_WIDTH_RATIO;
-  const estimatedHeight = METADATA_POPOVER_BASE_HEIGHT + rowCount * METADATA_POPOVER_ROW_HEIGHT;
+  const estimatedHeight =
+    METADATA_POPOVER_BASE_HEIGHT + rowCount * METADATA_POPOVER_ROW_HEIGHT;
   const minLeft = METADATA_POPOVER_EDGE_MARGIN;
   const maxLeft = viewportWidth - METADATA_POPOVER_EDGE_MARGIN - popoverWidth;
 
@@ -104,9 +119,11 @@ export const computeMetadataPopoverLayout = ({
 
   const left = clamp(preferredLeft, minLeft, maxLeft);
 
-  const preferredAboveTop = anchorY - estimatedHeight - METADATA_POPOVER_VERTICAL_GAP;
+  const preferredAboveTop =
+    anchorY - estimatedHeight - METADATA_POPOVER_VERTICAL_GAP;
   const minTop = topInset + METADATA_POPOVER_EDGE_MARGIN;
-  const maxTop = viewportHeight - METADATA_POPOVER_EDGE_MARGIN - estimatedHeight;
+  const maxTop =
+    viewportHeight - METADATA_POPOVER_EDGE_MARGIN - estimatedHeight;
 
   let top = preferredAboveTop;
   if (top < minTop) {
@@ -126,23 +143,27 @@ type InfoBoxProps = {
   onDismiss: () => void;
 };
 
-export const InfoBox = ({ visible, rows, top, left, onDismiss }: InfoBoxProps) => {
-  const handleCopy = useCallback((value: string, event?: GestureResponderEvent) => {
-    event?.stopPropagation();
-    Clipboard.setString(value);
-  }, []);
+export const InfoBox = ({
+  visible,
+  rows,
+  top,
+  left,
+  onDismiss,
+}: InfoBoxProps) => {
+  const handleCopy = useCallback(
+    (value: string, event?: GestureResponderEvent) => {
+      event?.stopPropagation();
+      Clipboard.setString(value);
+    },
+    [],
+  );
 
   if (!visible) {
     return null;
   }
 
   return (
-    <Modal
-      transparent
-      visible
-      animationType="none"
-      onRequestClose={onDismiss}
-    >
+    <Modal transparent visible animationType="none" onRequestClose={onDismiss}>
       <TouchableOpacity
         style={styles.metadataModalRoot}
         activeOpacity={1}
@@ -161,7 +182,9 @@ export const InfoBox = ({ visible, rows, top, left, onDismiss }: InfoBoxProps) =
           onPress={onDismiss}
         >
           {rows.map(row => {
-            const numberOfLines = row.multiline ? undefined : (row.numberOfLines ?? 1);
+            const numberOfLines = row.multiline
+              ? undefined
+              : (row.numberOfLines ?? 1);
             const ellipsizeMode = row.multiline
               ? undefined
               : (row.ellipsizeMode ?? (row.copyable ? 'middle' : 'tail'));
@@ -171,7 +194,10 @@ export const InfoBox = ({ visible, rows, top, left, onDismiss }: InfoBoxProps) =
                 <Text style={styles.metadataLabel}>{row.label}:</Text>
                 <View style={styles.metadataValueRow}>
                   <Text
-                    style={[styles.metadataValue, row.copyable ? styles.metadataCopyableValue : null]}
+                    style={[
+                      styles.metadataValue,
+                      row.copyable ? styles.metadataCopyableValue : null,
+                    ]}
                     numberOfLines={numberOfLines}
                     ellipsizeMode={ellipsizeMode}
                   >
@@ -180,7 +206,7 @@ export const InfoBox = ({ visible, rows, top, left, onDismiss }: InfoBoxProps) =
                   {row.copyable && (
                     <TouchableOpacity
                       style={styles.metadataCopyButton}
-                      onPress={(event) => handleCopy(row.value, event)}
+                      onPress={event => handleCopy(row.value, event)}
                     >
                       <Text style={styles.metadataCopyText}>Copy</Text>
                     </TouchableOpacity>

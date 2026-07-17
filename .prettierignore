@@ -1,0 +1,17 @@
+# Keep this in sync with the ignores in eslint.config.js so both tools cover
+# the same set of source files.
+node_modules/
+vendor/
+android/
+ios/
+web/
+build/
+.bundle/
+.expo/
+coverage/
+tmp/
+package/
+
+# Generated / vendored files
+package-lock.json
+*.log

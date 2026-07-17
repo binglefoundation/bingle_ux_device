@@ -10,13 +10,18 @@ const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
   const errorStack = error instanceof Error ? error.stack : null;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
+    >
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.message}>{errorMessage}</Text>
-      
+
       {errorStack && (
         <ScrollView style={styles.detailsContainer}>
-          <Text style={[styles.detailsText, { fontFamily: 'Courier' }]}>{errorStack}</Text>
+          <Text style={styles.detailsText}>{errorStack}</Text>
         </ScrollView>
       )}
 
