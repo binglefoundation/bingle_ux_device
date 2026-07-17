@@ -40,7 +40,7 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
-        <ChatScreen route={route} navigation={navigation} />
+        <ChatScreen route={route} navigation={navigation} />,
       );
     });
     await ReactTestRenderer.act(async () => {
@@ -49,7 +49,10 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     return testRenderer!;
   };
 
-  const send = async (testRenderer: ReactTestRenderer.ReactTestRenderer, text: string) => {
+  const send = async (
+    testRenderer: ReactTestRenderer.ReactTestRenderer,
+    text: string,
+  ) => {
     const input = testRenderer.root.findByType(TextInput);
     await ReactTestRenderer.act(async () => {
       input.props.onChangeText(text);
@@ -104,7 +107,10 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     const testRenderer = await renderChat();
     await send(testRenderer, 'hello there');
 
-    expect(client.sendMessageToHandle).toHaveBeenCalledWith('bob', 'hello there');
+    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
+      'bob',
+      'hello there',
+    );
     expect(client.queueMessage).not.toHaveBeenCalled();
     expect(mockShowBoundary).not.toHaveBeenCalled();
 
@@ -113,7 +119,9 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
 
   it('falls back to queuing (no popup) when a live send hits a transient failure', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(new Error('HostUnreachable'));
+    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
+      new Error('HostUnreachable'),
+    );
 
     const testRenderer = await renderChat();
     await send(testRenderer, 'hello there');
@@ -128,7 +136,9 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
 
   it('escalates a genuinely fatal live send error to the ErrorBoundary', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(new Error('corrupt state'));
+    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
+      new Error('corrupt state'),
+    );
 
     const testRenderer = await renderChat();
     await send(testRenderer, 'hello');

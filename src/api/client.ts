@@ -3,19 +3,25 @@ import {
   initBingleJsi,
   BingleJsiConfig,
   KeypairStatus as JsiKeypairStatus,
-  ContactSource
+  ContactSource,
 } from 'react-native-bingle-jsi';
 
 import {
   NativeEventEmitter,
-    NativeModules,
-    DeviceEventEmitter,
-    Platform,
+  NativeModules,
+  DeviceEventEmitter,
+  Platform,
 } from 'react-native';
 
 import RNFS from 'react-native-fs';
 
-export type KeypairStatus = 'ACTIVE' | 'None' | 'UNFUNDED' | 'FUNDED' | 'NO_BLOCKCHAIN' | 'UPGRADE_REQUIRED';
+export type KeypairStatus =
+  | 'ACTIVE'
+  | 'None'
+  | 'UNFUNDED'
+  | 'FUNDED'
+  | 'NO_BLOCKCHAIN'
+  | 'UPGRADE_REQUIRED';
 
 /**
  * Stable, typed error for a handle-registration conflict. The jsi/rust side
@@ -60,7 +66,12 @@ export interface ExportedKey {
 }
 
 export interface BingleClient {
-  getKeypairStatus(): Promise<{ status: KeypairStatus; requiredAlgo?: number; address?: string; handle?: string }>;
+  getKeypairStatus(): Promise<{
+    status: KeypairStatus;
+    requiredAlgo?: number;
+    address?: string;
+    handle?: string;
+  }>;
   generateKeypair(): Promise<void>;
   registerKeypair(handle: string): Promise<void>;
   getNatType(): Promise<string>;
@@ -72,7 +83,9 @@ export interface BingleClient {
   queueMessage(handle: string, text: string): Promise<void>;
   networkAvailable(forceRecheck: boolean): Promise<boolean>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
-  handleLookupPartial(handle: string): Promise<{ id: string; canonicalHandle: string } | null>;
+  handleLookupPartial(
+    handle: string,
+  ): Promise<{ id: string; canonicalHandle: string } | null>;
   getExportedKey(): Promise<ExportedKey>;
 }
 
@@ -141,7 +154,10 @@ function extractCipherSuiteFromText(text: string): string | null {
 }
 
 function resolveCipherSuite(message: NativeStoredMessage): string | null {
-  if (typeof message.cipher_suite === 'string' && message.cipher_suite.trim().length > 0) {
+  if (
+    typeof message.cipher_suite === 'string' &&
+    message.cipher_suite.trim().length > 0
+  ) {
     return message.cipher_suite;
   }
 
@@ -179,7 +195,9 @@ async function getMessagesSnapshot() {
   return inFlightMessagesSnapshot;
 }
 
-function normalizeLogTimestamp(timestamp: number | string | null | undefined): string {
+function normalizeLogTimestamp(
+  timestamp: number | string | null | undefined,
+): string {
   if (typeof timestamp !== 'number' && typeof timestamp !== 'string') {
     return 'unknown-time';
   }
@@ -211,7 +229,7 @@ function normalizeLogMessage(message: unknown): string {
 
   try {
     return JSON.stringify(message);
-  } catch (error) {
+  } catch {
     return String(message);
   }
 }
@@ -232,139 +250,147 @@ async function ensureInitialized() {
 }
 
 function getLocalStateFilePath() {
-  const statePath = Platform.OS === 'ios'
-    ? `${RNFS.LibraryDirectoryPath}/Application Support`
-    : RNFS.DocumentDirectoryPath;
+  const statePath =
+    Platform.OS === 'ios'
+      ? `${RNFS.LibraryDirectoryPath}/Application Support`
+      : RNFS.DocumentDirectoryPath;
 
   return `${statePath}/bingle_state.json`;
 }
 
 async function _initialize() {
-    const localStateFile = getLocalStateFilePath();
-    const statePath = localStateFile.substring(0, localStateFile.lastIndexOf('/'));
+  const localStateFile = getLocalStateFilePath();
+  const statePath = localStateFile.substring(
+    0,
+    localStateFile.lastIndexOf('/'),
+  );
 
-    // Ensure state directory exists
-    if (!(await RNFS.exists(statePath))) {
-      await RNFS.mkdir(statePath);
-    }
+  // Ensure state directory exists
+  if (!(await RNFS.exists(statePath))) {
+    await RNFS.mkdir(statePath);
+  }
 
-    if (!(await RNFS.exists(localStateFile))) {
-      await RNFS.writeFile(localStateFile, '{}', 'utf8');
-    }
+  if (!(await RNFS.exists(localStateFile))) {
+    await RNFS.writeFile(localStateFile, '{}', 'utf8');
+  }
 
-    let stunServersFile = '';
-    let nodeFile = '';
+  let stunServersFile = '';
+  let nodeFile = '';
 
-    if (Platform.OS === 'ios') {
-      stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
-      nodeFile = `${RNFS.MainBundlePath}/nodely_staging_testnet_node.json`;
-    } else {
-      stunServersFile = `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
-      nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_staging_testnet_node.json`;
+  if (Platform.OS === 'ios') {
+    stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
+    nodeFile = `${RNFS.MainBundlePath}/nodely_staging_testnet_node.json`;
+  } else {
+    stunServersFile = `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
+    nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_staging_testnet_node.json`;
 
-      // Copy from assets to DocumentDirectoryPath on Android
-      try {
-        if (!(await RNFS.exists(stunServersFile))) {
-          await RNFS.copyFileAssets('stunservers.txt', stunServersFile);
-        }
-        if (!(await RNFS.exists(nodeFile))) {
-          await RNFS.copyFileAssets('nodely_staging_testnet_node.json', nodeFile);
-        }
-      } catch (e) {
-        console.error('Failed to prepare config files on Android:', e);
+    // Copy from assets to DocumentDirectoryPath on Android
+    try {
+      if (!(await RNFS.exists(stunServersFile))) {
+        await RNFS.copyFileAssets('stunservers.txt', stunServersFile);
       }
+      if (!(await RNFS.exists(nodeFile))) {
+        await RNFS.copyFileAssets('nodely_staging_testnet_node.json', nodeFile);
+      }
+    } catch (e) {
+      console.error('Failed to prepare config files on Android:', e);
     }
+  }
 
-    const config: BingleJsiConfig = {
-      ...defaultConfig,
-      stun_servers_file: stunServersFile,
-      node_file: nodeFile,
-      local: localStateFile,
-    } as BingleJsiConfig;
+  const config: BingleJsiConfig = {
+    ...defaultConfig,
+    stun_servers_file: stunServersFile,
+    node_file: nodeFile,
+    local: localStateFile,
+  } as BingleJsiConfig;
 
-    // Forward backend log messages to the JS console via native events
-    if (NativeModules.BingleJsi) {
-      const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
-      emitter.addListener('onLog', (event: NativeLogEvent) => {
-        const level = normalizeLogLevel(event?.level);
-        const timestamp = normalizeLogTimestamp(event?.timestamp);
-        const message = normalizeLogMessage(event?.message);
-        const line = `[Bingle/${level}] ${timestamp} ${message}`;
+  // Forward backend log messages to the JS console via native events
+  if (NativeModules.BingleJsi) {
+    const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
+    emitter.addListener('onLog', (event: NativeLogEvent) => {
+      const level = normalizeLogLevel(event?.level);
+      const timestamp = normalizeLogTimestamp(event?.timestamp);
+      const message = normalizeLogMessage(event?.message);
+      const line = `[Bingle/${level}] ${timestamp} ${message}`;
 
-        const payload = {
-          level,
-          timestamp,
-          message,
-          line,
-        };
+      const payload = {
+        level,
+        timestamp,
+        message,
+        line,
+      };
 
-        const listenerCount = typeof (DeviceEventEmitter as any).listenerCount === 'function'
+      const listenerCount =
+        typeof (DeviceEventEmitter as any).listenerCount === 'function'
           ? (DeviceEventEmitter as any).listenerCount('bingle:onLog')
           : 0;
 
-        DeviceEventEmitter.emit('bingle:onLog', payload);
+      DeviceEventEmitter.emit('bingle:onLog', payload);
 
-        if (listenerCount < 1) {
-          switch (level) {
-            case 'ERROR':
-              console.error(line);
-              break;
-            case 'WARN':
-              console.warn(line);
-              break;
-            case 'DEBUG':
-            case 'TRACE':
-              console.debug(line);
-              break;
-            default:
-              console.log(line);
-              break;
-          }
+      if (listenerCount < 1) {
+        switch (level) {
+          case 'ERROR':
+            console.error(line);
+            break;
+          case 'WARN':
+            console.warn(line);
+            break;
+          case 'DEBUG':
+          case 'TRACE':
+            console.debug(line);
+            break;
+          default:
+            console.log(line);
+            break;
         }
-      });
+      }
+    });
 
-      emitter.addListener('onMessage', (event: any) => {
-        messageEventVersion += 1;
+    emitter.addListener('onMessage', (event: any) => {
+      messageEventVersion += 1;
 
-        const senderHandle = typeof event?.sender_handle === 'string' ? event.sender_handle : null;
-        const senderId = typeof event?.sender_id === 'string' ? event.sender_id : null;
+      const senderHandle =
+        typeof event?.sender_handle === 'string' ? event.sender_handle : null;
+      const senderId =
+        typeof event?.sender_id === 'string' ? event.sender_id : null;
 
-        if (senderHandle && senderId) {
-          senderIdByHandle.set(senderHandle, senderId);
-        }
-
-        console.log('[Bingle/Message]', event);
-        DeviceEventEmitter.emit('bingle:onMessage', event);
-      });
-
-      emitter.addListener('onListening', (event: { listening: boolean; nat_type: string }) => {
-        console.log('[Bingle/Listening]', event);
-        DeviceEventEmitter.emit('bingle:onListening', event);
-      });
-
-      // Android might not have setLogCallback implemented yet
-      if (typeof BingleJsi.setLogCallback === 'function') {
-        await BingleJsi.setLogCallback('INFO');
-        console.log(' Log callback registered.');
+      if (senderHandle && senderId) {
+        senderIdByHandle.set(senderHandle, senderId);
       }
 
-    } else {
-      console.warn('BingleJsi native module not found; event listeners skipped.');
+      console.log('[Bingle/Message]', event);
+      DeviceEventEmitter.emit('bingle:onMessage', event);
+    });
+
+    emitter.addListener(
+      'onListening',
+      (event: { listening: boolean; nat_type: string }) => {
+        console.log('[Bingle/Listening]', event);
+        DeviceEventEmitter.emit('bingle:onListening', event);
+      },
+    );
+
+    // Android might not have setLogCallback implemented yet
+    if (typeof BingleJsi.setLogCallback === 'function') {
+      await BingleJsi.setLogCallback('INFO');
+      console.log(' Log callback registered.');
     }
+  } else {
+    console.warn('BingleJsi native module not found; event listeners skipped.');
+  }
 
-    await initBingleJsi(config);
-    console.log('Initialization complete.')
+  await initBingleJsi(config);
+  console.log('Initialization complete.');
 
-    if (typeof BingleJsi.setListeningCallback === 'function') {
-      await BingleJsi.setListeningCallback();
-      console.log('Listening callback registered.');
-    }
+  if (typeof BingleJsi.setListeningCallback === 'function') {
+    await BingleJsi.setListeningCallback();
+    console.log('Listening callback registered.');
+  }
 
-    if (typeof BingleJsi.setMessageCallback === 'function') {
-      await BingleJsi.setMessageCallback();
-      console.log('Message callback registered.');
-    }
-
+  if (typeof BingleJsi.setMessageCallback === 'function') {
+    await BingleJsi.setMessageCallback();
+    console.log('Message callback registered.');
+  }
 }
 
 const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
@@ -386,12 +412,18 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   const upgradeRequiredStatus = enumValues.UpgradeRequired ?? 'UpgradeRequired';
 
   switch (s) {
-    case activeStatus: return 'ACTIVE';
-    case noneStatus: return 'None';
-    case unfundedStatus: return 'UNFUNDED';
-    case fundedStatus: return 'FUNDED';
-    case upgradeRequiredStatus: return 'UPGRADE_REQUIRED';
-    default: return 'None';
+    case activeStatus:
+      return 'ACTIVE';
+    case noneStatus:
+      return 'None';
+    case unfundedStatus:
+      return 'UNFUNDED';
+    case fundedStatus:
+      return 'FUNDED';
+    case upgradeRequiredStatus:
+      return 'UPGRADE_REQUIRED';
+    default:
+      return 'None';
   }
 };
 
@@ -483,7 +515,12 @@ class JsiBingleClient implements BingleClient {
     const id = parsedState.keypair?.id;
     const passphrase = parsedState.keypair?.passphrase;
 
-    if (typeof id !== 'string' || typeof passphrase !== 'string' || !id || !passphrase.trim()) {
+    if (
+      typeof id !== 'string' ||
+      typeof passphrase !== 'string' ||
+      !id ||
+      !passphrase.trim()
+    ) {
       throw new Error('No keypair available for export');
     }
 
@@ -525,13 +562,20 @@ class JsiBingleClient implements BingleClient {
     const contactIdByHandle = new Map(contacts.map(c => [c.handle, c.id]));
 
     return (all as NativeStoredMessage[])
-      .filter(m => m.sender_handle === handle || m.recipient_handles.includes(handle))
+      .filter(
+        m => m.sender_handle === handle || m.recipient_handles.includes(handle),
+      )
       .map(m => {
         const isSentMessage = m.sender_handle === myHandle;
         const peerHandle = isSentMessage
-          ? (m.recipient_handles.find(recipientHandle => recipientHandle !== myHandle) ?? handle)
+          ? (m.recipient_handles.find(
+              recipientHandle => recipientHandle !== myHandle,
+            ) ?? handle)
           : m.sender_handle;
-        const peerId = senderIdByHandle.get(peerHandle) ?? contactIdByHandle.get(peerHandle) ?? null;
+        const peerId =
+          senderIdByHandle.get(peerHandle) ??
+          contactIdByHandle.get(peerHandle) ??
+          null;
 
         const progress = m.progress ?? 1.0;
         console.log(`getMessages: ${JSON.stringify(m)}`);
@@ -562,7 +606,10 @@ class JsiBingleClient implements BingleClient {
     const contactByNormalizedHandle = new Map<string, Contact>();
     normalizedContacts.forEach(c => {
       const normalizedHandle = normalizeHandleForKey(c.handle);
-      if (normalizedHandle && !contactByNormalizedHandle.has(normalizedHandle)) {
+      if (
+        normalizedHandle &&
+        !contactByNormalizedHandle.has(normalizedHandle)
+      ) {
         contactByNormalizedHandle.set(normalizedHandle, c);
       }
     });
@@ -573,17 +620,26 @@ class JsiBingleClient implements BingleClient {
 
     allMessages.forEach(m => {
       const normalizedSenderHandle = normalizeHandleForKey(m.sender_handle);
-      if (normalizedSenderHandle && normalizedSenderHandle !== normalizedMyHandle) {
+      if (
+        normalizedSenderHandle &&
+        normalizedSenderHandle !== normalizedMyHandle
+      ) {
         allNormalizedHandles.add(normalizedSenderHandle);
         if (!firstSeenHandleByNormalized.has(normalizedSenderHandle)) {
-          firstSeenHandleByNormalized.set(normalizedSenderHandle, m.sender_handle);
+          firstSeenHandleByNormalized.set(
+            normalizedSenderHandle,
+            m.sender_handle,
+          );
         }
       }
 
       if (m.recipient_handles) {
         m.recipient_handles.forEach(h => {
           const normalizedRecipientHandle = normalizeHandleForKey(h);
-          if (normalizedRecipientHandle && normalizedRecipientHandle !== normalizedMyHandle) {
+          if (
+            normalizedRecipientHandle &&
+            normalizedRecipientHandle !== normalizedMyHandle
+          ) {
             allNormalizedHandles.add(normalizedRecipientHandle);
             if (!firstSeenHandleByNormalized.has(normalizedRecipientHandle)) {
               firstSeenHandleByNormalized.set(normalizedRecipientHandle, h);
@@ -597,48 +653,61 @@ class JsiBingleClient implements BingleClient {
       allNormalizedHandles.add(normalizedHandle);
     });
 
-    return Array.from(allNormalizedHandles).map(normalizedHandle => {
-      const existingContact = contactByNormalizedHandle.get(normalizedHandle);
-      const displayHandle = existingContact?.handle
-        ?? firstSeenHandleByNormalized.get(normalizedHandle)
-        ?? normalizedHandle;
+    return Array.from(allNormalizedHandles)
+      .map(normalizedHandle => {
+        const existingContact = contactByNormalizedHandle.get(normalizedHandle);
+        const displayHandle =
+          existingContact?.handle ??
+          firstSeenHandleByNormalized.get(normalizedHandle) ??
+          normalizedHandle;
 
-      const contact = existingContact || {
-        id: displayHandle, // Use handle as ID if no contact exists
-        name: displayHandle,
-        handle: displayHandle,
-      };
-
-      const contactMessages = allMessages.filter(m =>
-        normalizeHandleForKey(m.sender_handle) === normalizedHandle
-          || m.recipient_handles.some(h => normalizeHandleForKey(h) === normalizedHandle)
-      );
-
-      let lastMessage: Message | undefined;
-      if (contactMessages.length > 0) {
-        // Find latest message
-        const latest = contactMessages.reduce((prev, current) => 
-          (prev.timestamp > current.timestamp) ? prev : current
-        );
-        
-        lastMessage = {
-          id: `${latest.sender_handle}-${latest.timestamp}-${latest.text.substring(0, 32)}`,
-          text: latest.text,
-          sender: normalizeHandleForKey(latest.sender_handle) === normalizedMyHandle ? 'me' : latest.sender_handle,
-          timestamp: new Date(latest.timestamp).toISOString(), // Keep it ISO for better formatting in UI
+        const contact = existingContact || {
+          id: displayHandle, // Use handle as ID if no contact exists
+          name: displayHandle,
+          handle: displayHandle,
         };
-      }
 
-      return {
-        contact,
-        lastMessage,
-      };
-    }).sort((a, b) => {
-      // Sort by last message timestamp descending
-      const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0;
-      const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0;
-      return timeB - timeA;
-    });
+        const contactMessages = allMessages.filter(
+          m =>
+            normalizeHandleForKey(m.sender_handle) === normalizedHandle ||
+            m.recipient_handles.some(
+              h => normalizeHandleForKey(h) === normalizedHandle,
+            ),
+        );
+
+        let lastMessage: Message | undefined;
+        if (contactMessages.length > 0) {
+          // Find latest message
+          const latest = contactMessages.reduce((prev, current) =>
+            prev.timestamp > current.timestamp ? prev : current,
+          );
+
+          lastMessage = {
+            id: `${latest.sender_handle}-${latest.timestamp}-${latest.text.substring(0, 32)}`,
+            text: latest.text,
+            sender:
+              normalizeHandleForKey(latest.sender_handle) === normalizedMyHandle
+                ? 'me'
+                : latest.sender_handle,
+            timestamp: new Date(latest.timestamp).toISOString(), // Keep it ISO for better formatting in UI
+          };
+        }
+
+        return {
+          contact,
+          lastMessage,
+        };
+      })
+      .sort((a, b) => {
+        // Sort by last message timestamp descending
+        const timeA = a.lastMessage
+          ? new Date(a.lastMessage.timestamp).getTime()
+          : 0;
+        const timeB = b.lastMessage
+          ? new Date(b.lastMessage.timestamp).getTime()
+          : 0;
+        return timeB - timeA;
+      });
   }
 
   async sendMessageToHandle(handle: string, text: string) {
@@ -660,7 +729,7 @@ class JsiBingleClient implements BingleClient {
         [handle],
         Date.now(),
         text,
-        null
+        null,
       );
     }
   }
@@ -699,7 +768,9 @@ class JsiBingleClient implements BingleClient {
     await ensureInitialized();
     try {
       const result = await BingleJsi.handleLookupPartial(handle);
-      return result ? { id: result.id, canonicalHandle: result.canonical_handle } : null;
+      return result
+        ? { id: result.id, canonicalHandle: result.canonical_handle }
+        : null;
     } catch (error: any) {
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');

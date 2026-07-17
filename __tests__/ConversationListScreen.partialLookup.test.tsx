@@ -32,7 +32,9 @@ describe('ConversationListScreen partial lookup', () => {
     const navigation = { navigate: jest.fn() };
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
-      testRenderer = ReactTestRenderer.create(<ConversationListScreen navigation={navigation} />);
+      testRenderer = ReactTestRenderer.create(
+        <ConversationListScreen navigation={navigation} />,
+      );
     });
     // Let the initial fetchData (conversations/nat/status) settle.
     await ReactTestRenderer.act(async () => {
@@ -67,7 +69,7 @@ describe('ConversationListScreen partial lookup', () => {
     expect(
       testRenderer.root
         .findAllByType(Text)
-        .some(node => node.props.children === 'Relay_Staging_2')
+        .some(node => node.props.children === 'Relay_Staging_2'),
     ).toBe(true);
   });
 
@@ -95,7 +97,9 @@ describe('ConversationListScreen partial lookup', () => {
 
     expect(partial).not.toHaveBeenCalled();
     expect(
-      testRenderer.root.findByProps({ testID: 'conversation-search-offline-hint' })
+      testRenderer.root.findByProps({
+        testID: 'conversation-search-offline-hint',
+      }),
     ).toBeTruthy();
   });
 });

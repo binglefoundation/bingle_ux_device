@@ -7,12 +7,20 @@ import { client } from '../src/api/client';
 const textContent = (node: ReactTestRenderer.ReactTestInstance): string => {
   const children = node.props.children;
   const parts = Array.isArray(children) ? children : [children];
-  return parts.map((part) => (part == null ? '' : String(part))).join('');
+  return parts.map(part => (part == null ? '' : String(part))).join('');
 };
 
-const findRegisterButton = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
-  testRenderer.root.findAllByType(TouchableOpacity)
-    .find(node => node.props.onPress && node.props.disabled !== true && node.findAllByType(TextInput).length === 0);
+const findRegisterButton = (
+  testRenderer: ReactTestRenderer.ReactTestRenderer,
+) =>
+  testRenderer.root
+    .findAllByType(TouchableOpacity)
+    .find(
+      node =>
+        node.props.onPress &&
+        node.props.disabled !== true &&
+        node.findAllByType(TextInput).length === 0,
+    );
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -53,7 +61,10 @@ describe('ActivationScreen', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
-        <ActivationScreen onActivated={onActivated} onBlockchainError={onBlockchainError} />
+        <ActivationScreen
+          onActivated={onActivated}
+          onBlockchainError={onBlockchainError}
+        />,
       );
     });
 
@@ -66,8 +77,14 @@ describe('ActivationScreen', () => {
       handleInput.props.onChangeText('alice');
     });
 
-    const registerButton = testRenderer!.root.findAllByType(TouchableOpacity)
-      .find(node => node.props.onPress && node.props.disabled !== true && node.findAllByType(TextInput).length === 0);
+    const registerButton = testRenderer!.root
+      .findAllByType(TouchableOpacity)
+      .find(
+        node =>
+          node.props.onPress &&
+          node.props.disabled !== true &&
+          node.findAllByType(TextInput).length === 0,
+      );
 
     if (!registerButton) {
       throw new Error('Register button not found');
@@ -77,7 +94,11 @@ describe('ActivationScreen', () => {
       await registerButton.props.onPress();
     });
 
-    expect(testRenderer!.root.findByProps({ children: 'Handle already in use. Please choose a different handle.' })).toBeTruthy();
+    expect(
+      testRenderer!.root.findByProps({
+        children: 'Handle already in use. Please choose a different handle.',
+      }),
+    ).toBeTruthy();
     expect(onActivated).not.toHaveBeenCalled();
 
     await ReactTestRenderer.act(async () => {
@@ -85,7 +106,11 @@ describe('ActivationScreen', () => {
     });
 
     expect(registerMock).toHaveBeenCalledWith('alice');
-    expect(testRenderer!.root.findAllByProps({ children: 'Handle already in use. Please choose a different handle.' })).toHaveLength(0);
+    expect(
+      testRenderer!.root.findAllByProps({
+        children: 'Handle already in use. Please choose a different handle.',
+      }),
+    ).toHaveLength(0);
 
     await ReactTestRenderer.act(async () => {
       await registerButton.props.onPress();
@@ -122,7 +147,7 @@ describe('ActivationScreen', () => {
               address: 'TEST_ADDRESS',
               handle: null,
               passphrase: null,
-            }
+            },
       );
 
     jest.spyOn(client, 'registerKeypair').mockImplementation(async () => {
@@ -138,7 +163,10 @@ describe('ActivationScreen', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
-        <ActivationScreen onActivated={onActivated} onBlockchainError={onBlockchainError} />
+        <ActivationScreen
+          onActivated={onActivated}
+          onBlockchainError={onBlockchainError}
+        />,
       );
     });
 
@@ -191,7 +219,9 @@ describe('ActivationScreen', () => {
       passphrase: null,
     });
 
-    const openUrlMock = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as any);
+    const openUrlMock = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(true as any);
 
     const onActivated = jest.fn();
     const onBlockchainError = jest.fn();
@@ -201,7 +231,10 @@ describe('ActivationScreen', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
-        <ActivationScreen onActivated={onActivated} onBlockchainError={onBlockchainError} />
+        <ActivationScreen
+          onActivated={onActivated}
+          onBlockchainError={onBlockchainError}
+        />,
       );
     });
 
@@ -218,7 +251,11 @@ describe('ActivationScreen', () => {
 
     const walletButton = testRenderer!.root
       .findAllByType(TouchableOpacity)
-      .find(node => node.findAllByType(Text).some(t => t.props.children === 'Open in Algorand Wallet'));
+      .find(node =>
+        node
+          .findAllByType(Text)
+          .some(t => t.props.children === 'Open in Algorand Wallet'),
+      );
     if (!walletButton) {
       throw new Error('Wallet button not found');
     }
@@ -227,7 +264,9 @@ describe('ActivationScreen', () => {
       walletButton.props.onPress();
     });
 
-    expect(openUrlMock).toHaveBeenCalledWith('algorand://TEST_ADDRESS?amount=0.3');
+    expect(openUrlMock).toHaveBeenCalledWith(
+      'algorand://TEST_ADDRESS?amount=0.3',
+    );
 
     ReactTestRenderer.act(() => {
       testRenderer!.unmount();

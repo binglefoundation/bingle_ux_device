@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from 'react';
 import {
   View,
   Text,
@@ -23,7 +29,12 @@ import {
   BingleIcon,
   ClockIcon,
 } from '../components/Icons';
-import { InfoBox, buildMessageMetadata, computeMetadataPopoverLayout, type MetadataRow } from '../components/InfoBox';
+import {
+  InfoBox,
+  buildMessageMetadata,
+  computeMetadataPopoverLayout,
+  type MetadataRow,
+} from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
 import styles from './ChatScreen.scss';
@@ -35,15 +46,22 @@ import AppMenu from '../components/AppMenu';
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
   const now = new Date();
-  
+
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  
+  const messageDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
   const diffTime = today.getTime() - messageDate.getTime();
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  
-  const timeStr = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  
+
+  const timeStr = date.toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
   if (diffDays === 0) {
     return timeStr;
   } else if (diffDays === 1) {
@@ -66,12 +84,15 @@ type MetadataPopoverState = {
 // delivery) rather than tearing the whole screen down through the ErrorBoundary.
 const isTransientSendError = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : String(error);
-  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout/i.test(message);
+  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout/i.test(
+    message,
+  );
 };
 
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
-  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } =
+    useWindowDimensions();
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -81,7 +102,8 @@ const ChatScreen = ({ route, navigation }: any) => {
   const { isActive: isKeypairActive } = useAccount();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [metadataPopover, setMetadataPopover] = useState<MetadataPopoverState | null>(null);
+  const [metadataPopover, setMetadataPopover] =
+    useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInput>(null);
@@ -95,7 +117,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           toValue: 1,
           duration: 1500,
           useNativeDriver: false,
-        })
+        }),
       ).start();
     } else {
       progressAnim.stopAnimation();
@@ -126,30 +148,42 @@ const ChatScreen = ({ route, navigation }: any) => {
 
     fetchData();
 
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSub = Keyboard.addListener(showEvent, () => setIsKeyboardVisible(true));
-    const hideSub = Keyboard.addListener(hideEvent, () => setIsKeyboardVisible(false));
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () =>
+      setIsKeyboardVisible(true),
+    );
+    const hideSub = Keyboard.addListener(hideEvent, () =>
+      setIsKeyboardVisible(false),
+    );
 
-    const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
-      fetchData();
-    });
+    const subscription = DeviceEventEmitter.addListener(
+      'bingle:onMessage',
+      () => {
+        fetchData();
+      },
+    );
 
-    const listeningSubscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
-      if (!event.listening) {
-        setNatType('NoConnection');
-        return;
-      }
+    const listeningSubscription = DeviceEventEmitter.addListener(
+      'bingle:onListening',
+      (event: { listening: boolean; nat_type: string }) => {
+        if (!event.listening) {
+          setNatType('NoConnection');
+          return;
+        }
 
-      if (event.nat_type) {
-        setNatType(event.nat_type);
-      }
+        if (event.nat_type) {
+          setNatType(event.nat_type);
+        }
 
-      // Transport just came back up — force a fresh reachability check so the
-      // JSI drain loop re-attempts any pending sends without waiting for its
-      // cache (bingle_rust #43, recovery path).
-      client.networkAvailable(true).catch(() => {});
-    });
+        // Transport just came back up — force a fresh reachability check so the
+        // JSI drain loop re-attempts any pending sends without waiting for its
+        // cache (bingle_rust #43, recovery path).
+        client.networkAvailable(true).catch(() => {});
+      },
+    );
 
     return () => {
       showSub.remove();
@@ -165,7 +199,9 @@ const ChatScreen = ({ route, navigation }: any) => {
       return;
     }
 
-    const messageStillExists = messages.some(message => message.id === metadataPopover.messageId);
+    const messageStillExists = messages.some(
+      message => message.id === metadataPopover.messageId,
+    );
     if (!messageStillExists) {
       setMetadataPopover(null);
     }
@@ -175,30 +211,33 @@ const ChatScreen = ({ route, navigation }: any) => {
     setMetadataPopover(null);
   }, []);
 
-  const handleInfoPress = useCallback((item: Message, event: GestureResponderEvent) => {
-    setMetadataPopover(previousPopover => {
-      if (previousPopover?.messageId === item.id) {
-        return null;
-      }
+  const handleInfoPress = useCallback(
+    (item: Message, event: GestureResponderEvent) => {
+      setMetadataPopover(previousPopover => {
+        if (previousPopover?.messageId === item.id) {
+          return null;
+        }
 
-      const rows = buildMessageMetadata(item);
-      const layout = computeMetadataPopoverLayout({
-        anchorX: event.nativeEvent.pageX,
-        anchorY: event.nativeEvent.pageY,
-        isSentMessage: item.sender === 'me',
-        rowCount: rows.length,
-        viewportWidth,
-        viewportHeight,
-        topInset: insets.top,
+        const rows = buildMessageMetadata(item);
+        const layout = computeMetadataPopoverLayout({
+          anchorX: event.nativeEvent.pageX,
+          anchorY: event.nativeEvent.pageY,
+          isSentMessage: item.sender === 'me',
+          rowCount: rows.length,
+          viewportWidth,
+          viewportHeight,
+          topInset: insets.top,
+        });
+
+        return {
+          messageId: item.id,
+          top: layout.top,
+          left: layout.left,
+        };
       });
-
-      return {
-        messageId: item.id,
-        top: layout.top,
-        left: layout.left,
-      };
-    });
-  }, [insets.top, viewportHeight, viewportWidth]);
+    },
+    [insets.top, viewportHeight, viewportWidth],
+  );
 
   // Derive rows from the live message list so the popup reflects status
   // changes (e.g. a failure reason arriving) while it is open.
@@ -213,7 +252,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const hasPendingMessages = useMemo(
     () => messages.some(m => m.isPending),
-    [messages]
+    [messages],
   );
 
   useEffect(() => {
@@ -273,10 +312,10 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const renderMessage = ({ item, index }: { item: Message; index: number }) => {
     const isMe = item.sender === 'me';
-    
+
     // Inverted list: newest is at index 0, oldest is at messages.length - 1
     const prevMessage = invertedMessages[index + 1]; // Older message
-    
+
     let showTimeHeader = false;
     if (!prevMessage) {
       showTimeHeader = true;
@@ -292,7 +331,9 @@ const ChatScreen = ({ route, navigation }: any) => {
     return (
       <View>
         {showTimeHeader && (
-          <Text style={styles.timeHeader}>{formatChatMessageDate(item.timestamp)}</Text>
+          <Text style={styles.timeHeader}>
+            {formatChatMessageDate(item.timestamp)}
+          </Text>
         )}
         <View
           style={[
@@ -300,7 +341,11 @@ const ChatScreen = ({ route, navigation }: any) => {
             isMe ? styles.sentContainer : styles.receivedContainer,
           ]}
         >
-          <View style={isMe ? styles.sentMessageWrapper : styles.receivedMessageWrapper}>
+          <View
+            style={
+              isMe ? styles.sentMessageWrapper : styles.receivedMessageWrapper
+            }
+          >
             <View
               style={[
                 styles.bubble,
@@ -308,12 +353,20 @@ const ChatScreen = ({ route, navigation }: any) => {
                 isMe && item.isPending ? styles.pendingBubble : null,
               ]}
             >
-              <Text style={[styles.messageText, isMe ? styles.sentText : styles.receivedText]}>
+              <Text
+                style={[
+                  styles.messageText,
+                  isMe ? styles.sentText : styles.receivedText,
+                ]}
+              >
                 {item.text}
               </Text>
               <TouchableOpacity
-                style={[styles.messageInfoButton, isMe ? styles.sentInfoButton : styles.receivedInfoButton]}
-                onPress={(event) => handleInfoPress(item, event)}
+                style={[
+                  styles.messageInfoButton,
+                  isMe ? styles.sentInfoButton : styles.receivedInfoButton,
+                ]}
+                onPress={event => handleInfoPress(item, event)}
               >
                 <InfoIcon
                   size={14}
@@ -322,8 +375,20 @@ const ChatScreen = ({ route, navigation }: any) => {
                 />
               </TouchableOpacity>
             </View>
-            <View style={[styles.tailCircle, styles.tailCircleMedium, isMe ? styles.sentTailMedium : styles.receivedTailMedium]} />
-            <View style={[styles.tailCircle, styles.tailCircleSmall, isMe ? styles.sentTailSmall : styles.receivedTailSmall]} />
+            <View
+              style={[
+                styles.tailCircle,
+                styles.tailCircleMedium,
+                isMe ? styles.sentTailMedium : styles.receivedTailMedium,
+              ]}
+            />
+            <View
+              style={[
+                styles.tailCircle,
+                styles.tailCircleSmall,
+                isMe ? styles.sentTailSmall : styles.receivedTailSmall,
+              ]}
+            />
           </View>
         </View>
         {isMe && item.isPending && !item.failureReason && (
@@ -350,7 +415,13 @@ const ChatScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
-          <Text style={styles.headerName} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
+          <Text
+            style={styles.headerName}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {name}
+          </Text>
         </View>
         <View style={styles.headerRight}>
           <NatIndicator natType={natType} size={20} />
@@ -376,14 +447,19 @@ const ChatScreen = ({ route, navigation }: any) => {
         <FlatList
           data={invertedMessages}
           renderItem={renderMessage}
-          keyExtractor={(item) => item.id}
+          keyExtractor={item => item.id}
           style={styles.thread}
           inverted
           contentContainerStyle={styles.threadContent}
           keyboardDismissMode="interactive"
         />
 
-        <View style={[styles.inputToolbar, { paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8 }]}>
+        <View
+          style={[
+            styles.inputToolbar,
+            { paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8 },
+          ]}
+        >
           <View style={styles.inputFieldContainer}>
             <TextInput
               ref={inputRef}
@@ -395,7 +471,10 @@ const ChatScreen = ({ route, navigation }: any) => {
               autoFocus={true}
               editable={!isSending}
             />
-            <TouchableOpacity onPress={handleSend} disabled={!inputText.trim() || isSending}>
+            <TouchableOpacity
+              onPress={handleSend}
+              disabled={!inputText.trim() || isSending}
+            >
               <SendIcon
                 size={24}
                 color={inputText.trim() && !isSending ? '#32a87d' : '#C6C6C8'}
@@ -403,16 +482,16 @@ const ChatScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
             {isSending && (
               <View style={styles.progressBarContainer}>
-                <Animated.View 
+                <Animated.View
                   style={[
-                    styles.progressBar, 
-                    { 
+                    styles.progressBar,
+                    {
                       width: progressAnim.interpolate({
                         inputRange: [0, 1],
                         outputRange: ['0%', '100%'],
-                      }) 
-                    }
-                  ]} 
+                      }),
+                    },
+                  ]}
                 />
               </View>
             )}

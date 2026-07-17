@@ -104,8 +104,14 @@ describe('client getMessages cipher suite mapping', () => {
     const messages = await client.getMessages('alice');
 
     expect(messages).toHaveLength(2);
-    expect(messages[0]).toMatchObject({ sender: 'alice', algoAddress: 'ALICE_ID' });
-    expect(messages[1]).toMatchObject({ sender: 'me', algoAddress: 'ALICE_ID' });
+    expect(messages[0]).toMatchObject({
+      sender: 'alice',
+      algoAddress: 'ALICE_ID',
+    });
+    expect(messages[1]).toMatchObject({
+      sender: 'me',
+      algoAddress: 'ALICE_ID',
+    });
   });
 
   it('coalesces overlapping getMessages calls into one native snapshot request', async () => {
@@ -121,9 +127,12 @@ describe('client getMessages cipher suite mapping', () => {
     ]);
 
     let resolveMessages;
-    BingleJsi.getMessages.mockImplementation(() => new Promise(resolve => {
-      resolveMessages = resolve;
-    }));
+    BingleJsi.getMessages.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveMessages = resolve;
+        }),
+    );
 
     const alicePromise = client.getMessages('alice');
     const bobPromise = client.getMessages('bob');
@@ -149,7 +158,10 @@ describe('client getMessages cipher suite mapping', () => {
       },
     ]);
 
-    const [aliceMessages, bobMessages] = await Promise.all([alicePromise, bobPromise]);
+    const [aliceMessages, bobMessages] = await Promise.all([
+      alicePromise,
+      bobPromise,
+    ]);
 
     expect(aliceMessages).toHaveLength(1);
     expect(aliceMessages[0].sender).toBe('alice');
@@ -162,11 +174,15 @@ describe('client getMessages cipher suite mapping', () => {
 
     const listenerByEvent = new Map<string, (event: any) => void>();
     const reactNative = require('react-native');
-    reactNative.NativeModules.BingleJsi = reactNative.NativeModules.BingleJsi ?? {};
+    reactNative.NativeModules.BingleJsi =
+      reactNative.NativeModules.BingleJsi ?? {};
 
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(eventName: string, listener: (event: any) => void) {
+      .mockImplementation(function addListener(
+        eventName: string,
+        listener: (event: any) => void,
+      ) {
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
@@ -187,9 +203,12 @@ describe('client getMessages cipher suite mapping', () => {
 
     let resolveFirstRead: ((value: any[]) => void) | null = null;
     BingleJsi.getMessages
-      .mockImplementationOnce(() => new Promise(resolve => {
-        resolveFirstRead = resolve;
-      }))
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFirstRead = resolve;
+          }),
+      )
       .mockResolvedValueOnce([
         {
           sender_handle: 'alice',

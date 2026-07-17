@@ -19,10 +19,10 @@ import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 
-const ActivationScreen = ({ 
-  onActivated, 
-  onBlockchainError 
-}: { 
+const ActivationScreen = ({
+  onActivated,
+  onBlockchainError,
+}: {
   onActivated: () => void;
   onBlockchainError: () => void;
 }) => {
@@ -94,7 +94,9 @@ const ActivationScreen = ({
 
   const handleOpenWallet = () => {
     if (fundUrl) {
-      Linking.openURL(fundUrl).catch((err) => console.error('Failed to open URL:', err));
+      Linking.openURL(fundUrl).catch(err =>
+        console.error('Failed to open URL:', err),
+      );
     }
   };
 
@@ -109,7 +111,9 @@ const ActivationScreen = ({
   const fundAmount = requiredAlgo ?? 1.5;
   const fundAmountDisplay = fundAmount.toFixed(2);
   const fundUrl = address ? `algorand://${address}?amount=${fundAmount}` : '';
-  const qrCodeUrl = address ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fundUrl)}` : '';
+  const qrCodeUrl = address
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fundUrl)}`
+    : '';
 
   const handleRegister = async () => {
     if (!handle.trim()) return;
@@ -124,9 +128,12 @@ const ActivationScreen = ({
       } else {
         if (
           error instanceof HandleTakenError ||
-          (error instanceof Error && error.message.includes('Handle already in use'))
+          (error instanceof Error &&
+            error.message.includes('Handle already in use'))
         ) {
-          setRegisterError('Handle already in use. Please choose a different handle.');
+          setRegisterError(
+            'Handle already in use. Please choose a different handle.',
+          );
         } else {
           showBoundary(error);
         }
@@ -140,18 +147,31 @@ const ActivationScreen = ({
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
+    >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <BingleIcon size={60} />
         <Text style={styles.title}>Activate Bingle</Text>
-        
+
         {status === 'None' && (
           <View style={styles.section}>
             <Text style={styles.description}>
               You need to generate a new Algorand keypair to use Bingle.
             </Text>
-            <TouchableOpacity style={styles.button} onPress={handleGenerate} disabled={loading}>
-              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Generate Keypair</Text>}
+            <TouchableOpacity
+              style={styles.button}
+              onPress={handleGenerate}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Generate Keypair</Text>
+              )}
             </TouchableOpacity>
           </View>
         )}
@@ -160,40 +180,63 @@ const ActivationScreen = ({
           <View style={styles.section}>
             <Text style={styles.subtitle}>Activation Required</Text>
             <Text style={styles.description}>
-              To activate Bingle, top up this Algorand address with {fundAmountDisplay} Algo to reach the required balance
+              To activate Bingle, top up this Algorand address with{' '}
+              {fundAmountDisplay} Algo to reach the required balance
             </Text>
-            
-            <View style={[styles.qrContainer, {
-              shadowOffset: { width: 0, height: 4 }
-            }]}>
-              <Image 
-                source={{ uri: qrCodeUrl }} 
-                style={styles.qrCode} 
-              />
+
+            <View
+              style={[
+                styles.qrContainer,
+                {
+                  shadowOffset: { width: 0, height: 4 },
+                },
+              ]}
+            >
+              <Image source={{ uri: qrCodeUrl }} style={styles.qrCode} />
             </View>
 
             <View style={styles.addressBox}>
               <View style={styles.addressTextContainer}>
-                <Text style={[styles.addressText, {
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace'
-                }]}>{address}</Text>
+                <Text
+                  style={[
+                    styles.addressText,
+                    {
+                      fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                    },
+                  ]}
+                >
+                  {address}
+                </Text>
               </View>
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={handleCopyAddress}
                 style={styles.copyButton}
               >
-                {copiedAddress ? <Check size={20} color="#32a87d" /> : <Copy size={20} color="#32a87d" />}
+                {copiedAddress ? (
+                  <Check size={20} color="#32a87d" />
+                ) : (
+                  <Copy size={20} color="#32a87d" />
+                )}
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity onPress={handleOpenWallet} style={styles.linkButton}>
+            <TouchableOpacity
+              onPress={handleOpenWallet}
+              style={styles.linkButton}
+            >
               <Text style={styles.linkText}>Open in Algorand Wallet</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={handleCopyUrl} style={styles.linkButton}>
               <View style={styles.linkWithIcon}>
-                {copiedUrl ? <Check size={18} color="#32a87d" /> : <Copy size={18} color="#32a87d" />}
-                <Text style={styles.linkText}>{copiedUrl ? 'Copied Link' : 'Copy Link'}</Text>
+                {copiedUrl ? (
+                  <Check size={18} color="#32a87d" />
+                ) : (
+                  <Copy size={18} color="#32a87d" />
+                )}
+                <Text style={styles.linkText}>
+                  {copiedUrl ? 'Copied Link' : 'Copy Link'}
+                </Text>
               </View>
             </TouchableOpacity>
 
@@ -211,7 +254,7 @@ const ActivationScreen = ({
               style={styles.input}
               placeholder="Enter your handle (e.g. alice)"
               value={handle}
-              onChangeText={(value) => {
+              onChangeText={value => {
                 setHandle(value);
                 if (registerError) {
                   setRegisterError(null);
@@ -222,8 +265,16 @@ const ActivationScreen = ({
             {registerError && (
               <Text style={styles.errorText}>{registerError}</Text>
             )}
-            <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
-              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Register Handle</Text>}
+            <TouchableOpacity
+              style={styles.button}
+              onPress={handleRegister}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Register Handle</Text>
+              )}
             </TouchableOpacity>
           </View>
         )}

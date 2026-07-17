@@ -14,6 +14,8 @@ describe('ConversationListScreen handle normalization', () => {
     const registeredHandle = 'James.Jones';
     const searchedHandle = 'james-jones';
 
-    expect(normalizeHandleForMatch(registeredHandle)).toBe(normalizeHandleForMatch(searchedHandle));
+    expect(normalizeHandleForMatch(registeredHandle)).toBe(
+      normalizeHandleForMatch(searchedHandle),
+    );
   });
 });

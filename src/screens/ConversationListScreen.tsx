@@ -8,7 +8,12 @@ import {
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ComposeIcon, AvatarPlaceholder, BingleIcon, MenuIcon } from '../components/Icons';
+import {
+  ComposeIcon,
+  AvatarPlaceholder,
+  BingleIcon,
+  MenuIcon,
+} from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -24,14 +29,18 @@ const formatDate = (dateString?: string) => {
   if (!dateString) return '';
   const date = new Date(dateString);
   const now = new Date();
-  
+
   // Reset hours to compare dates only
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const messageDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  
+  const messageDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
   const diffTime = today.getTime() - messageDate.getTime();
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  
+
   if (diffDays <= 0) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } else if (diffDays === 1) {
@@ -39,7 +48,11 @@ const formatDate = (dateString?: string) => {
   } else if (diffDays < 7) {
     return date.toLocaleDateString([], { weekday: 'short' });
   } else {
-    return date.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' });
+    return date.toLocaleDateString([], {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+    });
   }
 };
 
@@ -73,20 +86,26 @@ const ConversationListScreen = ({ navigation }: any) => {
     };
     fetchData();
 
-    const subscription = DeviceEventEmitter.addListener('bingle:onMessage', () => {
-      fetchData();
-    });
+    const subscription = DeviceEventEmitter.addListener(
+      'bingle:onMessage',
+      () => {
+        fetchData();
+      },
+    );
 
-    const listeningSubscription = DeviceEventEmitter.addListener('bingle:onListening', (event: { listening: boolean; nat_type: string }) => {
-      if (!event.listening) {
-        setNatType('NoConnection');
-        return;
-      }
+    const listeningSubscription = DeviceEventEmitter.addListener(
+      'bingle:onListening',
+      (event: { listening: boolean; nat_type: string }) => {
+        if (!event.listening) {
+          setNatType('NoConnection');
+          return;
+        }
 
-      if (event.nat_type) {
-        setNatType(event.nat_type);
-      }
-    });
+        if (event.nat_type) {
+          setNatType(event.nat_type);
+        }
+      },
+    );
 
     return () => {
       subscription.remove();
@@ -102,7 +121,9 @@ const ConversationListScreen = ({ navigation }: any) => {
     }
 
     const doLookup = async () => {
-      const registeredHandle = (searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery).trim();
+      const registeredHandle = (
+        searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery
+      ).trim();
       const normalizedHandle = normalizeHandleForMatch(registeredHandle);
 
       if (normalizedHandle.length < 2) {
@@ -113,8 +134,9 @@ const ConversationListScreen = ({ navigation }: any) => {
 
       // Don't lookup if it looks like we are typing a search for something already there
       const alreadyInConversations = conversations.some(
-        c => normalizeHandleForMatch(c.contact.handle) === normalizedHandle ||
-             c.contact.name.toLowerCase() === registeredHandle.toLowerCase()
+        c =>
+          normalizeHandleForMatch(c.contact.handle) === normalizedHandle ||
+          c.contact.name.toLowerCase() === registeredHandle.toLowerCase(),
       );
 
       if (alreadyInConversations) {
@@ -147,7 +169,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         } else {
           setLookupResult(null);
         }
-      } catch (error) {
+      } catch {
         setLookupResult(null);
       }
     };
@@ -157,33 +179,46 @@ const ConversationListScreen = ({ navigation }: any) => {
   }, [searchQuery, conversations]);
 
   const normalizedSearchQuery = normalizeHandleForMatch(
-    searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery
+    searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery,
   );
 
-  const filteredConversations = conversations.filter((conv) =>
-    conv.contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (normalizedSearchQuery.length > 0 &&
-      normalizeHandleForMatch(conv.contact.handle).includes(normalizedSearchQuery))
+  const filteredConversations = conversations.filter(
+    conv =>
+      conv.contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      conv.contact.handle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (normalizedSearchQuery.length > 0 &&
+        normalizeHandleForMatch(conv.contact.handle).includes(
+          normalizedSearchQuery,
+        )),
   );
 
   const displayData = [...filteredConversations];
-  if (lookupResult && !filteredConversations.find(
-    c => normalizeHandleForMatch(c.contact.handle) === normalizeHandleForMatch(lookupResult.handle)
-  )) {
+  if (
+    lookupResult &&
+    !filteredConversations.find(
+      c =>
+        normalizeHandleForMatch(c.contact.handle) ===
+        normalizeHandleForMatch(lookupResult.handle),
+    )
+  ) {
     displayData.push({
       contact: lookupResult,
       lastMessage: undefined,
     } as Conversation);
   }
 
-
   const handleSelect = async (contact: Contact) => {
     try {
       // If we're starting a chat with someone not in our conversations/contacts,
       // adding them to contacts ensures they show up correctly.
       const allContacts = await client.getContacts();
-      if (!allContacts.find(c => normalizeHandleForMatch(c.handle) === normalizeHandleForMatch(contact.handle))) {
+      if (
+        !allContacts.find(
+          c =>
+            normalizeHandleForMatch(c.handle) ===
+            normalizeHandleForMatch(contact.handle),
+        )
+      ) {
         await client.addContact({ name: contact.name, handle: contact.handle });
       }
     } catch (error) {
@@ -203,13 +238,17 @@ const ConversationListScreen = ({ navigation }: any) => {
       <View style={styles.itemContent}>
         <View style={styles.itemHeader}>
           <View style={styles.nameContainer}>
-            <Text style={styles.name} numberOfLines={1}>{item.contact.name}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.contact.name}
+            </Text>
             {item.contact.name !== item.contact.handle && (
               <Text style={styles.handleTitle}> @{item.contact.handle}</Text>
             )}
           </View>
           <View style={styles.timeContainer}>
-            <Text style={styles.time}>{formatDate(item.lastMessage?.timestamp)}</Text>
+            <Text style={styles.time}>
+              {formatDate(item.lastMessage?.timestamp)}
+            </Text>
             <Text style={styles.chevron}>›</Text>
           </View>
         </View>
@@ -226,7 +265,14 @@ const ConversationListScreen = ({ navigation }: any) => {
         <NatIndicator natType={natType} size={24} />
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
-          <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail"> Bingle{myHandle ? ` (${myHandle})` : ''}</Text>
+          <Text
+            style={styles.headerTitle}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {' '}
+            Bingle{myHandle ? ` (${myHandle})` : ''}
+          </Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -268,14 +314,17 @@ const ConversationListScreen = ({ navigation }: any) => {
         stickyHeaderIndices={[0]}
         data={displayData}
         renderItem={renderItem}
-        keyExtractor={(item) => item.contact.id}
+        keyExtractor={item => item.contact.id}
         style={styles.list}
         keyboardDismissMode="on-drag"
         ListFooterComponent={
           searchOffline && !!searchQuery ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText} testID="conversation-search-offline-hint">
-                You appear to be offline.{"\n"}
+              <Text
+                style={styles.emptyText}
+                testID="conversation-search-offline-hint"
+              >
+                You appear to be offline.{'\n'}
                 Connect to a network to search for new contacts.
               </Text>
             </View>
@@ -285,8 +334,8 @@ const ConversationListScreen = ({ navigation }: any) => {
           !searchQuery ? (
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>
-                No conversations yet.{"\n\n"}
-                Search for a contact to start chatting!{"\n"}
+                No conversations yet.{'\n\n'}
+                Search for a contact to start chatting!{'\n'}
                 Try searching for 'relay' or 'echo' to test your connection.
               </Text>
             </View>
@@ -294,7 +343,11 @@ const ConversationListScreen = ({ navigation }: any) => {
         }
       />
 
-      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="conversation" />
+      <AppMenu
+        menu={menu}
+        topOffset={insets.top + 44}
+        testIDPrefix="conversation"
+      />
     </View>
   );
 };

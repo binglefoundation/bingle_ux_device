@@ -9,7 +9,8 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
 
   return {
     __esModule: true,
-    default: ({ children, visible }) => (visible ? React.createElement(React.Fragment, null, children) : null),
+    default: ({ children, visible }) =>
+      visible ? React.createElement(React.Fragment, null, children) : null,
   };
 });
 
@@ -31,11 +32,12 @@ describe('InfoBox', () => {
           top={100}
           left={20}
           onDismiss={onDismiss}
-        />
+        />,
       );
     });
 
-    const copyButton = testRenderer!.root.findAllByType(TouchableOpacity)
+    const copyButton = testRenderer!.root
+      .findAllByType(TouchableOpacity)
       .find(node => node.props.style === 'metadataCopyButton');
 
     if (!copyButton) {
@@ -62,12 +64,17 @@ describe('InfoBox', () => {
           top={100}
           left={20}
           onDismiss={onDismiss}
-        />
+        />,
       );
     });
 
-    const popover = testRenderer!.root.findAllByType(TouchableOpacity)
-      .find(node => Array.isArray(node.props.style) && node.props.style.includes('metadataPopover'));
+    const popover = testRenderer!.root
+      .findAllByType(TouchableOpacity)
+      .find(
+        node =>
+          Array.isArray(node.props.style) &&
+          node.props.style.includes('metadataPopover'),
+      );
 
     if (!popover) {
       throw new Error('Metadata popover not found');

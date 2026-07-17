@@ -9,11 +9,11 @@ describe('client registerKeypair', () => {
   it('rethrows a duplicate-handle rejection as a stable HandleTakenError', async () => {
     const { client, BingleJsi, HandleTakenError } = loadClient();
     BingleJsi.registerKeypair.mockRejectedValueOnce(
-      new Error('Handle already in use')
+      new Error('Handle already in use'),
     );
 
     await expect(client.registerKeypair('alice')).rejects.toBeInstanceOf(
-      HandleTakenError
+      HandleTakenError,
     );
   });
 
@@ -21,7 +21,9 @@ describe('client registerKeypair', () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.registerKeypair.mockRejectedValueOnce(new Error('NoBlockchain'));
 
-    await expect(client.registerKeypair('alice')).rejects.toThrow('NoBlockchain');
+    await expect(client.registerKeypair('alice')).rejects.toThrow(
+      'NoBlockchain',
+    );
   });
 
   it('passes other errors through unchanged', async () => {
@@ -29,8 +31,8 @@ describe('client registerKeypair', () => {
     BingleJsi.registerKeypair.mockRejectedValue(new Error('boom'));
 
     await expect(client.registerKeypair('alice')).rejects.toThrow('boom');
-    await expect(
-      client.registerKeypair('alice')
-    ).rejects.not.toBeInstanceOf(HandleTakenError);
+    await expect(client.registerKeypair('alice')).rejects.not.toBeInstanceOf(
+      HandleTakenError,
+    );
   });
 });

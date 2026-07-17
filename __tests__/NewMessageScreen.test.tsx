@@ -36,12 +36,17 @@ describe('NewMessageScreen', () => {
     const navigation = { goBack: jest.fn(), replace: jest.fn() };
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {
-      testRenderer = ReactTestRenderer.create(<NewMessageScreen navigation={navigation} />);
+      testRenderer = ReactTestRenderer.create(
+        <NewMessageScreen navigation={navigation} />,
+      );
     });
     return { navigation, testRenderer: testRenderer! };
   };
 
-  const type = async (renderer: ReactTestRenderer.ReactTestRenderer, text: string) => {
+  const type = async (
+    renderer: ReactTestRenderer.ReactTestRenderer,
+    text: string,
+  ) => {
     const input = renderer.root.findByType(TextInput);
     await ReactTestRenderer.act(async () => {
       input.props.onChangeText(text);
@@ -60,7 +65,9 @@ describe('NewMessageScreen', () => {
 
     expect(partial).toHaveBeenCalledWith('ali');
     // The suggestion is displayed under the canonical handle, not the typed prefix.
-    expect(testRenderer.root.findByProps({ children: 'Alice_Smith' })).toBeTruthy();
+    expect(
+      testRenderer.root.findByProps({ children: 'Alice_Smith' }),
+    ).toBeTruthy();
   });
 
   it('does not run a partial lookup with fewer than 3 characters', async () => {
@@ -86,7 +93,9 @@ describe('NewMessageScreen', () => {
     await type(testRenderer, 'ali');
 
     expect(partial).not.toHaveBeenCalled();
-    expect(testRenderer.root.findByProps({ testID: 'new-message-offline-hint' })).toBeTruthy();
+    expect(
+      testRenderer.root.findByProps({ testID: 'new-message-offline-hint' }),
+    ).toBeTruthy();
   });
 
   it('starts the conversation using the canonical handle', async () => {
@@ -94,9 +103,11 @@ describe('NewMessageScreen', () => {
     jest
       .spyOn(client, 'handleLookupPartial')
       .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
-    jest
-      .spyOn(client, 'addContact')
-      .mockResolvedValue({ id: 'ALGO_ID', name: 'Alice_Smith', handle: 'Alice_Smith' });
+    jest.spyOn(client, 'addContact').mockResolvedValue({
+      id: 'ALGO_ID',
+      name: 'Alice_Smith',
+      handle: 'Alice_Smith',
+    });
 
     const { testRenderer, navigation } = render();
     await type(testRenderer, 'ali');
@@ -104,7 +115,7 @@ describe('NewMessageScreen', () => {
     const suggestion = testRenderer.root
       .findAllByType(TouchableOpacity)
       .find(node =>
-        node.findAllByType(Text).some(t => t.props.children === 'Alice_Smith')
+        node.findAllByType(Text).some(t => t.props.children === 'Alice_Smith'),
       );
     expect(suggestion).toBeTruthy();
 

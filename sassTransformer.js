@@ -19,5 +19,10 @@ module.exports.transform = ({ src, filename, options, ...rest }) => {
     },
   };
 
-  return sassTransformer.transform({ src, filename, options: nextOptions, ...rest });
+  return sassTransformer.transform({
+    src,
+    filename,
+    options: nextOptions,
+    ...rest,
+  });
 };
