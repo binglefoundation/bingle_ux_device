@@ -120,13 +120,13 @@ const NewMessageScreen = ({ navigation }: any) => {
           <Text style={styles.headerButton}>Cancel</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>New Message</Text>
-        <View style={{ width: 50 }} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <View style={styles.recipientInput}>
         <Text style={styles.label}>To:</Text>
         <TextInput
-          style={[styles.input, lookupFailed && { color: '#FF3B30' }]}
+          style={[styles.input, lookupFailed && styles.inputError]}
           placeholder="Enter name or handle"
           value={recipient}
           onChangeText={setRecipient}

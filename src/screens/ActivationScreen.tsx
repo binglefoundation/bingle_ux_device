@@ -19,6 +19,13 @@ import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 
+// Monospaced font for the wallet address. Resolved once at module load; kept out
+// of the .scss module because the transformer has no platform awareness.
+const monospaceFontFamily = Platform.select({
+  ios: 'Menlo',
+  default: 'monospace',
+});
+
 const ActivationScreen = ({
   onActivated,
   onBlockchainError,
@@ -200,9 +207,7 @@ const ActivationScreen = ({
                 <Text
                   style={[
                     styles.addressText,
-                    {
-                      fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                    },
+                    { fontFamily: monospaceFontFamily },
                   ]}
                 >
                   {address}
@@ -241,7 +246,7 @@ const ActivationScreen = ({
             </TouchableOpacity>
 
             <Text style={styles.status}>Status: Waiting for funding...</Text>
-            <ActivityIndicator style={{ marginTop: 20 }} />
+            <ActivityIndicator style={styles.spinner} />
           </View>
         )}
 

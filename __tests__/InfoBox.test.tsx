@@ -5,12 +5,14 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { InfoBox } from '../src/components/InfoBox';
 
 jest.mock('react-native/Libraries/Modal/Modal', () => {
-  const React = require('react');
+  const ReactActual = require('react');
 
   return {
     __esModule: true,
     default: ({ children, visible }) =>
-      visible ? React.createElement(React.Fragment, null, children) : null,
+      visible
+        ? ReactActual.createElement(ReactActual.Fragment, null, children)
+        : null,
   };
 });
 

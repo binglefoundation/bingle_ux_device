@@ -197,14 +197,16 @@ function App() {
           <SafeAreaView
             style={[
               styles.loadingContainer,
-              { backgroundColor: isDarkMode ? '#000' : '#fff' },
+              isDarkMode
+                ? styles.loadingContainerDark
+                : styles.loadingContainerLight,
             ]}
           >
             <BingleIcon size={80} />
             <ActivityIndicator
               size="large"
               color="#32a87d"
-              style={{ marginTop: 20 }}
+              style={styles.loadingSpinner}
             />
           </SafeAreaView>
         ) : !isActivated ? (

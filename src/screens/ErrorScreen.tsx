@@ -21,9 +21,7 @@ const ErrorScreen = ({ error, resetErrorBoundary }: FallbackProps) => {
 
       {errorStack && (
         <ScrollView style={styles.detailsContainer}>
-          <Text style={[styles.detailsText, { fontFamily: 'Courier' }]}>
-            {errorStack}
-          </Text>
+          <Text style={styles.detailsText}>{errorStack}</Text>
         </ScrollView>
       )}
 
