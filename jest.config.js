@@ -22,4 +22,9 @@ module.exports = {
     // resolved to its ESM build in CI.
     'node_modules/(?!(react-native|@react-native|@react-navigation|@react-navigation/native|react-native-fs|react-native-svg|react-native-safe-area-context|react-native-screens|lucide-react-native)/)',
   ],
+  reporters: [
+    'default',
+    // Emit JUnit XML so CI can publish a per-test summary. Written to tmp/ (gitignored).
+    ['jest-junit', { outputDirectory: 'tmp', outputName: 'junit.xml' }],
+  ],
 };
