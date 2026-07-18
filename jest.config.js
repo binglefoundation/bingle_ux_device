@@ -1,6 +1,14 @@
+const rnJestPreset = require('@react-native/jest-preset');
+
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  transform: {
+    // The preset only transforms .js/.ts/.tsx. Some deps (e.g. lucide-react-native)
+    // resolve to an ESM .mjs build in CI, so run those through babel-jest too.
+    ...rnJestPreset.transform,
+    '^.+\\.mjs$': 'babel-jest',
+  },
   moduleNameMapper: {
     '\\.(scss)$': '<rootDir>/__mocks__/styleMock.js',
     // Resolve the native jsi package to a stub so tests run without the local
@@ -9,6 +17,9 @@ module.exports = {
       '<rootDir>/__mocks__/react-native-bingle-jsi.js',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|@react-navigation|@react-navigation/native|react-native-fs|react-native-svg)/)',
+    // Allow-list packages that ship ESM (.mjs) so Babel transforms them instead
+    // of jest choking on `export`/`import`. lucide-react-native in particular is
+    // resolved to its ESM build in CI.
+    'node_modules/(?!(react-native|@react-native|@react-navigation|@react-navigation/native|react-native-fs|react-native-svg|react-native-safe-area-context|react-native-screens|lucide-react-native)/)',
   ],
 };
