@@ -1,6 +1,8 @@
 name: Quality checks
 
-# Runs prettier + eslint (scripts/run_quality_checks.sh --strict) on pull requests.
+# Runs on pull requests:
+#   - prettier + eslint via scripts/run_quality_checks.sh --strict
+#   - the jest test suite
 on:
   pull_request:
     branches: [master]
@@ -25,10 +27,36 @@ jobs:
       # eslint/prettier do not need that native package to lint (no import
       # resolution rule is enabled), so drop it and install the rest from the
       # registry. This keeps the lint job self-contained.
-      - name: Install lint toolchain
+      - name: Install toolchain
         run: |
           npm pkg delete dependencies.react-native-bingle-jsi
           npm install --no-audit --no-fund
 
       - name: Run quality checks (strict)
         run: bash scripts/run_quality_checks.sh --strict
+
+  test:
+    name: jest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Same as above: the native jsi package is not available in CI. The test
+      # suite mocks it (jest.setup.js) and jest resolves it to a stub via
+      # moduleNameMapper, so dropping the dependency here is safe.
+      - name: Install dependencies
+        run: |
+          npm pkg delete dependencies.react-native-bingle-jsi
+          npm install --no-audit --no-fund
+
+      # --runInBand keeps the timing-sensitive async suites deterministic on the
+      # 2-core runners (they can flake under parallel workers); --ci disables
+      # snapshot writing and fails on any missing snapshot.
+      - name: Run jest
+        run: npx jest --ci --runInBand
