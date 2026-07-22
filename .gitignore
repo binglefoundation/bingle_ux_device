@@ -68,6 +68,10 @@ ios/Podfile.lock
 
 # Generated files
 .output.txt
+# Canonical node config materialised per-deploy by scripts/select_network.sh
+# from the tracked nodely_*_node.json sources; not committed.
+nodely_node.json
+android/app/src/main/assets/nodely_node.json
 ios/bingle_ux/nodely_staging_testnet_node.json
 ios/bingle_ux/stunservers.txt
 android/app/src/main/assets/nodely_staging_testnet_node.json

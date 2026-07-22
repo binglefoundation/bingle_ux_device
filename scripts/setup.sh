@@ -44,6 +44,16 @@ cd "$PROJECT_DIR"
 npm install
 echo ""
 
+# ── Step 2b: default node config ─────────────────────────────────────
+
+# Materialise the canonical (gitignored) node config with the default network
+# so a bare Xcode/Gradle build works before the first `run_ios.sh`/`run_android.sh`.
+# The run scripts re-generate this for the selected network at deploy time.
+echo "Step 2b: Selecting default network config (testnet)..."
+source "$SCRIPT_DIR/select_network.sh"
+select_network testnet "$PROJECT_DIR"
+echo ""
+
 # ── Step 3: Pod install ──────────────────────────────────────────────
 
 if [[ "$(uname)" == "Darwin" ]]; then
