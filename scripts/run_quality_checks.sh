@@ -81,13 +81,31 @@ if [[ "${RUN_PRETTIER}" == "1" ]]; then
   prettier_log="$(mktemp)"
   npx prettier --check "${PRETTIER_GLOB}" >"${prettier_log}" 2>&1
   prettier_rc=$?
-  # prettier prints one "[warn] <file>" line per file needing formatting.
-  drift="$(grep -cE '^\[warn\] ' "${prettier_log}")"
+  # prettier prints one "[warn] <file>" line per file needing formatting, plus
+  # summary lines like "[warn] Code style issues found..." / "[warn] Forgot to
+  # run Prettier?". Count only the file lines (exclude the summary lines).
+  drift_files="$(grep -E '^\[warn\] ' "${prettier_log}" \
+    | grep -vE '^\[warn\] (Code style|Forgot)' || true)"
+  drift="$(printf '%s' "${drift_files}" | grep -c . || true)"
   if [[ "${prettier_rc}" -eq 0 ]]; then
     echo -e "${GREEN}clean${NC}"
-  else
-    echo -e "${RED}${drift} file(s) need formatting${NC}  (fix with: $0 fix)"
+  elif [[ "${prettier_rc}" -eq 1 ]]; then
+    # Exit 1 = formatting drift. Report the count, but never claim "0 files":
+    # if the file lines couldn't be parsed, say so generically. Always list the
+    # offending files so CI logs are actionable without --detail.
+    if [[ "${drift}" -gt 0 ]]; then
+      echo -e "${RED}${drift} file(s) need formatting${NC}  (fix with: $0 fix)"
+    else
+      echo -e "${RED}formatting drift detected${NC}  (fix with: $0 fix)"
+    fi
+    [[ -n "${drift_files}" ]] && printf '%s\n' "${drift_files}" | sed 's/^/    /'
     [[ "${DETAIL}" == "1" ]] && cat "${prettier_log}"
+    [[ "${STRICT}" == "1" ]] && fail=1
+  else
+    # Exit >= 2 = prettier itself errored (bad config, parse failure, no matched
+    # files). This is not formatting drift; surface the actual error.
+    echo -e "${RED}prettier error (exit ${prettier_rc})${NC}"
+    cat "${prettier_log}"
     [[ "${STRICT}" == "1" ]] && fail=1
   fi
   rm -f "${prettier_log}"
