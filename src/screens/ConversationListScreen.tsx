@@ -76,11 +76,7 @@ const ConversationListScreen = ({ navigation }: any) => {
     const fetchData = async () => {
       try {
         const [conversationsData, natTypeData, networkData] = await Promise.all(
-          [
-            client.getConversations(),
-            client.getNatType(),
-            client.getNetwork(),
-          ],
+          [client.getConversations(), client.getNatType(), client.getNetwork()],
         );
         setConversations(conversationsData);
         setNatType(natTypeData);
