@@ -96,6 +96,41 @@ For convenience, especially when working with the native Rust JSI module, you ca
 
 This is one way to run your app — you can also build it directly from Android Studio or Xcode.
 
+### Network selection (mainnet / testnet)
+
+The app connects to an Algorand network described by a node config file. The run
+scripts pick which network is bundled at build time, defaulting to **testnet**:
+
+```sh
+# Build and run against testnet (default)
+npm run run:ios
+
+# Build and run against mainnet
+npm run run:ios -- --mainnet
+# or, equivalently:
+npm run run:ios -- --network mainnet
+
+# The same flags work for Android:
+npm run run:android -- --mainnet
+```
+
+`--testnet` / `--network testnet` are also accepted. `npm run setup` materialises
+the default (testnet) config so a bare Xcode/Gradle build works before the first
+scripted run.
+
+How it works:
+
+- The tracked source configs are `nodely_staging_testnet_node.json` and
+  `nodely_deployed_mainnet_node.json` (project root).
+- `scripts/select_network.sh` copies the selected one onto the canonical,
+  gitignored `nodely_node.json`, which is what the app bundles and loads.
+- The `network` field inside that file is surfaced in the app: it is shown as a
+  small label under your handle on the Chats screen so the active network is
+  always visible.
+
+To switch networks, re-run with the desired flag (a rebuild is required so the
+newly selected config is bundled).
+
 ## Step 3: Modify your app
 
 Now that you have successfully run the app, let's make changes!
