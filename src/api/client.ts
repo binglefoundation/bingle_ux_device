@@ -75,6 +75,8 @@ export interface BingleClient {
   generateKeypair(): Promise<void>;
   registerKeypair(handle: string): Promise<void>;
   getNatType(): Promise<string>;
+  /** The network ("mainnet" / "testnet") from the loaded node config, or null. */
+  getNetwork(): Promise<string | null>;
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
   getMessages(handle: string): Promise<Message[]>;
@@ -103,6 +105,9 @@ const defaultConfig: Partial<BingleJsiConfig> = {
 };
 
 let initPromise: Promise<void> | null = null;
+// The network ("mainnet" / "testnet") read from the loaded node config file at
+// init time. Populated by _initialize; surfaced via client.getNetwork().
+let selectedNetwork: string | null = null;
 const senderIdByHandle = new Map<string, string>();
 let messageEventVersion = 0;
 let inFlightMessagesSnapshot: Promise<{
@@ -277,24 +282,42 @@ async function _initialize() {
   let stunServersFile = '';
   let nodeFile = '';
 
+  // Canonical, network-agnostic node config filename. The deploy scripts
+  // (run_ios.sh / run_android.sh --network) copy the selected mainnet or
+  // testnet source onto this name before building, so the app always loads
+  // whichever network was chosen at deploy time. The `network` field inside
+  // the file is the source of truth for the UI indicator (see getNetwork).
   if (Platform.OS === 'ios') {
     stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
-    nodeFile = `${RNFS.MainBundlePath}/nodely_staging_testnet_node.json`;
+    nodeFile = `${RNFS.MainBundlePath}/nodely_node.json`;
   } else {
     stunServersFile = `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
-    nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_staging_testnet_node.json`;
+    nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_node.json`;
 
-    // Copy from assets to DocumentDirectoryPath on Android
+    // Copy from assets to DocumentDirectoryPath on Android. The node file is
+    // copied unconditionally so a re-deploy that switches network is picked up
+    // rather than leaving a stale copy in place.
     try {
       if (!(await RNFS.exists(stunServersFile))) {
         await RNFS.copyFileAssets('stunservers.txt', stunServersFile);
       }
-      if (!(await RNFS.exists(nodeFile))) {
-        await RNFS.copyFileAssets('nodely_staging_testnet_node.json', nodeFile);
-      }
+      await RNFS.copyFileAssets('nodely_node.json', nodeFile);
     } catch (e) {
       console.error('Failed to prepare config files on Android:', e);
     }
+  }
+
+  // Read the selected network from the node config so the UI can display it.
+  try {
+    const nodeJson = await RNFS.readFile(nodeFile, 'utf8');
+    const parsed = JSON.parse(nodeJson) as { network?: unknown };
+    selectedNetwork =
+      typeof parsed.network === 'string' && parsed.network.trim().length > 0
+        ? parsed.network
+        : null;
+  } catch (e) {
+    console.warn('Failed to read network from node config:', e);
+    selectedNetwork = null;
   }
 
   const config: BingleJsiConfig = {
@@ -534,6 +557,11 @@ class JsiBingleClient implements BingleClient {
     await ensureInitialized();
     const resp = await BingleJsi.getNatType();
     return resp.nat_type;
+  }
+
+  async getNetwork() {
+    await ensureInitialized();
+    return selectedNetwork;
   }
 
   async getContacts() {

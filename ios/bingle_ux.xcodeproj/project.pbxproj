@@ -11,7 +11,7 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780F02CA45674006654EE /* stunservers.txt in Resources */ = {isa = PBXBuildFile; fileRef = 761780EF2CA45674006654EE /* stunservers.txt */; };
-		761780F22CA45674006654EE /* nodely_staging_testnet_node.json in Resources */ = {isa = PBXBuildFile; fileRef = 761780F12CA45674006654EE /* nodely_staging_testnet_node.json */; };
+		761780F22CA45674006654EE /* nodely_node.json in Resources */ = {isa = PBXBuildFile; fileRef = 761780F12CA45674006654EE /* nodely_node.json */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		B593949B4C7540662B55F0CD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
@@ -26,7 +26,7 @@
 		5DCACB8F33CDC322A6C60F78 /* libPods-bingle_ux.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-bingle_ux.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = bingle_ux/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EF2CA45674006654EE /* stunservers.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = stunservers.txt; path = bingle_ux/stunservers.txt; sourceTree = "<group>"; };
-		761780F12CA45674006654EE /* nodely_staging_testnet_node.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = nodely_staging_testnet_node.json; path = ../nodely_staging_testnet_node.json; sourceTree = SOURCE_ROOT; };
+		761780F12CA45674006654EE /* nodely_node.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = nodely_node.json; path = ../nodely_node.json; sourceTree = SOURCE_ROOT; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = bingle_ux/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -47,7 +47,7 @@
 			isa = PBXGroup;
 			children = (
 				761780EF2CA45674006654EE /* stunservers.txt */,
-				761780F12CA45674006654EE /* nodely_staging_testnet_node.json */,
+				761780F12CA45674006654EE /* nodely_node.json */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
@@ -165,7 +165,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780F02CA45674006654EE /* stunservers.txt in Resources */,
-				761780F22CA45674006654EE /* nodely_staging_testnet_node.json in Resources */,
+				761780F22CA45674006654EE /* nodely_node.json in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				B593949B4C7540662B55F0CD /* PrivacyInfo.xcprivacy in Resources */,

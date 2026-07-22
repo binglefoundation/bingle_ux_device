@@ -22,6 +22,18 @@
 .headerTitleContainer {
   flex-direction: row;
   align-items: center;
+  flex-shrink: 1;
+}
+
+.headerTitleText {
+  flex-direction: column;
+  flex-shrink: 1;
+}
+
+.networkLabel {
+  font-size: 11px;
+  color: $ios-gray;
+  text-transform: capitalize;
 }
 
 .headerActions {

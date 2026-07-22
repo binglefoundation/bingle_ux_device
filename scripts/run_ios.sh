@@ -6,7 +6,10 @@ set -euo pipefail
 # This script optionally rebuilds the native libraries if --rebuild is passed.
 #
 # Usage:
-#   bash scripts/run_ios.sh [--rebuild] [--no-build]
+#   bash scripts/run_ios.sh [--rebuild] [--no-build] [--network mainnet|testnet]
+#
+# The network selection (default: testnet) picks which node config is bundled;
+# --mainnet / --testnet are accepted as shorthands.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -16,6 +19,7 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REBUILD=false
 NO_BUILD=false
 VERBOSE=false
+NETWORK="testnet"
 RUN_IOS_ARGS=()
 
 # Force a writable project-local temp dir for Metro/Jest cache files.
@@ -25,14 +29,23 @@ mkdir -p "$SAFE_TMPDIR"
 chmod 700 "$SAFE_TMPDIR" 2>/dev/null || true
 export TMPDIR="$SAFE_TMPDIR"
 
-for arg in "$@"; do
-  case "$arg" in
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --rebuild) REBUILD=true ;;
     --no-build) NO_BUILD=true ;;
     --verbose) VERBOSE=true ;;
-    *) echo "Unknown argument: $arg"; exit 1 ;;
+    --mainnet) NETWORK="mainnet" ;;
+    --testnet) NETWORK="testnet" ;;
+    --network) shift; NETWORK="${1:-}" ;;
+    --network=*) NETWORK="${1#*=}" ;;
+    *) echo "Unknown argument: $1"; exit 1 ;;
   esac
+  shift
 done
+
+# Materialise the canonical node config for the selected network before building.
+source "$SCRIPT_DIR/select_network.sh"
+select_network "$NETWORK" "$PROJECT_DIR"
 
 # Optionally rebuild native libraries
 if $REBUILD; then

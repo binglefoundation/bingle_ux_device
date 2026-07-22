@@ -6,7 +6,10 @@ set -euo pipefail
 # This script optionally rebuilds the native libraries if --rebuild is passed.
 #
 # Usage:
-#   bash scripts/run_android.sh [--rebuild]
+#   bash scripts/run_android.sh [--rebuild] [--network mainnet|testnet]
+#
+# The network selection (default: testnet) picks which node config is bundled;
+# --mainnet / --testnet are accepted as shorthands.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -14,12 +17,22 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # (see the rebuild block below), so plain runs don't require the jsi checkout.
 
 REBUILD=false
-for arg in "$@"; do
-  case "$arg" in
+NETWORK="testnet"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --rebuild) REBUILD=true ;;
-    *) echo "Unknown argument: $arg"; exit 1 ;;
+    --mainnet) NETWORK="mainnet" ;;
+    --testnet) NETWORK="testnet" ;;
+    --network) shift; NETWORK="${1:-}" ;;
+    --network=*) NETWORK="${1#*=}" ;;
+    *) echo "Unknown argument: $1"; exit 1 ;;
   esac
+  shift
 done
+
+# Materialise the canonical node config for the selected network before building.
+source "$SCRIPT_DIR/select_network.sh"
+select_network "$NETWORK" "$PROJECT_DIR"
 
 # Force a writable project-local temp dir for Metro/Jest cache files.
 # This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.

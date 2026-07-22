@@ -65,6 +65,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   // was down, so we skipped the doomed round-trip and hint the user is offline.
   const [searchOffline, setSearchOffline] = useState(false);
   const [natType, setNatType] = useState<string>('Unknown');
+  const [network, setNetwork] = useState<string | null>(null);
   // Handle + ACTIVE state come from AccountContext (resolved once at startup); no
   // per-fetch keypair-status / blockchain read is needed here.
   const { myHandle, isActive: isKeypairActive } = useAccount();
@@ -74,12 +75,16 @@ const ConversationListScreen = ({ navigation }: any) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [conversationsData, natTypeData] = await Promise.all([
-          client.getConversations(),
-          client.getNatType(),
-        ]);
+        const [conversationsData, natTypeData, networkData] = await Promise.all(
+          [
+            client.getConversations(),
+            client.getNatType(),
+            client.getNetwork(),
+          ],
+        );
         setConversations(conversationsData);
         setNatType(natTypeData);
+        setNetwork(networkData);
       } catch (error) {
         showBoundary(error);
       }
@@ -265,14 +270,26 @@ const ConversationListScreen = ({ navigation }: any) => {
         <NatIndicator natType={natType} size={24} />
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
-          <Text
-            style={styles.headerTitle}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
-            {' '}
-            Bingle{myHandle ? ` (${myHandle})` : ''}
-          </Text>
+          <View style={styles.headerTitleText}>
+            <Text
+              style={styles.headerTitle}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {' '}
+              Bingle{myHandle ? ` (${myHandle})` : ''}
+            </Text>
+            {network ? (
+              <Text
+                style={styles.networkLabel}
+                numberOfLines={1}
+                testID="conversation-network-label"
+              >
+                {' '}
+                {network}
+              </Text>
+            ) : null}
+          </View>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
