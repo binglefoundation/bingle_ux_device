@@ -254,31 +254,31 @@ async function ensureInitialized() {
   return initPromise;
 }
 
-function getLocalStateFilePath() {
-  const statePath =
-    Platform.OS === 'ios'
-      ? `${RNFS.LibraryDirectoryPath}/Application Support`
-      : RNFS.DocumentDirectoryPath;
+function getStateDir() {
+  return Platform.OS === 'ios'
+    ? `${RNFS.LibraryDirectoryPath}/Application Support`
+    : RNFS.DocumentDirectoryPath;
+}
 
-  return `${statePath}/bingle_state.json`;
+// State is kept per network so switching the bundled network (mainnet/testnet)
+// doesn't load the other network's identity — which would show a 0 balance and
+// push the user back through funding/registration (issue #4). A null/blank
+// network falls back to an explicit "unknown" bucket rather than colliding with
+// a real network's file. Defaults to `selectedNetwork`, which _initialize sets
+// from the node config before any state file is touched.
+function getLocalStateFilePath(network: string | null = selectedNetwork) {
+  const suffix =
+    network && network.trim().length > 0 ? network.trim() : 'unknown';
+  return `${getStateDir()}/bingle_state_${suffix}.json`;
+}
+
+// Pre-per-network builds used a single shared file; retained so existing users
+// can be migrated onto the per-network file once (see _initialize).
+function getLegacyStateFilePath() {
+  return `${getStateDir()}/bingle_state.json`;
 }
 
 async function _initialize() {
-  const localStateFile = getLocalStateFilePath();
-  const statePath = localStateFile.substring(
-    0,
-    localStateFile.lastIndexOf('/'),
-  );
-
-  // Ensure state directory exists
-  if (!(await RNFS.exists(statePath))) {
-    await RNFS.mkdir(statePath);
-  }
-
-  if (!(await RNFS.exists(localStateFile))) {
-    await RNFS.writeFile(localStateFile, '{}', 'utf8');
-  }
-
   let stunServersFile = '';
   let nodeFile = '';
 
@@ -286,7 +286,8 @@ async function _initialize() {
   // (run_ios.sh / run_android.sh --network) copy the selected mainnet or
   // testnet source onto this name before building, so the app always loads
   // whichever network was chosen at deploy time. The `network` field inside
-  // the file is the source of truth for the UI indicator (see getNetwork).
+  // the file is the source of truth for the UI indicator (see getNetwork) and
+  // now also selects the per-network state file below.
   if (Platform.OS === 'ios') {
     stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
     nodeFile = `${RNFS.MainBundlePath}/nodely_node.json`;
@@ -307,7 +308,8 @@ async function _initialize() {
     }
   }
 
-  // Read the selected network from the node config so the UI can display it.
+  // Read the selected network from the node config so the UI can display it and
+  // so we can pick the matching state file. Must happen before touching state.
   try {
     const nodeJson = await RNFS.readFile(nodeFile, 'utf8');
     const parsed = JSON.parse(nodeJson) as { network?: unknown };
@@ -318,6 +320,47 @@ async function _initialize() {
   } catch (e) {
     console.warn('Failed to read network from node config:', e);
     selectedNetwork = null;
+  }
+
+  // Per-network state file (issue #4). Derived only after selectedNetwork is
+  // known so mainnet and testnet keep independent identities.
+  const localStateFile = getLocalStateFilePath(selectedNetwork);
+  const statePath = localStateFile.substring(
+    0,
+    localStateFile.lastIndexOf('/'),
+  );
+
+  // Ensure state directory exists
+  if (!(await RNFS.exists(statePath))) {
+    await RNFS.mkdir(statePath);
+  }
+
+  if (!(await RNFS.exists(localStateFile))) {
+    // One-time migration: adopt a legacy single-file state so users upgrading
+    // from the pre-per-network layout keep their identity. The keypair is
+    // chain-agnostic, so copying it into whichever network is built first is
+    // safe; each network migrates at most once (guarded by the exists check).
+    const legacyStateFile = getLegacyStateFilePath();
+    if (
+      legacyStateFile !== localStateFile &&
+      (await RNFS.exists(legacyStateFile))
+    ) {
+      try {
+        await RNFS.copyFile(legacyStateFile, localStateFile);
+        console.info(
+          `Migrated legacy state into per-network file: ${localStateFile}`,
+        );
+      } catch (e) {
+        console.warn('Failed to migrate legacy state file:', e);
+      }
+    }
+
+    // Seed an empty state only if we still have no file (no legacy, or the
+    // migration failed). In the migration case the file now exists, so this is
+    // skipped and the migrated contents are preserved.
+    if (!(await RNFS.exists(localStateFile))) {
+      await RNFS.writeFile(localStateFile, '{}', 'utf8');
+    }
   }
 
   const config: BingleJsiConfig = {
