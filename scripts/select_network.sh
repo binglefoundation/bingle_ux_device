@@ -8,10 +8,10 @@
 #
 #   select_network <mainnet|testnet> <project_dir>
 #
-# Defaults to testnet when the network is empty/unset.
+# Defaults to mainnet when the network is empty/unset.
 
 select_network() {
-  local network="${1:-testnet}"
+  local network="${1:-mainnet}"
   local project_dir="$2"
   local source_file
 

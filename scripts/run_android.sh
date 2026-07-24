@@ -8,7 +8,7 @@ set -euo pipefail
 # Usage:
 #   bash scripts/run_android.sh [--rebuild] [--network mainnet|testnet]
 #
-# The network selection (default: testnet) picks which node config is bundled;
+# The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -17,7 +17,7 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # (see the rebuild block below), so plain runs don't require the jsi checkout.
 
 REBUILD=false
-NETWORK="testnet"
+NETWORK="mainnet"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rebuild) REBUILD=true ;;

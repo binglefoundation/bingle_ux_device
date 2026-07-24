@@ -1,47 +1,74 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Bingle UX
+
+Bingle is a peer-to-peer messaging project. Identities are **handles registered on the Algorand
+blockchain**, and messages travel **directly between peers** over an encrypted (DTLS) transport,
+using STUN for NAT traversal and relays only when a direct path is not available. This repository
+is the **React Native app** — a mobile client that puts a friendly interface on top of the Bingle
+network.
+
+The app is built on **[bingle_rust](https://github.com/binglefoundation/bingle_rust)**, the Rust
+core that provides the comms engine and Algorand integration. It reaches that core through the
+`bingle_jsi` bridge, published to npm as
+**[`react-native-bingle-jsi`](https://www.npmjs.com/package/react-native-bingle-jsi)**, which
+generates the native iOS/Android bindings from the Rust API via
+[uniffi](https://mozilla.github.io/uniffi-rs/).
+
+This guide is for people with app-development and build skills who want to run the Bingle app and
+explore what it can do.
+
+> **iOS only for now.** iOS is the supported platform. **Android support is currently in
+> development and unsupported** — the scripts and build files exist, but Android builds are not
+> yet expected to work, and Android-specific issues are not supported.
 
 # Getting Started
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+> **Note**: Make sure you have completed the
+> [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide for React
+> Native before proceeding.
+
+## Prerequisites
+
+- **Node** 22.11.0 or newer.
+- **Xcode** with the iOS toolchain, plus [CocoaPods](https://cocoapods.org/) and the Ruby bundler.
+- An **Algorand account with a little ALGO** to register and use a handle — the same identity model
+  as the [bingle_rust CLI](https://github.com/binglefoundation/bingle_rust#set-up-a-wallet-and-add-algo).
+
+## Quick start
+
+For the fastest path — building native libs, installing npm dependencies and pods in one go:
+
+```sh
+npm run setup
+npm run run:ios
+```
+
+`npm run setup` materialises the default (mainnet) network config so a bare Xcode build works
+before the first scripted run. The steps below break this down.
+
+See **[USAGE.md](USAGE.md)** for an end-to-end walkthrough of using the app on mainnet — getting an
+Algorand wallet and ALGO, funding your handle at register time, and testing against the echo users.
 
 ## Step 1: Start Metro
 
 First, you will need to run **Metro**, the JavaScript build tool for React Native.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+To start the Metro dev server, run the following command from the root of the project:
 
 ```sh
-# Using npm
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
+## Step 2: Build and run the app
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
+With Metro running, open a new terminal window/pane from the root of the project and build the app.
 
 ### iOS
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or
+after updating native deps).
 
 ```sh
-# Using npm
 npm run pod-install
-
-# OR using Yarn
-yarn pod-install
 ```
 
 Alternatively, run the Ruby bundler and then install CocoaPods:
@@ -56,16 +83,13 @@ Then, and every time you update your native dependencies, run:
 cd ios && bundle exec pod install
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+For more information, please visit the
+[CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
 
 #### Running on iOS Simulator
 
 ```sh
-# Using npm
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
 #### Running on a Physical Device
@@ -78,87 +102,98 @@ To run the app on a physical iPhone:
 4. **Run**: Press the Play button or `Cmd + R`.
 
 Once signing is configured, you can also use the CLI:
+
 ```sh
 npx react-native run-ios --device "Your Device Name"
 ```
 
-(To find devices use `xcrun xctrace list devices`). Use the name without the version, e.g. "Brians iPhone".
+(To find devices use `xcrun xctrace list devices`.) Use the name without the version, e.g. "Brians iPhone".
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### Android (in development — unsupported)
+
+Android support is **currently in development and unsupported**. The `run:android` script and
+Gradle project are present, but builds are not yet expected to succeed and Android issues are not
+supported at this time.
+
+```sh
+# Not yet supported — provided for development only
+npm run run:android
+```
 
 ### Development Scripts
 
-For convenience, especially when working with the native Rust JSI module, you can use the following scripts:
+For convenience, especially when working with the native Rust JSI module, you can use the following
+scripts:
 
-- **Setup project**: `npm run setup` (Builds native libs, installs npm and pods)
-- **Run on iOS**: `npm run run:ios` (Optionally use `-- --rebuild` to rebuild native libs)
-- **Run on Android**: `npm run run:android` (Optionally use `-- --rebuild` to rebuild native libs)
+- **Setup project**: `npm run setup` (builds native libs, installs npm and pods)
+- **Run on iOS**: `npm run run:ios` (optionally use `-- --rebuild` to rebuild native libs)
+- **Run on Android**: `npm run run:android` (in development — unsupported)
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+This is one way to run the app — you can also build it directly from Xcode.
 
 ### Network selection (mainnet / testnet)
 
-The app connects to an Algorand network described by a node config file. The run
-scripts pick which network is bundled at build time, defaulting to **testnet**:
+The app connects to an Algorand network described by a node config file. The run scripts pick which
+network is bundled at build time, defaulting to **mainnet**:
 
 ```sh
-# Build and run against testnet (default)
+# Build and run against mainnet (default)
 npm run run:ios
 
-# Build and run against mainnet
-npm run run:ios -- --mainnet
+# Build and run against testnet
+npm run run:ios -- --testnet
 # or, equivalently:
-npm run run:ios -- --network mainnet
-
-# The same flags work for Android:
-npm run run:android -- --mainnet
+npm run run:ios -- --network testnet
 ```
 
-`--testnet` / `--network testnet` are also accepted. `npm run setup` materialises
-the default (testnet) config so a bare Xcode/Gradle build works before the first
-scripted run.
+`--mainnet` / `--network mainnet` are also accepted. `npm run setup` materialises the default
+(mainnet) config so a bare Xcode build works before the first scripted run.
 
 How it works:
 
 - The tracked source configs are `nodely_staging_testnet_node.json` and
   `nodely_deployed_mainnet_node.json` (project root).
-- `scripts/select_network.sh` copies the selected one onto the canonical,
-  gitignored `nodely_node.json`, which is what the app bundles and loads.
-- The `network` field inside that file is surfaced in the app: it is shown as a
-  small label under your handle on the Chats screen so the active network is
-  always visible.
+- `scripts/select_network.sh` copies the selected one onto the canonical, gitignored
+  `nodely_node.json`, which is what the app bundles and loads.
+- The `network` field inside that file is surfaced in the app: it is shown as a small label under
+  your handle on the Chats screen so the active network is always visible.
 
-To switch networks, re-run with the desired flag (a rebuild is required so the
-newly selected config is bundled).
+To switch networks, re-run with the desired flag (a rebuild is required so the newly selected
+config is bundled).
 
-## Step 3: Modify your app
+## Step 3: Modify the app
 
 Now that you have successfully run the app, let's make changes!
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Open `App.tsx` in your text editor of choice and make some changes. When you save, the app will
+automatically update and reflect these changes — this is powered by
+[Fast Refresh](https://reactnative.dev/docs/fast-refresh).
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+When you want to forcefully reload, for example to reset the state of the app, press <kbd>R</kbd> in
+the iOS Simulator.
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## What's in this repository
 
-## Congratulations! :tada:
+This project is the React Native front end. The messaging engine, Algorand integration, and native
+bindings all live in **[bingle_rust](https://github.com/binglefoundation/bingle_rust)**:
 
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+| Component | Where it lives |
+|---|---|
+| **App UI** | This repository — screens, navigation, and app state in React Native / TypeScript. |
+| **`react-native-bingle-jsi`** | The JSI bridge that exposes the Bingle Rust API to React Native. Published on [npm](https://www.npmjs.com/package/react-native-bingle-jsi); built from the `bingle_jsi` crate in bingle_rust. |
+| **Comms engine & Algorand integration** | `bingle_core` in [bingle_rust](https://github.com/binglefoundation/bingle_rust) — STUN NAT traversal, DTLS transport, relay routing, and handle registration/lookup. |
 
 # Troubleshooting
 
 ### iOS Build Errors
 
 #### "unable to initiate PIF transfer session"
-This error usually occurs when the command-line `xcodebuild` (used by `react-native run-ios`) conflicts with an open instance of the Xcode IDE that is also accessing the project.
+
+This error usually occurs when the command-line `xcodebuild` (used by `react-native run-ios`)
+conflicts with an open instance of the Xcode IDE that is also accessing the project.
 
 **Solutions:**
+
 1. **Close Xcode**: Quit the Xcode application and try running the script again.
 2. **Rebuild with Clean**: Run `bash scripts/run_ios.sh --rebuild`. This will kill stuck build processes and clear the `DerivedData` cache.
 3. **Manual Cleanup**: If the error persists, you can try killing the background build services manually:
@@ -166,14 +201,15 @@ This error usually occurs when the command-line `xcodebuild` (used by `react-nat
    killall -9 com.apple.dt.SKAgent SWBBuildService
    ```
 
-If you're having issues getting the above steps to work, see the official React Native [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+If you're having issues getting the above steps to work, see the official React Native
+[Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
 
 # Learn More
 
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- **[bingle_rust](https://github.com/binglefoundation/bingle_rust)** — the Rust core this app is
+  built on, including the CLI and the Developer Guide.
+- **[`react-native-bingle-jsi`](https://www.npmjs.com/package/react-native-bingle-jsi)** — the
+  published JSI bridge package.
+- [React Native Website](https://reactnative.dev) — learn more about React Native.
+- [Getting Started](https://reactnative.dev/docs/environment-setup) — an **overview** of React
+  Native and how to set up your environment.

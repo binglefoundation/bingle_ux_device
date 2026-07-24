@@ -8,7 +8,7 @@ set -euo pipefail
 # Usage:
 #   bash scripts/run_ios.sh [--rebuild] [--no-build] [--network mainnet|testnet]
 #
-# The network selection (default: testnet) picks which node config is bundled;
+# The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,7 +19,7 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REBUILD=false
 NO_BUILD=false
 VERBOSE=false
-NETWORK="testnet"
+NETWORK="mainnet"
 RUN_IOS_ARGS=()
 
 # Force a writable project-local temp dir for Metro/Jest cache files.
