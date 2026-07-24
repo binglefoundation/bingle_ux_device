@@ -31,7 +31,7 @@
     "react": "19.2.3",
     "react-error-boundary": "^6.1.1",
     "react-native": "0.85.2",
-    "react-native-bingle-jsi": "^0.2.1",
+    "react-native-bingle-jsi": "^0.2.2",
     "react-native-fs": "^2.20.0",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.24.0",
