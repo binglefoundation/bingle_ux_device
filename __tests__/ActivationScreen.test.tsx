@@ -274,4 +274,113 @@ describe('ActivationScreen', () => {
 
     jest.runOnlyPendingTimers();
   });
+
+  it('rounds the top-up UP to cents so paying the shown amount clears the requirement', async () => {
+    // A sub-cent shortfall (0.7249) must not display as 0.72 — paying 0.72
+    // would leave ~0.005 owing, which would then show as "top up 0.00 Algo".
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'UNFUNDED',
+      requiredAlgo: 0.7249,
+      address: 'TEST_ADDRESS',
+      handle: null,
+      passphrase: null,
+    });
+
+    const openUrlMock = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(true as any);
+
+    const onActivated = jest.fn();
+    const onBlockchainError = jest.fn();
+
+    jest.useFakeTimers();
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(
+        <ActivationScreen
+          onActivated={onActivated}
+          onBlockchainError={onBlockchainError}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+
+    const fundingText = testRenderer!.root
+      .findAllByType(Text)
+      .map(textContent)
+      .find(text => text.includes('top up'));
+    expect(fundingText).toContain('0.73');
+    expect(fundingText).not.toContain('0.72');
+
+    const walletButton = testRenderer!.root
+      .findAllByType(TouchableOpacity)
+      .find(node =>
+        node
+          .findAllByType(Text)
+          .some(t => t.props.children === 'Open in Algorand Wallet'),
+      );
+    if (!walletButton) {
+      throw new Error('Wallet button not found');
+    }
+
+    await ReactTestRenderer.act(async () => {
+      walletButton.props.onPress();
+    });
+
+    expect(openUrlMock).toHaveBeenCalledWith(
+      'algorand://TEST_ADDRESS?amount=0.73',
+    );
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+
+    jest.runOnlyPendingTimers();
+  });
+
+  it('does not tip an exact cent value up to the next cent', async () => {
+    // 0.72 is exact at 2dp; float error must not push the request to 0.73.
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'UNFUNDED',
+      requiredAlgo: 0.72,
+      address: 'TEST_ADDRESS',
+      handle: null,
+      passphrase: null,
+    });
+
+    const onActivated = jest.fn();
+    const onBlockchainError = jest.fn();
+
+    jest.useFakeTimers();
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(
+        <ActivationScreen
+          onActivated={onActivated}
+          onBlockchainError={onBlockchainError}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+
+    const fundingText = testRenderer!.root
+      .findAllByType(Text)
+      .map(textContent)
+      .find(text => text.includes('top up'));
+    expect(fundingText).toContain('0.72');
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+
+    jest.runOnlyPendingTimers();
+  });
 });

@@ -115,9 +115,18 @@ const ActivationScreen = ({
     }
   };
 
+  // Round the required top-up UP to the displayed precision (2 dp). `toFixed`
+  // rounds to nearest, which can show e.g. 0.72 for a real 0.7249 shortfall;
+  // paying the shown 0.72 then leaves a sub-cent shortfall that displays as
+  // "0.00", asking the user to "top up 0.00 Algo" forever. Ceiling to cents
+  // guarantees the shown amount clears the requirement. The 1e-9 nudge absorbs
+  // float error so exact values (0.72) don't tip up to the next cent.
   const fundAmount = requiredAlgo ?? 1.5;
-  const fundAmountDisplay = fundAmount.toFixed(2);
-  const fundUrl = address ? `algorand://${address}?amount=${fundAmount}` : '';
+  const fundAmountRounded = Math.ceil(fundAmount * 100 - 1e-9) / 100;
+  const fundAmountDisplay = fundAmountRounded.toFixed(2);
+  const fundUrl = address
+    ? `algorand://${address}?amount=${fundAmountRounded}`
+    : '';
   const qrCodeUrl = address
     ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fundUrl)}`
     : '';
