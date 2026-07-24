@@ -2,7 +2,9 @@
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "module": "esnext",
-    "lib": ["es2017"],
+    // es2019 so Promise.prototype.finally (es2018) and Array.prototype.flat
+    // (es2019) type-check; both are available in the Hermes runtime.
+    "lib": ["es2019"],
     "allowJs": true,
     "jsx": "react-native",
     "noEmit": true,
@@ -13,11 +15,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "baseUrl": ".",
-    "paths": {
-      "react-native-bingle-jsi": [
-        "../bingle_rust_branches/master/.claude/worktrees/master/bingle_jsi/ts/index.ts"
-      ]
-    },
     "ignoreDeprecations": "6.0"
   },
   "include": ["**/*.ts", "**/*.tsx"],

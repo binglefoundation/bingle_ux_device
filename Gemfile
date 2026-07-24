@@ -14,3 +14,6 @@ gem 'bigdecimal'
 gem 'logger'
 gem 'benchmark'
 gem 'mutex_m'
+# nkf provides `kconv`, which CFPropertyList (via xcodeproj/cocoapods) requires;
+# it was dropped from the default gems in Ruby 3.4.
+gem 'nkf'

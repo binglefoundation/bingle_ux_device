@@ -97,3 +97,6 @@ current_build.log
 # Logs and tmps
 /tmp
 **/*.log
+
+# Signed iOS build artifacts (produced by scripts/build_ipa.sh)
+/deliverables

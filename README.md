@@ -131,6 +131,10 @@ scripts:
 
 This is one way to run the app — you can also build it directly from Xcode.
 
+The app uses the published [`react-native-bingle-jsi`](https://www.npmjs.com/package/react-native-bingle-jsi)
+package by default. To develop the bridge against a local `bingle_jsi` checkout instead, see
+**[LOCAL_BACKEND.md](LOCAL_BACKEND.md)**.
+
 ### Network selection (mainnet / testnet)
 
 The app connects to an Algorand network described by a node config file. The run scripts pick which

@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # scripts/run_quality_checks.sh
-# Code-quality report for the bingle_ux React Native app: prettier + eslint.
+# Code-quality report for the bingle_ux React Native app: prettier + eslint + tsc.
 #
 # Mirrors the Rust workspace's scripts/run_quality_checks.sh (rustfmt + clippy),
-# but for this JS/TS codebase: prettier is the formatter, eslint is the linter.
-# Run from the repo root.
+# but for this JS/TS codebase: prettier is the formatter, eslint is the linter,
+# and tsc --noEmit is the type checker. Run from the repo root.
 #
-# The default is a *report*, not a gate: it summarises prettier drift and eslint
-# problems (errors + warnings) and exits 0. Turn on enforcement with --strict for
-# use as a CI gate. In strict mode prettier must be clean and eslint must report
-# zero errors; eslint warnings are reported but do not fail the gate unless you
-# set ESLINT_MAX_WARNINGS (e.g. ESLINT_MAX_WARNINGS=0 once the warning backlog is
+# The default is a *report*, not a gate: it summarises prettier drift, eslint
+# problems (errors + warnings), and TypeScript errors, and exits 0. Turn on
+# enforcement with --strict for use as a CI gate. In strict mode prettier must be
+# clean, eslint must report zero errors, and tsc must report zero type errors;
+# eslint warnings are reported but do not fail the gate unless you set
+# ESLINT_MAX_WARNINGS (e.g. ESLINT_MAX_WARNINGS=0 once the warning backlog is
 # cleared).
 #
 # Usage:
@@ -22,6 +23,7 @@
 # Env toggles:
 #   RUN_PRETTIER=0        skip the prettier step
 #   RUN_ESLINT=0          skip the eslint step
+#   RUN_TSC=0             skip the typescript (tsc --noEmit) step
 #   ESLINT_MAX_WARNINGS=N in strict mode, fail if eslint reports more than N warnings
 
 set -uo pipefail
@@ -34,6 +36,7 @@ cd "${SCRIPT_DIR}/.." || exit 1
 
 RUN_PRETTIER="${RUN_PRETTIER:-1}"
 RUN_ESLINT="${RUN_ESLINT:-1}"
+RUN_TSC="${RUN_TSC:-1}"
 ESLINT_MAX_WARNINGS="${ESLINT_MAX_WARNINGS:-}"
 
 # File set prettier checks/writes. eslint uses its own flat-config globs + ignores
@@ -145,6 +148,26 @@ if [[ "${RUN_ESLINT}" == "1" ]]; then
   # error, or on exceeding --max-warnings when ESLINT_MAX_WARNINGS is set.
   [[ "${STRICT}" == "1" && "${eslint_rc}" -ne 0 ]] && fail=1
   rm -f "${eslint_log}"
+fi
+
+# ---------------------------------------------------------------- typescript
+if [[ "${RUN_TSC}" == "1" ]]; then
+  section "typescript"
+  tsc_log="$(mktemp)"
+  npx tsc --noEmit >"${tsc_log}" 2>&1
+  tsc_rc=$?
+  # tsc prints one "path(line,col): error TSxxxx: ..." line per error.
+  tsc_errors="$(grep -cE ': error TS' "${tsc_log}" || true)"
+  if [[ "${tsc_rc}" -eq 0 ]]; then
+    echo -e "${GREEN}clean${NC}"
+  else
+    echo -e "${RED}${tsc_errors} type error(s)${NC}"
+    # Always list the errors so CI logs are actionable without --detail.
+    grep -E ': error TS' "${tsc_log}" | sed 's/^/    /'
+    [[ "${DETAIL}" == "1" ]] && { echo; cat "${tsc_log}"; }
+    [[ "${STRICT}" == "1" ]] && fail=1
+  fi
+  rm -f "${tsc_log}"
 fi
 
 # ------------------------------------------------------------------ summary

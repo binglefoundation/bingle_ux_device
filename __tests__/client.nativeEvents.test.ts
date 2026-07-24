@@ -3,15 +3,14 @@ describe('client native event handling', () => {
     jest.resetModules();
 
     const listenerByEvent = new Map<string, (event: any) => void>();
-    const reactNative = require('react-native');
+    const reactNative: any = require('react-native');
     reactNative.NativeModules.BingleJsi =
       reactNative.NativeModules.BingleJsi ?? {};
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(
-        eventName: string,
-        listener: (event: any) => void,
-      ) {
+      .mockImplementation((...args: unknown[]) => {
+        const eventName = args[0] as string;
+        const listener = args[1] as (event: any) => void;
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
@@ -20,8 +19,8 @@ describe('client native event handling', () => {
 
     const listenerCountSpy = jest
       .spyOn(reactNative.DeviceEventEmitter, 'listenerCount')
-      .mockImplementation((eventName: string) =>
-        eventName === 'bingle:onLog' ? 1 : 0,
+      .mockImplementation((...args: unknown[]) =>
+        args[0] === 'bingle:onLog' ? 1 : 0,
       );
 
     const emitSpy = jest.spyOn(reactNative.DeviceEventEmitter, 'emit');
@@ -79,15 +78,14 @@ describe('client native event handling', () => {
     jest.resetModules();
 
     const listenerByEvent = new Map<string, (event: any) => void>();
-    const reactNative = require('react-native');
+    const reactNative: any = require('react-native');
     reactNative.NativeModules.BingleJsi =
       reactNative.NativeModules.BingleJsi ?? {};
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(
-        eventName: string,
-        listener: (event: any) => void,
-      ) {
+      .mockImplementation((...args: unknown[]) => {
+        const eventName = args[0] as string;
+        const listener = args[1] as (event: any) => void;
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
