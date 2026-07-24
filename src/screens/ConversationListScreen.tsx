@@ -349,7 +349,7 @@ const ConversationListScreen = ({ navigation }: any) => {
               <Text style={styles.emptyText}>
                 No conversations yet.{'\n\n'}
                 Search for a contact to start chatting!{'\n'}
-                Try searching for 'relay' or 'echo' to test your connection.
+                Try searching for 'echo' to test your connection.
               </Text>
             </View>
           ) : null
