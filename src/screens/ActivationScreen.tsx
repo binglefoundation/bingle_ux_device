@@ -13,7 +13,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Copy, Check } from 'lucide-react-native';
-import { client, KeypairStatus, HandleTakenError } from '../api/client';
+import {
+  client,
+  KeypairStatus,
+  HandleTakenError,
+  InvalidPassphraseError,
+} from '../api/client';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../constants';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -42,6 +47,9 @@ const ActivationScreen = ({
   const [loading, setLoading] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
   const { showBoundary } = useErrorBoundary();
 
   const refreshStatus = useCallback(async () => {
@@ -83,6 +91,29 @@ const ActivationScreen = ({
     } catch (error: any) {
       if (error?.message === 'NoBlockchain') {
         onBlockchainError();
+      } else {
+        showBoundary(error);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleImport = async () => {
+    if (!importPassphrase.trim()) return;
+    setImportError(null);
+    setLoading(true);
+    try {
+      await client.importKeypair(importPassphrase);
+      setImportPassphrase('');
+      // The imported account may already be funded/registered; let refreshStatus
+      // drive the UI (funding screen, register screen, or straight to Chats).
+      await refreshStatus();
+    } catch (error: any) {
+      if (error?.message === 'NoBlockchain') {
+        onBlockchainError();
+      } else if (error instanceof InvalidPassphraseError) {
+        setImportError(error.message);
       } else {
         showBoundary(error);
       }
@@ -189,6 +220,53 @@ const ActivationScreen = ({
                 <Text style={styles.buttonText}>Generate Keypair</Text>
               )}
             </TouchableOpacity>
+
+            {!importing ? (
+              <TouchableOpacity
+                onPress={() => setImporting(true)}
+                style={styles.linkButton}
+                testID="import-passphrase-toggle"
+              >
+                <Text style={styles.linkText}>Import existing passphrase</Text>
+              </TouchableOpacity>
+            ) : (
+              <View>
+                <Text style={styles.description}>
+                  Enter the 25-word recovery phrase of an existing Bingle
+                  account.
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="word1 word2 … word25"
+                  value={importPassphrase}
+                  onChangeText={value => {
+                    setImportPassphrase(value);
+                    if (importError) {
+                      setImportError(null);
+                    }
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  multiline
+                  testID="import-passphrase-input"
+                />
+                {importError && (
+                  <Text style={styles.errorText}>{importError}</Text>
+                )}
+                <TouchableOpacity
+                  style={styles.button}
+                  onPress={handleImport}
+                  disabled={loading}
+                  testID="import-passphrase-submit"
+                >
+                  {loading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.buttonText}>Import</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         )}
 

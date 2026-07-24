@@ -61,6 +61,10 @@ jest.mock('react-native-bingle-jsi', () => ({
       canonical_handle: 'Mock_Handle',
     })),
     generateKeypair: jest.fn(async () => undefined),
+    importKeypair: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
     registerKeypair: jest.fn(async () => undefined),
   },
   BingleJsiError: MockBingleJsiError,

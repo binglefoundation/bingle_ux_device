@@ -35,6 +35,18 @@ export class HandleTakenError extends Error {
   }
 }
 
+// Thrown by importKeypair when the supplied passphrase is not a valid 25-word
+// Algorand mnemonic, so the UI can show a friendly message rather than a raw
+// backend error.
+export class InvalidPassphraseError extends Error {
+  constructor(
+    message = 'That passphrase is not a valid 25-word recovery phrase',
+  ) {
+    super(message);
+    this.name = 'InvalidPassphrase';
+  }
+}
+
 export interface Contact {
   id: string;
   name: string;
@@ -73,6 +85,8 @@ export interface BingleClient {
     handle?: string;
   }>;
   generateKeypair(): Promise<void>;
+  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3). */
+  importKeypair(passphrase: string): Promise<void>;
   registerKeypair(handle: string): Promise<void>;
   getNatType(): Promise<string>;
   /** The network ("mainnet" / "testnet") from the loaded node config, or null. */
@@ -529,6 +543,28 @@ class JsiBingleClient implements BingleClient {
         throw new Error('NoBlockchain');
       }
       throw error;
+    }
+  }
+
+  // Import an existing account from its 25-word passphrase and make it the
+  // current keypair (issue #3). Whitespace is normalised (mnemonics are
+  // lowercase, space-separated words); the passphrase is never logged. An
+  // invalid mnemonic surfaces as InvalidPassphraseError for the UI.
+  async importKeypair(passphrase: string) {
+    await ensureInitialized();
+    const normalized = passphrase.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (normalized.split(' ').length !== 25) {
+      throw new InvalidPassphraseError();
+    }
+    try {
+      await BingleJsi.importKeypair(normalized);
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
+      // The backend rejects a malformed/invalid mnemonic; present it uniformly.
+      throw new InvalidPassphraseError();
     }
   }
 
