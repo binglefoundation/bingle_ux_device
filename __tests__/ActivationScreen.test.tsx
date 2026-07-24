@@ -44,8 +44,7 @@ describe('ActivationScreen', () => {
       status: 'FUNDED',
       requiredAlgo: 1.5,
       address: 'TEST_ADDRESS',
-      handle: null,
-      passphrase: null,
+      handle: undefined,
     });
 
     const registerMock = jest
@@ -138,15 +137,13 @@ describe('ActivationScreen', () => {
               status: 'UNFUNDED',
               requiredAlgo: 0.5,
               address: 'TEST_ADDRESS',
-              handle: null,
-              passphrase: null,
+              handle: undefined,
             }
           : {
               status: 'FUNDED',
               requiredAlgo: 1.5,
               address: 'TEST_ADDRESS',
-              handle: null,
-              passphrase: null,
+              handle: undefined,
             },
       );
 
@@ -215,8 +212,7 @@ describe('ActivationScreen', () => {
       status: 'UNFUNDED',
       requiredAlgo: 0.3,
       address: 'TEST_ADDRESS',
-      handle: null,
-      passphrase: null,
+      handle: undefined,
     });
 
     const openUrlMock = jest
@@ -282,8 +278,7 @@ describe('ActivationScreen', () => {
       status: 'UNFUNDED',
       requiredAlgo: 0.7249,
       address: 'TEST_ADDRESS',
-      handle: null,
-      passphrase: null,
+      handle: undefined,
     });
 
     const openUrlMock = jest
@@ -348,8 +343,7 @@ describe('ActivationScreen', () => {
       status: 'UNFUNDED',
       requiredAlgo: 0.72,
       address: 'TEST_ADDRESS',
-      handle: null,
-      passphrase: null,
+      handle: undefined,
     });
 
     const onActivated = jest.fn();

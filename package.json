@@ -6,6 +6,7 @@
     "android": "bash scripts/run_android.sh",
     "ios": "bash scripts/run_ios.sh",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "quality": "bash scripts/run_quality_checks.sh",
     "quality:strict": "bash scripts/run_quality_checks.sh --strict",
     "quality:fix": "bash scripts/run_quality_checks.sh fix",

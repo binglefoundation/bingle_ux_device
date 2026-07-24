@@ -8,7 +8,13 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
 
   return {
     __esModule: true,
-    default: ({ children, visible }) =>
+    default: ({
+      children,
+      visible,
+    }: {
+      children?: React.ReactNode;
+      visible?: boolean;
+    }) =>
       visible
         ? ReactActual.createElement(ReactActual.Fragment, null, children)
         : null,

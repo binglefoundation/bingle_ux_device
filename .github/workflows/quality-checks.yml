@@ -1,17 +1,17 @@
 name: Quality checks
 
 # Runs on pull requests:
-#   - prettier + eslint via scripts/run_quality_checks.sh --strict
+#   - prettier + eslint + tsc via scripts/run_quality_checks.sh --strict
 #   - the jest test suite
 on:
   pull_request:
-    branches: [master]
+    branches: [staging, master]
   # Allow manual runs from the Actions tab.
   workflow_dispatch:
 
 jobs:
   quality:
-    name: prettier + eslint
+    name: prettier + eslint + tsc
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,15 +22,11 @@ jobs:
         with:
           node-version: 22
 
-      # The app depends on react-native-bingle-jsi via a local `file:` path to a
-      # sibling checkout that is not present in CI, so `npm ci` cannot link it.
-      # eslint/prettier do not need that native package to lint (no import
-      # resolution rule is enabled), so drop it and install the rest from the
-      # registry. This keeps the lint job self-contained.
+      # react-native-bingle-jsi is a published npm package, so it installs from
+      # the registry like any other dependency. It's required here because
+      # `tsc --noEmit` resolves the module's types from node_modules.
       - name: Install toolchain
-        run: |
-          npm pkg delete dependencies.react-native-bingle-jsi
-          npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Run quality checks (strict)
         run: bash scripts/run_quality_checks.sh --strict
@@ -51,13 +47,12 @@ jobs:
         with:
           node-version: 22
 
-      # Same as above: the native jsi package is not available in CI. The test
-      # suite mocks it (jest.setup.js) and jest resolves it to a stub via
-      # moduleNameMapper, so dropping the dependency here is safe.
+      # The test suite never touches the real jsi package: jest.setup.js mocks it
+      # and jest.config.js maps it to a stub via moduleNameMapper. Installing it
+      # from the registry is harmless and keeps the install consistent with the
+      # quality job.
       - name: Install dependencies
-        run: |
-          npm pkg delete dependencies.react-native-bingle-jsi
-          npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       # --runInBand keeps the timing-sensitive async suites deterministic on the
       # 2-core runners (they can flake under parallel workers); --ci disables

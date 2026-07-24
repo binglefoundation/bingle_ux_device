@@ -126,7 +126,7 @@ describe('client getMessages cipher suite mapping', () => {
       { id: 'BOB_ID', handle: 'bob' },
     ]);
 
-    let resolveMessages;
+    let resolveMessages: ((value: unknown) => void) | undefined;
     BingleJsi.getMessages.mockImplementation(
       () =>
         new Promise(resolve => {
@@ -137,13 +137,13 @@ describe('client getMessages cipher suite mapping', () => {
     const alicePromise = client.getMessages('alice');
     const bobPromise = client.getMessages('bob');
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise<void>(resolve => setTimeout(() => resolve(), 0));
 
     expect(BingleJsi.getMessages).toHaveBeenCalledTimes(1);
     expect(BingleJsi.keypairStatus).toHaveBeenCalledTimes(1);
     expect(BingleJsi.getContacts).toHaveBeenCalledTimes(1);
 
-    resolveMessages([
+    resolveMessages!([
       {
         sender_handle: 'alice',
         recipient_handles: ['me-handle'],
@@ -173,16 +173,15 @@ describe('client getMessages cipher suite mapping', () => {
     jest.resetModules();
 
     const listenerByEvent = new Map<string, (event: any) => void>();
-    const reactNative = require('react-native');
+    const reactNative: any = require('react-native');
     reactNative.NativeModules.BingleJsi =
       reactNative.NativeModules.BingleJsi ?? {};
 
     const addListenerSpy = jest
       .spyOn(reactNative.NativeEventEmitter.prototype, 'addListener')
-      .mockImplementation(function addListener(
-        eventName: string,
-        listener: (event: any) => void,
-      ) {
+      .mockImplementation((...args: unknown[]) => {
+        const eventName = args[0] as string;
+        const listener = args[1] as (event: any) => void;
         listenerByEvent.set(eventName, listener);
         return {
           remove: jest.fn(),
@@ -219,13 +218,13 @@ describe('client getMessages cipher suite mapping', () => {
       ]);
 
     const messagesPromise = client.getMessages('alice');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise<void>(resolve => setTimeout(() => resolve(), 0));
 
     const onMessage = listenerByEvent.get('onMessage');
     expect(onMessage).toBeDefined();
     onMessage?.({ sender_handle: 'alice', sender_id: 'ALICE_ID' });
 
-    resolveFirstRead?.([
+    (resolveFirstRead as ((value: any[]) => void) | null)?.([
       {
         sender_handle: 'alice',
         recipient_handles: ['me-handle'],
