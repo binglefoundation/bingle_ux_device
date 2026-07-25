@@ -553,8 +553,15 @@ class JsiBingleClient implements BingleClient {
   async importKeypair(passphrase: string) {
     await ensureInitialized();
     const normalized = passphrase.trim().replace(/\s+/g, ' ').toLowerCase();
-    if (normalized.split(' ').length !== 25) {
-      throw new InvalidPassphraseError();
+    const wordCount =
+      normalized.length === 0 ? 0 : normalized.split(' ').length;
+    // Word-count feedback first, so a dropped/extra word gives an actionable
+    // message rather than a generic "invalid phrase". The passphrase is never
+    // logged; the count is safe to surface.
+    if (wordCount !== 25) {
+      throw new InvalidPassphraseError(
+        `A recovery phrase has 25 words — you entered ${wordCount}.`,
+      );
     }
     try {
       await BingleJsi.importKeypair(normalized);
@@ -563,8 +570,11 @@ class JsiBingleClient implements BingleClient {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
       }
-      // The backend rejects a malformed/invalid mnemonic; present it uniformly.
-      throw new InvalidPassphraseError();
+      // 25 words but the backend rejected them (checksum/unknown word): the
+      // phrase is well-formed but not a valid Algorand mnemonic.
+      throw new InvalidPassphraseError(
+        'That recovery phrase is not valid — check the words and their order.',
+      );
     }
   }
 
