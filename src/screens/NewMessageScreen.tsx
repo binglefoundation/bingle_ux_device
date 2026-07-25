@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvatarPlaceholder } from '../components/Icons';
 import { client, Contact } from '../api/client';
+import { useTransportNonce } from '../hooks/useTransportNonce';
 import styles from './NewMessageScreen.scss';
 
 const NewMessageScreen = ({ navigation }: any) => {
@@ -19,6 +20,9 @@ const NewMessageScreen = ({ navigation }: any) => {
   // True when a remote (blockchain-backed) handle lookup was wanted but the
   // transport was down, so we skipped it and hint the user is offline.
   const [lookupOffline, setLookupOffline] = useState(false);
+  // Bumps when the transport comes up so the transport-gated lookup below
+  // re-runs rather than leaving a stale "offline" hint.
+  const transportNonce = useTransportNonce();
 
   useEffect(() => {
     const searchContacts = async () => {
@@ -94,7 +98,7 @@ const NewMessageScreen = ({ navigation }: any) => {
 
     const timeoutId = setTimeout(searchContacts, 300);
     return () => clearTimeout(timeoutId);
-  }, [recipient]);
+  }, [recipient, transportNonce]);
 
   const handleSelect = async (contact: Contact) => {
     try {
@@ -132,6 +136,10 @@ const NewMessageScreen = ({ navigation }: any) => {
           onChangeText={setRecipient}
           autoFocus
           autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="off"
+          textContentType="none"
         />
       </View>
 

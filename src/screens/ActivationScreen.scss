@@ -134,6 +134,32 @@
   margin-bottom: 16px;
 }
 
+.importToggle {
+  margin-top: 8px;
+}
+
+.importCancel {
+  margin-top: 6px;
+}
+
+.importPage {
+  flex: 1;
+  padding: 24px;
+  align-items: center;
+}
+
+.importInput {
+  width: 100%;
+  flex: 1;
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 17px;
+  line-height: 24px;
+  margin-bottom: 16px;
+}
+
 .errorText {
   width: 100%;
   color: #d70015;

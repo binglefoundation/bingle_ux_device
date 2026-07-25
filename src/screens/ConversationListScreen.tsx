@@ -19,6 +19,7 @@ import { client, Conversation, Contact } from '../api/client';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
+import { useTransportNonce } from '../hooks/useTransportNonce';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
 
@@ -71,6 +72,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   const { myHandle, isActive: isKeypairActive } = useAccount();
   const { showBoundary } = useErrorBoundary();
   const menu = useAppMenu(isKeypairActive, showBoundary);
+  // Bumps when the transport comes up, so the offline/lookup check below
+  // re-runs instead of staying stuck on a stale "offline" hint.
+  const transportNonce = useTransportNonce();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -177,7 +181,7 @@ const ConversationListScreen = ({ navigation }: any) => {
 
     const debounce = setTimeout(doLookup, 500);
     return () => clearTimeout(debounce);
-  }, [searchQuery, conversations]);
+  }, [searchQuery, conversations, transportNonce]);
 
   const normalizedSearchQuery = normalizeHandleForMatch(
     searchQuery.startsWith('@') ? searchQuery.substring(1) : searchQuery,
@@ -320,6 +324,11 @@ const ConversationListScreen = ({ navigation }: any) => {
                 placeholderTextColor="#8E8E93"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
+                textContentType="none"
               />
             </View>
           </View>

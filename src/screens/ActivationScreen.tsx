@@ -9,6 +9,7 @@ import {
   ScrollView,
   Platform,
   Linking,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -106,6 +107,7 @@ const ActivationScreen = ({
     try {
       await client.importKeypair(importPassphrase);
       setImportPassphrase('');
+      setImporting(false);
       // The imported account may already be funded/registered; let refreshStatus
       // drive the UI (funding screen, register screen, or straight to Chats).
       await refreshStatus();
@@ -193,6 +195,73 @@ const ActivationScreen = ({
     }
   };
 
+  if (importing) {
+    return (
+      <View
+        style={[
+          styles.container,
+          { paddingTop: insets.top, paddingBottom: insets.bottom },
+        ]}
+      >
+        <KeyboardAvoidingView
+          style={styles.importPage}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Text style={styles.title}>Import account</Text>
+          <Text style={styles.description}>
+            Enter the 25-word recovery phrase of an existing Bingle account.
+          </Text>
+          <TextInput
+            style={styles.importInput}
+            placeholder="word1 word2 … word25"
+            placeholderTextColor="#8E8E93"
+            value={importPassphrase}
+            onChangeText={value => {
+              setImportPassphrase(value);
+              if (importError) {
+                setImportError(null);
+              }
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
+            textContentType="none"
+            keyboardType="default"
+            multiline
+            textAlignVertical="top"
+            editable={!loading}
+            testID="import-passphrase-input"
+          />
+          {importError && <Text style={styles.errorText}>{importError}</Text>}
+          <TouchableOpacity
+            style={styles.button}
+            onPress={handleImport}
+            disabled={loading}
+            testID="import-passphrase-submit"
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.buttonText}>Import</Text>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              setImporting(false);
+              setImportError(null);
+            }}
+            style={[styles.linkButton, styles.importCancel]}
+            disabled={loading}
+            testID="import-passphrase-cancel"
+          >
+            <Text style={styles.linkText}>Cancel</Text>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </View>
+    );
+  }
+
   return (
     <View
       style={[
@@ -221,52 +290,16 @@ const ActivationScreen = ({
               )}
             </TouchableOpacity>
 
-            {!importing ? (
-              <TouchableOpacity
-                onPress={() => setImporting(true)}
-                style={styles.linkButton}
-                testID="import-passphrase-toggle"
-              >
-                <Text style={styles.linkText}>Import existing passphrase</Text>
-              </TouchableOpacity>
-            ) : (
-              <View>
-                <Text style={styles.description}>
-                  Enter the 25-word recovery phrase of an existing Bingle
-                  account.
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="word1 word2 … word25"
-                  value={importPassphrase}
-                  onChangeText={value => {
-                    setImportPassphrase(value);
-                    if (importError) {
-                      setImportError(null);
-                    }
-                  }}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  multiline
-                  testID="import-passphrase-input"
-                />
-                {importError && (
-                  <Text style={styles.errorText}>{importError}</Text>
-                )}
-                <TouchableOpacity
-                  style={styles.button}
-                  onPress={handleImport}
-                  disabled={loading}
-                  testID="import-passphrase-submit"
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.buttonText}>Import</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            )}
+            <TouchableOpacity
+              onPress={() => {
+                setImportError(null);
+                setImporting(true);
+              }}
+              style={[styles.linkButton, styles.importToggle]}
+              testID="import-passphrase-toggle"
+            >
+              <Text style={styles.linkText}>Import existing passphrase</Text>
+            </TouchableOpacity>
           </View>
         )}
 
