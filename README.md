@@ -109,6 +109,9 @@ npx react-native run-ios --device "Your Device Name"
 
 (To find devices use `xcrun xctrace list devices`.) Use the name without the version, e.g. "Brians iPhone".
 
+To build a **standalone, signed `.ipa`** you can hand to one or more devices (without tethering
+to Metro), use `npm run build:ipa` — see **[IOS_DEPLOY.md](IOS_DEPLOY.md)**.
+
 ### Android (in development — unsupported)
 
 Android support is **currently in development and unsupported**. The `run:android` script and
