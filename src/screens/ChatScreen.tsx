@@ -82,9 +82,16 @@ type MetadataPopoverState = {
 // A live send that fails for a transient/connectivity reason is recoverable: we
 // fall back to the pending queue (the background drain loop keeps retrying
 // delivery) rather than tearing the whole screen down through the ErrorBoundary.
+//
+// This deliberately covers delivery failures where the transport *looked* up
+// (e.g. NATRestricted) but the peer never responded — the reliable DTLS
+// transport reports these as "no ACK_COMPLETE received…", "Sending is failing",
+// or a wrapped "Retryable error" (bingle_rust #40/#41). Those are the normal
+// "recipient offline" case and must queue as a pending bubble, not raise an
+// error+retry popup (issue #14). Only genuinely unexpected errors escalate.
 const isTransientSendError = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : String(error);
-  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout/i.test(
+  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout|timed out|ACK_COMPLETE|Sending is failing|Retryable|send failed|send_to_peer|NoConnection|no corner node|not delivered|no route/i.test(
     message,
   );
 };

@@ -134,6 +134,30 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
+  // Issue #14: NAT looks connected (NATRestricted) but the peer never responds.
+  // The reliable transport rejects with these signatures; each must queue as a
+  // pending bubble, not raise the error+retry popup.
+  it.each([
+    'no ACK_COMPLETE received after 3 retries for tx_id=115',
+    '[DtlsReliablePacketTransport::send] timed out waiting 2s for ACK_COMPLETE tx_id=115',
+    'Sending is failing',
+    'Retryable error: [DtlsReliablePacketTransport::send] no ACK_COMPLETE received after 3 retries',
+  ])('queues (no popup) when a live send fails with %p', async errorMessage => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('NATRestricted');
+    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
+      new Error(errorMessage),
+    );
+
+    const testRenderer = await renderChat();
+    await send(testRenderer, 'hello there');
+
+    expect(client.sendMessageToHandle).toHaveBeenCalledTimes(1);
+    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
+    expect(mockShowBoundary).not.toHaveBeenCalled();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
   it('escalates a genuinely fatal live send error to the ErrorBoundary', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
     (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
