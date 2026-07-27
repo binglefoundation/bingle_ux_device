@@ -16,6 +16,7 @@ import {
 } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Conversation, Contact } from '../api/client';
+import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
@@ -280,14 +281,23 @@ const ConversationListScreen = ({ navigation }: any) => {
               Bingle{myHandle ? ` (${myHandle})` : ''}
             </Text>
             {network ? (
-              <Text
-                style={styles.networkLabel}
-                numberOfLines={1}
-                testID="conversation-network-label"
-              >
-                {' '}
-                {network}
-              </Text>
+              <View style={styles.networkRow}>
+                <Text
+                  style={styles.networkLabel}
+                  numberOfLines={1}
+                  testID="conversation-network-label"
+                >
+                  {' '}
+                  {network}
+                </Text>
+                <Text
+                  style={styles.versionLabel}
+                  numberOfLines={1}
+                  testID="conversation-version-label"
+                >
+                  {APP_VERSION}
+                </Text>
+              </View>
             ) : null}
           </View>
         </View>
@@ -369,6 +379,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         menu={menu}
         topOffset={insets.top + 44}
         testIDPrefix="conversation"
+        onAbout={() => navigation.navigate('About')}
       />
     </View>
   );

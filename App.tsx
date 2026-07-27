@@ -13,6 +13,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import ConversationListScreen from './src/screens/ConversationListScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import NewMessageScreen from './src/screens/NewMessageScreen';
+import AboutScreen from './src/screens/AboutScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
@@ -232,6 +233,11 @@ function App() {
                 />
                 <Stack.Screen name="Chat" component={ChatScreen} />
                 <Stack.Screen name="NewMessage" component={NewMessageScreen} />
+                <Stack.Screen
+                  name="About"
+                  component={AboutScreen}
+                  options={{ presentation: 'modal' }}
+                />
               </Stack.Navigator>
             </NavigationContainer>
           </AccountContext.Provider>

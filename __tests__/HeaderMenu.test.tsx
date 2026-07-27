@@ -52,6 +52,7 @@ describe('Header menu actions', () => {
       handle: 'alice',
     });
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
+    jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
     jest.spyOn(client, 'getExportedKey').mockResolvedValue({
       id: 'EXPORT_ADDR',
       passphrase: 'alpha bravo charlie delta',
@@ -263,6 +264,85 @@ describe('Header menu actions', () => {
     expect(
       renderer!.root.findAllByProps({ testID: 'chat-export-key-overlay' }),
     ).toHaveLength(0);
+
+    ReactTestRenderer.act(() => {
+      renderer!.unmount();
+    });
+  });
+
+  it('opens the About screen from the conversation list menu', async () => {
+    const navigation = { navigate: jest.fn() };
+    let renderer: ReactTestRenderer.ReactTestRenderer;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={activeAccount}>
+          <ConversationListScreen navigation={navigation} />
+        </AccountContext.Provider>,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+
+    // The header shows the network next to the app version, e.g. "mainnet 0.2.5".
+    const headerText = renderer!.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
+    expect(headerText).toContain('mainnet');
+
+    ReactTestRenderer.act(() => {
+      renderer!.root
+        .findByProps({ testID: 'conversation-header-menu-button' })
+        .props.onPress();
+    });
+
+    ReactTestRenderer.act(() => {
+      renderer!.root
+        .findByProps({ testID: 'conversation-menu-option-about' })
+        .props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('About');
+
+    ReactTestRenderer.act(() => {
+      renderer!.unmount();
+    });
+  });
+
+  it('opens the About screen from the chat menu', async () => {
+    const navigation = { goBack: jest.fn(), navigate: jest.fn() };
+    const route = { params: { handle: 'alice', name: 'Alice' } };
+    let renderer: ReactTestRenderer.ReactTestRenderer;
+
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <AccountContext.Provider value={activeAccount}>
+          <ChatScreen route={route} navigation={navigation} />
+        </AccountContext.Provider>,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+
+    ReactTestRenderer.act(() => {
+      renderer!.root
+        .findByProps({ testID: 'chat-header-menu-button' })
+        .props.onPress();
+    });
+
+    ReactTestRenderer.act(() => {
+      renderer!.root
+        .findByProps({ testID: 'chat-menu-option-about' })
+        .props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('About');
 
     ReactTestRenderer.act(() => {
       renderer!.unmount();

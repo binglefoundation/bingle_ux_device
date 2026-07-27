@@ -37,6 +37,7 @@ import {
 } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
 import { client, Message } from '../api/client';
+import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
@@ -104,6 +105,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [natType, setNatType] = useState<string>('Unknown');
+  const [network, setNetwork] = useState<string | null>(null);
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
   const { isActive: isKeypairActive } = useAccount();
@@ -134,11 +136,13 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData] = await Promise.all([
+      const [messagesData, natTypeData, networkData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
+        client.getNetwork(),
       ]);
       setMessages(messagesData);
+      setNetwork(networkData);
 
       // getNatType() reports "Unknown" both at cold start and while UDP is
       // STUN-blocked by a connectivity outage. On WiFi loss the backend keeps
@@ -455,6 +459,22 @@ const ChatScreen = ({ route, navigation }: any) => {
           >
             {name}
           </Text>
+          <View style={styles.headerSubtitleRow}>
+            <Text
+              style={styles.headerSubtitle}
+              numberOfLines={1}
+              testID="chat-network-label"
+            >
+              {network ?? ''}
+            </Text>
+            <Text
+              style={styles.headerVersion}
+              numberOfLines={1}
+              testID="chat-version-label"
+            >
+              {APP_VERSION}
+            </Text>
+          </View>
         </View>
         <View style={styles.headerRight}>
           <NatIndicator natType={natType} size={20} />
@@ -535,7 +555,12 @@ const ChatScreen = ({ route, navigation }: any) => {
         onDismiss={closeMetadataPopover}
       />
 
-      <AppMenu menu={menu} topOffset={insets.top + 44} testIDPrefix="chat" />
+      <AppMenu
+        menu={menu}
+        topOffset={insets.top + 44}
+        testIDPrefix="chat"
+        onAbout={() => navigation.navigate('About')}
+      />
     </View>
   );
 };

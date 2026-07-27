@@ -72,6 +72,14 @@ export interface Conversation {
   lastMessage?: Message;
 }
 
+/** Build/version details for the native Bingle core (from BingleJsi.version()). */
+export interface VersionInfo {
+  version: string;
+  gitSha: string | null;
+  buildTimestamp: string;
+  buildNumber: string;
+}
+
 export interface ExportedKey {
   id: string;
   passphrase: string;
@@ -91,6 +99,8 @@ export interface BingleClient {
   getNatType(): Promise<string>;
   /** The network ("mainnet" / "testnet") from the loaded node config, or null. */
   getNetwork(): Promise<string | null>;
+  /** Build/version details for the native Bingle core (for the About screen). */
+  getVersion(): Promise<VersionInfo>;
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
   getMessages(handle: string): Promise<Message[]>;
@@ -651,6 +661,17 @@ class JsiBingleClient implements BingleClient {
   async getNetwork() {
     await ensureInitialized();
     return selectedNetwork;
+  }
+
+  async getVersion(): Promise<VersionInfo> {
+    await ensureInitialized();
+    const resp = await BingleJsi.version();
+    return {
+      version: resp.version,
+      gitSha: resp.git_sha ?? null,
+      buildTimestamp: resp.build_timestamp,
+      buildNumber: resp.build_number,
+    };
   }
 
   async getContacts() {

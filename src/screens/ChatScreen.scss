@@ -43,6 +43,28 @@
   margin-top: 2px;
 }
 
+.headerSubtitleRow {
+  flex-direction: row;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1px;
+}
+
+.headerSubtitle {
+  font-size: 10px;
+  color: $ios-gray;
+  text-transform: capitalize;
+  flex-shrink: 1;
+}
+
+.headerVersion {
+  font-size: 10px;
+  color: $ios-gray;
+  text-align: right;
+  margin-left: 8px;
+}
+
 .headerRight {
   flex-direction: row;
   align-items: center;
