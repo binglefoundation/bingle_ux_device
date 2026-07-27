@@ -35,7 +35,7 @@
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.24.0",
     "react-native-svg": "^15.15.4",
-    "react-native-bingle-jsi": "^0.2.4"
+    "react-native-bingle-jsi": "file:../bingle_rust/bingle_jsi"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0",
