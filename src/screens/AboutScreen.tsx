@@ -1,0 +1,137 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Linking,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackIcon, BingleIcon } from '../components/Icons';
+import { client, VersionInfo } from '../api/client';
+import {
+  APP_VERSION,
+  LICENSE_LINE,
+  REPO_URL_APP,
+  REPO_URL_CORE,
+  formatNetworkVersion,
+} from '../constants';
+import styles from './AboutScreen.scss';
+
+const AboutScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
+  const [network, setNetwork] = useState<string | null>(null);
+  const [version, setVersion] = useState<VersionInfo | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      // The About screen is informational; a failed core version() call should
+      // degrade to "unavailable" rather than tear down the screen.
+      const [networkData, versionData] = await Promise.all([
+        client.getNetwork().catch(() => null),
+        client.getVersion().catch(() => null),
+      ]);
+      if (!cancelled) {
+        setNetwork(networkData);
+        setVersion(versionData);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const openLink = (url: string) => {
+    Linking.openURL(url).catch(() => {});
+  };
+
+  const renderRow = (label: string, value: string) => (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue} selectable>
+        {value}
+      </Text>
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          testID="about-back-button"
+        >
+          <BackIcon size={24} />
+          <Text style={styles.backText}>Close</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>About</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={[
+          styles.bodyContent,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+      >
+        <View style={styles.brand}>
+          <BingleIcon size={56} />
+          <Text style={styles.brandName}>Bingle</Text>
+          <Text style={styles.brandVersion} testID="about-app-version">
+            {formatNetworkVersion(network)}
+          </Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>App</Text>
+          {renderRow('Version', APP_VERSION)}
+          {renderRow('Network', network ?? 'Unknown')}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Core (bingle_rust)</Text>
+          {version ? (
+            <>
+              {renderRow('Version', version.version)}
+              {renderRow('Git SHA', version.gitSha ?? '—')}
+              {renderRow('Build', version.buildNumber)}
+              {renderRow('Built', version.buildTimestamp)}
+            </>
+          ) : (
+            <Text style={styles.unavailable} testID="about-core-unavailable">
+              Version information unavailable.
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Source</Text>
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => openLink(REPO_URL_APP)}
+            testID="about-link-app"
+          >
+            <Text style={styles.linkText}>App on GitHub</Text>
+            <Text style={styles.linkUrl}>{REPO_URL_APP}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => openLink(REPO_URL_CORE)}
+            testID="about-link-core"
+          >
+            <Text style={styles.linkText}>Core on GitHub</Text>
+            <Text style={styles.linkUrl}>{REPO_URL_CORE}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.license}>{LICENSE_LINE}</Text>
+      </ScrollView>
+    </View>
+  );
+};
+
+export default AboutScreen;

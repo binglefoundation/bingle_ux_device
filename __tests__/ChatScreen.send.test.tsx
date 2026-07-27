@@ -27,6 +27,7 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     jest.spyOn(client, 'sendMessageToHandle').mockResolvedValue(undefined);
     jest.spyOn(client, 'queueMessage').mockResolvedValue(undefined);
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
+    jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
   });
 
   afterEach(() => {

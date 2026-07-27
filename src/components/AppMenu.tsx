@@ -10,6 +10,8 @@ interface AppMenuProps {
   topOffset: number;
   /** Prefix for testIDs, e.g. "conversation" or "chat". */
   testIDPrefix: string;
+  /** Opens the About screen; the menu closes itself first. */
+  onAbout: () => void;
 }
 
 /**
@@ -17,7 +19,12 @@ interface AppMenuProps {
  * overlay, rendered by both the Conversation list and Chat screens. State and
  * actions live in the useAppMenu hook; this component only renders them.
  */
-const AppMenu: React.FC<AppMenuProps> = ({ menu, topOffset, testIDPrefix }) => {
+const AppMenu: React.FC<AppMenuProps> = ({
+  menu,
+  topOffset,
+  testIDPrefix,
+  onAbout,
+}) => {
   const {
     isMenuVisible,
     setIsMenuVisible,
@@ -81,6 +88,20 @@ const AppMenu: React.FC<AppMenuProps> = ({ menu, topOffset, testIDPrefix }) => {
               >
                 Export Key
               </Text>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => {
+                if (isRestarting || isExportingKey) {
+                  return;
+                }
+                setIsMenuVisible(false);
+                onAbout();
+              }}
+              testID={`${testIDPrefix}-menu-option-about`}
+            >
+              <Text style={styles.menuItemText}>About</Text>
             </TouchableOpacity>
           </View>
         </>

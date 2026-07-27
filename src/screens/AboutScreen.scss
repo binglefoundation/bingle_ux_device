@@ -1,0 +1,133 @@
+@use "../styles/variables" as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+}
+
+.header {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-horizontal: 8px;
+  padding-bottom: 2px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.backButton {
+  flex-direction: row;
+  align-items: center;
+  width: 96px;
+}
+
+.backText {
+  color: $ios-blue;
+  font-size: 17px;
+  margin-left: -2px;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.headerSpacer {
+  width: 96px;
+}
+
+.body {
+  flex: 1;
+}
+
+.bodyContent {
+  padding-horizontal: 20px;
+}
+
+.brand {
+  align-items: center;
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+.brandName {
+  font-size: 24px;
+  font-weight: 700;
+  color: $ios-black;
+  margin-top: 8px;
+}
+
+.brandVersion {
+  font-size: 14px;
+  color: $ios-gray;
+  margin-top: 2px;
+  text-transform: capitalize;
+}
+
+.section {
+  margin-top: 20px;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: $ios-gray;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-vertical: 6px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.rowLabel {
+  font-size: 15px;
+  color: $ios-black;
+}
+
+.rowValue {
+  font-size: 14px;
+  color: $ios-gray;
+  font-family: Menlo;
+  flex-shrink: 1;
+  text-align: right;
+  margin-left: 12px;
+}
+
+.unavailable {
+  font-size: 14px;
+  color: $ios-gray;
+  padding-vertical: 6px;
+}
+
+.linkRow {
+  padding-vertical: 8px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.linkText {
+  font-size: 15px;
+  color: $ios-blue;
+  font-weight: 500;
+}
+
+.linkUrl {
+  font-size: 12px;
+  color: $ios-gray;
+  margin-top: 2px;
+}
+
+.license {
+  margin-top: 28px;
+  font-size: 12px;
+  color: $ios-gray;
+  text-align: center;
+}

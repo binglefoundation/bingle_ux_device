@@ -30,10 +30,25 @@
   flex-shrink: 1;
 }
 
+.networkRow {
+  flex-direction: row;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .networkLabel {
   font-size: 11px;
   color: $ios-gray;
   text-transform: capitalize;
+  flex-shrink: 1;
+}
+
+.versionLabel {
+  font-size: 11px;
+  color: $ios-gray;
+  text-align: right;
+  margin-left: 8px;
 }
 
 .headerActions {

@@ -44,6 +44,12 @@ jest.mock('react-native-bingle-jsi', () => ({
       debug: false,
     })),
     getNatType: jest.fn(async () => ({ nat_type: 'Unknown' })),
+    version: jest.fn(async () => ({
+      version: '0.2.5',
+      git_sha: 'abc1234',
+      build_timestamp: '2026-07-27T00:00:00Z',
+      build_number: '42',
+    })),
     getContacts: jest.fn(async () => []),
     addContact: jest.fn(async () => undefined),
     getMessages: jest.fn(async () => []),

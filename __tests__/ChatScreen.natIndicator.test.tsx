@@ -28,6 +28,7 @@ describe('ChatScreen NAT indicator during an outage', () => {
       handle: 'me',
     });
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
+    jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
   });
 
   afterEach(() => {
