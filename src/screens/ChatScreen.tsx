@@ -139,7 +139,26 @@ const ChatScreen = ({ route, navigation }: any) => {
         client.getNatType(),
       ]);
       setMessages(messagesData);
-      setNatType(natTypeData);
+
+      // getNatType() reports "Unknown" both at cold start and while UDP is
+      // STUN-blocked by a connectivity outage. On WiFi loss the backend keeps
+      // "listening" and never emits an onListening(false) we could key off, so
+      // the indicator would otherwise sit on the ambiguous startup "Unknown"
+      // state for the whole outage (issue #2). Disambiguate: when the type is
+      // still Unknown, probe reachability and show NoConnection if the transport
+      // is actually down. A real NAT type (Restricted/…) is authoritative and
+      // used as-is without the extra probe.
+      if (natTypeData === 'Unknown') {
+        let reachable = false;
+        try {
+          reachable = await client.networkAvailable(false);
+        } catch {
+          reachable = false;
+        }
+        setNatType(reachable ? 'Unknown' : 'NoConnection');
+      } else {
+        setNatType(natTypeData);
+      }
     } catch (error) {
       showBoundary(error);
     }
