@@ -4,6 +4,8 @@ import {
   useColorScheme,
   ActivityIndicator,
   DeviceEventEmitter,
+  AppState,
+  AppStateStatus,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
@@ -37,6 +39,10 @@ function App() {
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const engineStartedRef = useRef(false);
+  // Last seen AppState, so the lifecycle listener can tell a real
+  // foreground/background transition from the transient 'inactive' flickers iOS
+  // emits (app switcher, incoming call).
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   // Mirror of isActivated readable from event/timer callbacks without stale
   // closures, so we can tell an already-ACTIVE session from first-run.
   const isActivatedRef = useRef(isActivated);
@@ -151,6 +157,31 @@ function App() {
       errorSub.remove();
       upgradeSub.remove();
     };
+  }, []);
+
+  // Tell the native engine when we background/foreground so it can refresh its
+  // relay registration on resume (so inbound recovers fast — issue #50) and pause
+  // keep-alives while suspended. Only meaningful once the engine is running;
+  // before that there is no registration to refresh, so we gate on
+  // engineStartedRef. Reading it (and the previous AppState) at event time keeps
+  // this a mount-once subscription with no stale closures.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      const prevState = appStateRef.current;
+      appStateRef.current = nextState;
+      if (!engineStartedRef.current) {
+        return;
+      }
+      // 'inactive' is a transient state (not emitted on Android); only act on the
+      // settled active/background edges. A resume comes in as active with a
+      // non-active previous state; a suspend settles on 'background'.
+      if (nextState === 'active' && prevState !== 'active') {
+        client.foregrounding();
+      } else if (nextState === 'background') {
+        client.backgrounding();
+      }
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
