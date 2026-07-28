@@ -166,7 +166,7 @@ function App() {
   // engineStartedRef. Reading it (and the previous AppState) at event time keeps
   // this a mount-once subscription with no stale closures.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (nextState) => {
+    const sub = AppState.addEventListener('change', nextState => {
       const prevState = appStateRef.current;
       appStateRef.current = nextState;
       if (!engineStartedRef.current) {
