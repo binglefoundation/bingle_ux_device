@@ -1,5 +1,11 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useCallback } from 'react';
+import {
+  GestureResponderEvent,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import type { AppMenuState } from '../hooks/useAppMenu';
 import styles from './AppMenu.scss';
 
@@ -39,6 +45,14 @@ const AppMenu: React.FC<AppMenuProps> = ({
     handleRestart,
     handleExportKey,
   } = menu;
+
+  const handleCopy = useCallback(
+    (value: string, event?: GestureResponderEvent) => {
+      event?.stopPropagation();
+      Clipboard.setString(value);
+    },
+    [],
+  );
 
   return (
     <>
@@ -117,13 +131,34 @@ const AppMenu: React.FC<AppMenuProps> = ({
           <View style={styles.exportPage}>
             <Text style={styles.exportTitle}>Export Key</Text>
             <Text style={styles.exportLabel}>ID</Text>
-            <Text style={styles.exportValue} selectable>
-              {exportedKey.id}
-            </Text>
+            <View style={styles.exportValueRow}>
+              <Text style={[styles.exportValue, styles.exportValueFlex]} selectable>
+                {exportedKey.id}
+              </Text>
+              <TouchableOpacity
+                style={styles.exportCopyButton}
+                onPress={event => handleCopy(exportedKey.id, event)}
+                testID={`${testIDPrefix}-export-key-copy-id`}
+              >
+                <Text style={styles.exportCopyText}>Copy</Text>
+              </TouchableOpacity>
+            </View>
             <Text style={styles.exportLabel}>Passphrase</Text>
-            <Text style={styles.exportMnemonic} selectable>
-              {exportedKey.passphrase}
-            </Text>
+            <View style={styles.exportValueRow}>
+              <Text
+                style={[styles.exportMnemonic, styles.exportValueFlex]}
+                selectable
+              >
+                {exportedKey.passphrase}
+              </Text>
+              <TouchableOpacity
+                style={styles.exportCopyButton}
+                onPress={event => handleCopy(exportedKey.passphrase, event)}
+                testID={`${testIDPrefix}-export-key-copy-passphrase`}
+              >
+                <Text style={styles.exportCopyText}>Copy</Text>
+              </TouchableOpacity>
+            </View>
             <Text style={styles.exportHint}>Tap anywhere to hide</Text>
           </View>
         </TouchableOpacity>

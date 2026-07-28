@@ -85,6 +85,32 @@
   line-height: 22px;
 }
 
+.exportValueRow {
+  flex-direction: row;
+  align-items: center;
+}
+
+.exportValueFlex {
+  flex: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.exportCopyButton {
+  flex-shrink: 0;
+  padding-horizontal: 10px;
+  padding-vertical: 4px;
+  border-radius: 6px;
+  background-color: rgba(60, 60, 67, 0.28);
+}
+
+.exportCopyText {
+  color: $ios-black;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .exportHint {
   margin-top: 14px;
   font-size: 13px;
