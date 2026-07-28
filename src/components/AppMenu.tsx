@@ -132,7 +132,10 @@ const AppMenu: React.FC<AppMenuProps> = ({
             <Text style={styles.exportTitle}>Export Key</Text>
             <Text style={styles.exportLabel}>ID</Text>
             <View style={styles.exportValueRow}>
-              <Text style={[styles.exportValue, styles.exportValueFlex]} selectable>
+              <Text
+                style={[styles.exportValue, styles.exportValueFlex]}
+                selectable
+              >
                 {exportedKey.id}
               </Text>
               <TouchableOpacity
