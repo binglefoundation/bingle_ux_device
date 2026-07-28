@@ -72,6 +72,8 @@ jest.mock('react-native-bingle-jsi', () => ({
       passphrase: 'mock passphrase',
     })),
     registerKeypair: jest.fn(async () => undefined),
+    foregrounding: jest.fn(async () => undefined),
+    backgrounding: jest.fn(async () => undefined),
   },
   BingleJsiError: MockBingleJsiError,
 }));

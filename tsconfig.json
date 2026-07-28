@@ -13,6 +13,13 @@
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    // Resolve modules through symlinks (as Metro does) rather than their real
+    // path. In local-backend mode react-native-bingle-jsi is a `file:` dep that
+    // npm symlinks to an out-of-tree checkout; without this tsc follows the link
+    // and type-checks the dependency's own raw TS, where `react-native` can't
+    // resolve. No effect in npm mode (the package isn't symlinked). See
+    // LOCAL_BACKEND.md.
+    "preserveSymlinks": true,
     "resolveJsonModule": true,
     "baseUrl": ".",
     "ignoreDeprecations": "6.0"

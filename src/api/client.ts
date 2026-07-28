@@ -113,6 +113,15 @@ export interface BingleClient {
     handle: string,
   ): Promise<{ id: string; canonicalHandle: string } | null>;
   getExportedKey(): Promise<ExportedKey>;
+  /**
+   * App-lifecycle notifications for the native engine (bingle_rust PR #51).
+   * foregrounding refreshes the relay listener registration so inbound recovers
+   * immediately after a background/idle period (issue #50); backgrounding lets
+   * the engine pause battery-costly keep-alives while suspended. Call these from
+   * the host app's AppState listener.
+   */
+  foregrounding(): Promise<void>;
+  backgrounding(): Promise<void>;
 }
 
 const defaultConfig: Partial<BingleJsiConfig> = {
@@ -918,6 +927,40 @@ class JsiBingleClient implements BingleClient {
       // "no match" outcome for a partial search, not an error to surface.
       console.info(`Partial handle lookup failed for ${handle}:`, error);
       return null;
+    }
+  }
+
+  async foregrounding() {
+    await this.notifyLifecycle('foregrounding');
+  }
+
+  async backgrounding() {
+    await this.notifyLifecycle('backgrounding');
+  }
+
+  // Forward an app-lifecycle transition to the native engine. Unlike the other
+  // methods this must not trigger a full init on a background event before the
+  // app is ready, so we skip the call (rather than await ensureInitialized) when
+  // the engine has never been initialised — there is nothing to notify yet. The
+  // methods are new in bingle_rust PR #51 and the `BingleJsi` binding does not
+  // type them (and an older/Android bridge may lack them), so we feature-detect
+  // and swallow errors: lifecycle hints are best-effort, and the native
+  // fallbacks (issue #50) self-heal if one is dropped.
+  private async notifyLifecycle(method: 'foregrounding' | 'backgrounding') {
+    if (!initPromise) {
+      return;
+    }
+    const native = BingleJsi as unknown as Partial<
+      Record<'foregrounding' | 'backgrounding', () => Promise<void>>
+    >;
+    const fn = native[method];
+    if (typeof fn !== 'function') {
+      return;
+    }
+    try {
+      await fn.call(BingleJsi);
+    } catch (error) {
+      console.info(`BingleJsi.${method}() failed:`, error);
     }
   }
 }

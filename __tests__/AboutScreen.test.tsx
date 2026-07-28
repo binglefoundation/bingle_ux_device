@@ -3,7 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Linking, Text } from 'react-native';
 import AboutScreen from '../src/screens/AboutScreen';
 import { client } from '../src/api/client';
-import { REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
+import { APP_VERSION, REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -50,7 +50,9 @@ describe('AboutScreen', () => {
     const { renderer } = await render();
 
     const text = allText(renderer);
-    expect(text).toContain('mainnet 0.2.5');
+    // The header shows the network alongside the app's own package version, so
+    // track APP_VERSION (derived from package.json) rather than hardcoding it.
+    expect(text).toContain(`mainnet ${APP_VERSION}`);
     expect(text).toContain('abc1234'); // git sha
     expect(text).toContain('42'); // build number
     // The license statement is present.

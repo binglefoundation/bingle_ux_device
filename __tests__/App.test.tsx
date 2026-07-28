@@ -4,7 +4,7 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { DeviceEventEmitter, Text } from 'react-native';
+import { AppState, DeviceEventEmitter, Text } from 'react-native';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import App from '../App';
 import ActivationScreen from '../src/screens/ActivationScreen';
@@ -179,6 +179,59 @@ test('an ACTIVE session ignores a transient blockchain-error blip', async () => 
     0,
   );
   expect(textValues(testRenderer!)).toContain('CONVO_LIST');
+
+  ReactTestRenderer.act(() => {
+    testRenderer!.unmount();
+  });
+});
+
+test('forwards app background/foreground transitions to the engine once started', async () => {
+  jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'ACTIVE',
+    requiredAlgo: 1,
+    address: 'TEST_ADDRESS',
+    handle: 'alice',
+  });
+  jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+  const foregroundSpy = jest
+    .spyOn(client, 'foregrounding')
+    .mockResolvedValue(undefined);
+  const backgroundSpy = jest
+    .spyOn(client, 'backgrounding')
+    .mockResolvedValue(undefined);
+
+  // Capture App's AppState listener so we can drive transitions by hand.
+  let appStateHandler: ((state: string) => void) | undefined;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, cb) => {
+    appStateHandler = cb as (state: string) => void;
+    return { remove: jest.fn() } as any;
+  });
+
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+
+  // Engine is ACTIVE/started, so lifecycle edges are forwarded. AppState starts
+  // 'active', so 'background' then back to 'active' is one suspend + one resume.
+  await ReactTestRenderer.act(async () => {
+    appStateHandler!('background');
+  });
+  expect(backgroundSpy).toHaveBeenCalledTimes(1);
+  expect(foregroundSpy).not.toHaveBeenCalled();
+
+  await ReactTestRenderer.act(async () => {
+    appStateHandler!('active');
+  });
+  expect(foregroundSpy).toHaveBeenCalledTimes(1);
+
+  // The transient 'inactive' edge (app-switcher peek) must not fire either hook.
+  await ReactTestRenderer.act(async () => {
+    appStateHandler!('inactive');
+  });
+  expect(backgroundSpy).toHaveBeenCalledTimes(1);
+  expect(foregroundSpy).toHaveBeenCalledTimes(1);
 
   ReactTestRenderer.act(() => {
     testRenderer!.unmount();
