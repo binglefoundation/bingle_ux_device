@@ -1,0 +1,46 @@
+import { useEffect } from 'react';
+import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import { syncPushRegistration } from '../api/notify';
+
+interface BingleApnsModule {
+  requestPermission(): void;
+}
+
+/**
+ * Registers this device's APNs token with the notify gateway once the account
+ * is ACTIVE (issue #10). Asks the native `BingleApns` module for notification
+ * permission, then registers the device token it emits (and re-registers on
+ * rotation). Registration is best-effort — a failure only logs.
+ *
+ * No-ops off iOS and when the native module isn't linked yet, so the app runs
+ * unchanged before the native piece is added to the build.
+ */
+export function usePushRegistration(active: boolean): void {
+  useEffect(() => {
+    if (!active || Platform.OS !== 'ios') {
+      return;
+    }
+    const apns = NativeModules.BingleApns as BingleApnsModule | undefined;
+    if (!apns) {
+      return;
+    }
+
+    const emitter = new NativeEventEmitter(
+      NativeModules.BingleApns as ConstructorParameters<
+        typeof NativeEventEmitter
+      >[0],
+    );
+    const subscription = emitter.addListener(
+      'bingle:apnsToken',
+      (event: { token: string }) => {
+        syncPushRegistration(event.token).catch(error =>
+          console.info('push registration failed:', error),
+        );
+      },
+    );
+
+    apns.requestPermission();
+
+    return () => subscription.remove();
+  }, [active]);
+}

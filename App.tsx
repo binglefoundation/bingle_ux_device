@@ -25,6 +25,7 @@ import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
 import { AccountContext } from './src/context/AccountContext';
+import { usePushRegistration } from './src/hooks/usePushRegistration';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -47,6 +48,11 @@ function App() {
   // closures, so we can tell an already-ACTIVE session from first-run.
   const isActivatedRef = useRef(isActivated);
   isActivatedRef.current = isActivated;
+
+  // Once the account is ACTIVE, register this device's APNs token with the
+  // notify gateway (issue #10). No-ops until the native BingleApns module is
+  // linked into the build.
+  usePushRegistration(isActivated === true);
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run
