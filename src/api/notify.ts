@@ -9,7 +9,7 @@
 // gateway's `verify.ts` (guarded by the cross-impl test vector). The APNs
 // permission request + device-token delivery are the native iOS piece.
 import { BingleJsi } from 'react-native-bingle-jsi';
-import { NOTIFY_GATEWAY_URL, APNS_ENV } from '../constants';
+import { getNotifyGatewayUrl, APNS_ENV } from '../constants';
 
 export type ApnsEnv = 'sandbox' | 'production';
 
@@ -99,7 +99,7 @@ export async function registerPushToken(
     exp,
     sig,
   };
-  const response = await fetch(`${NOTIFY_GATEWAY_URL}/register`, {
+  const response = await fetch(`${getNotifyGatewayUrl()}/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
