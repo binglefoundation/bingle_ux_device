@@ -15,6 +15,8 @@ import {
 
 import RNFS from 'react-native-fs';
 
+import { getNotifyGatewayUrl, NOTIFY_ON_GIVEUP } from '../constants';
+
 export type KeypairStatus =
   | 'ACTIVE'
   | 'None'
@@ -401,6 +403,10 @@ async function _initialize() {
     stun_servers_file: stunServersFile,
     node_file: nodeFile,
     local: localStateFile,
+    // Supply the notify gateway URL so bingle_local's give-up nudge can POST
+    // /alert (#11/#17) — the same single value /register uses (#10, #18).
+    notify_gateway_url: getNotifyGatewayUrl(),
+    notify_on_giveup: NOTIFY_ON_GIVEUP,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events
