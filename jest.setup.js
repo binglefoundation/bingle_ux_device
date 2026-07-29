@@ -57,6 +57,7 @@ jest.mock('react-native-bingle-jsi', () => ({
     sendMessageToHandle: jest.fn(async () => undefined),
     queueMessage: jest.fn(async () => undefined),
     networkAvailable: jest.fn(async () => true),
+    signNotifyEnvelope: jest.fn(async () => 'mock-sig'),
     addMessage: jest.fn(async () => undefined),
     handleLookup: jest.fn(async () => ({
       handle: 'mock-handle',

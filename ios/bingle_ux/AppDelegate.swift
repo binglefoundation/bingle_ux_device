@@ -2,9 +2,16 @@ import UIKit
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import UserNotifications
+
+// Name of the NSNotification carrying the hex APNs device token. AppDelegate
+// posts it; the BingleApns native module observes it and forwards it to JS.
+// Decoupling via NSNotification keeps AppDelegate free of a compile-time
+// dependency on the module (issue #10).
+let bingleApnsTokenNotification = Notification.Name("BingleApnsToken")
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   var window: UIWindow?
 
   var reactNativeDelegate: ReactNativeDelegate?
@@ -29,7 +36,40 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       launchOptions: launchOptions
     )
 
+    // Present nudge banners while the app is foregrounded (eases testing; the
+    // tap-handling foreground flow is #12). Permission is requested from JS
+    // (BingleApns.requestPermission) once the account is ACTIVE.
+    UNUserNotificationCenter.current().delegate = self
+
     return true
+  }
+
+  // APNs handed us a device token — hex-encode and hand it to the JS layer.
+  func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+    NotificationCenter.default.post(
+      name: bingleApnsTokenNotification,
+      object: nil,
+      userInfo: ["token": token]
+    )
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    NSLog("[apns] registerForRemoteNotifications failed: \(error.localizedDescription)")
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .sound])
   }
 }
 
