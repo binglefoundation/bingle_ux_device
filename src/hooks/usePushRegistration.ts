@@ -18,10 +18,12 @@ interface BingleApnsModule {
 export function usePushRegistration(active: boolean): void {
   useEffect(() => {
     if (!active || Platform.OS !== 'ios') {
+      console.log('Push registration disabled');
       return;
     }
     const apns = NativeModules.BingleApns as BingleApnsModule | undefined;
     if (!apns) {
+      console.error('Push registration disabled: native module not linked');
       return;
     }
 
@@ -33,14 +35,21 @@ export function usePushRegistration(active: boolean): void {
     const subscription = emitter.addListener(
       'bingle:apnsToken',
       (event: { token: string }) => {
-        syncPushRegistration(event.token).catch(error =>
+        console.log('Received APNs token, will register:', event.token);
+        syncPushRegistration(event.token).then(() => {
+          console.log('Push registration successful');
+        }).catch(error =>
           console.info('push registration failed:', error),
         );
       },
     );
 
+    console.log('Requesting push notification permission');
     apns.requestPermission();
 
-    return () => subscription.remove();
+    return () => {
+      console.log('Removing push notification permission listener');
+      return subscription.remove();
+    };
   }, [active]);
 }

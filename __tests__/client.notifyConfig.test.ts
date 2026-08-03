@@ -1,10 +1,15 @@
-// The notify gateway URL is supplied to the native core at init (issue #18) so
-// bingle_local's give-up nudge can POST /alert (#11/#17). This asserts the
-// value threaded into BingleJsiConfig matches the single UX config source and
-// that /register (notify.ts) reads that same source.
+// The notify gateway config is bundled per environment (alerts.json) and
+// threaded into the native core at init so bingle_local's give-up nudge can POST
+// /alert (#11/#17). This asserts the values from the loaded alerts config reach
+// BingleJsiConfig. See src/api/alertsConfig.ts.
 
 describe('client notify gateway config (issue #18)', () => {
   const STATE_DIR = '/lib/Application Support';
+  const ALERTS = {
+    notifyGatewayUrl: 'https://gw.test.example',
+    env: 'sandbox' as const,
+    notifyOnGiveup: true,
+  };
 
   const setup = () => {
     jest.resetModules();
@@ -29,24 +34,25 @@ describe('client notify gateway config (issue #18)', () => {
       copyFile: jest.fn(async () => undefined),
     }));
 
+    // Stub the alerts loader so the test doesn't depend on RNFS reading a
+    // bundled alerts.json; client should thread these values into the config.
+    jest.doMock('../src/api/alertsConfig', () => ({
+      loadAlertsConfig: jest.fn(async () => ALERTS),
+    }));
+
     const { initBingleJsi } = require('react-native-bingle-jsi');
     const { client } = require('../src/api/client');
-    const {
-      NOTIFY_GATEWAY_URL,
-      NOTIFY_ON_GIVEUP,
-    } = require('../src/constants');
-    return { client, initBingleJsi, NOTIFY_GATEWAY_URL, NOTIFY_ON_GIVEUP };
+    return { client, initBingleJsi };
   };
 
-  it('passes notify_gateway_url and notify_on_giveup into the core config', async () => {
-    const { client, initBingleJsi, NOTIFY_GATEWAY_URL, NOTIFY_ON_GIVEUP } =
-      setup();
+  it('passes notify_gateway_url and notify_on_giveup from the alerts config into the core config', async () => {
+    const { client, initBingleJsi } = setup();
 
     await client.getNatType(); // triggers ensureInitialized -> _initialize
 
     expect(initBingleJsi).toHaveBeenCalledTimes(1);
     const config = initBingleJsi.mock.calls[0][0];
-    expect(config.notify_gateway_url).toBe(NOTIFY_GATEWAY_URL);
-    expect(config.notify_on_giveup).toBe(NOTIFY_ON_GIVEUP);
+    expect(config.notify_gateway_url).toBe(ALERTS.notifyGatewayUrl);
+    expect(config.notify_on_giveup).toBe(ALERTS.notifyOnGiveup);
   });
 });

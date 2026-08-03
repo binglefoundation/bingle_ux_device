@@ -15,7 +15,7 @@ import {
 
 import RNFS from 'react-native-fs';
 
-import { getNotifyGatewayUrl, NOTIFY_ON_GIVEUP } from '../constants';
+import { loadAlertsConfig } from './alertsConfig';
 
 export type KeypairStatus =
   | 'ACTIVE'
@@ -398,15 +398,18 @@ async function _initialize() {
     }
   }
 
+  // Notify gateway config bundled per deployment environment (alerts.json).
+  // Supplies bingle_local's give-up nudge so it can POST /alert (#11/#17) — the
+  // same source /register reads (#10, #18). Absent/unreadable => dormant.
+  const alerts = await loadAlertsConfig();
+
   const config: BingleJsiConfig = {
     ...defaultConfig,
     stun_servers_file: stunServersFile,
     node_file: nodeFile,
     local: localStateFile,
-    // Supply the notify gateway URL so bingle_local's give-up nudge can POST
-    // /alert (#11/#17) — the same single value /register uses (#10, #18).
-    notify_gateway_url: getNotifyGatewayUrl(),
-    notify_on_giveup: NOTIFY_ON_GIVEUP,
+    notify_gateway_url: alerts.notifyGatewayUrl,
+    notify_on_giveup: alerts.notifyOnGiveup,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events
@@ -484,8 +487,9 @@ async function _initialize() {
     console.warn('BingleJsi native module not found; event listeners skipped.');
   }
 
+  console.log(`Calling initBingleJsi with ${JSON.stringify(config)}`);
   await initBingleJsi(config);
-  console.log('Initialization complete.');
+  console.log('Initialization complete, initBingleJsi done.');
 
   if (typeof BingleJsi.setListeningCallback === 'function') {
     await BingleJsi.setListeningCallback();

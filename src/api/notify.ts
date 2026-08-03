@@ -9,9 +9,9 @@
 // gateway's `verify.ts` (guarded by the cross-impl test vector). The APNs
 // permission request + device-token delivery are the native iOS piece.
 import { BingleJsi } from 'react-native-bingle-jsi';
-import { getNotifyGatewayUrl, APNS_ENV } from '../constants';
+import { loadAlertsConfig, ApnsEnv } from './alertsConfig';
 
-export type ApnsEnv = 'sandbox' | 'production';
+export type { ApnsEnv };
 
 // The signed `/register` body the gateway expects (notify_service design §3).
 export interface RegisterEnvelope {
@@ -72,8 +72,18 @@ function makeNonce(): string {
 // success, remember the token so a later call can detect rotation.
 export async function registerPushToken(
   deviceToken: string,
-  env: ApnsEnv = APNS_ENV,
+  env?: ApnsEnv,
 ): Promise<void> {
+  console.log('Registering push token:', deviceToken);
+  // Gateway URL + APNs env come from the bundled alerts config (alerts.json);
+  // an explicit env arg overrides it. No gateway configured => nothing to do.
+  const alerts = await loadAlertsConfig();
+  if (!alerts.notifyGatewayUrl) {
+    console.info('No notify gateway configured; skipping push registration');
+    return;
+  }
+  const resolvedEnv = env ?? alerts.env;
+
   const { handle } = await bridge.keypairStatus();
   if (!handle) {
     throw new Error('cannot register for push: no active handle');
@@ -86,7 +96,7 @@ export async function registerPushToken(
     handle,
     '', // audience: empty for register
     deviceToken,
-    env,
+    resolvedEnv,
     nonce,
     exp,
   );
@@ -94,19 +104,22 @@ export async function registerPushToken(
   const body: RegisterEnvelope = {
     iss: handle,
     token: deviceToken,
-    env,
+    env: resolvedEnv,
     nonce,
     exp,
     sig,
   };
-  const response = await fetch(`${getNotifyGatewayUrl()}/register`, {
+  console.log('Sending push registration request:', body);
+  const response = await fetch(`${alerts.notifyGatewayUrl}/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (!response.ok) {
+    console.warn('Push registration failed:', response.status);
     throw new NotifyRegisterError(response.status);
   }
+  console.log('Push registration successful, set LAST_TOKEN_KEY');
   await bridge.setString(LAST_TOKEN_KEY, deviceToken);
 }
 
@@ -115,12 +128,15 @@ export async function registerPushToken(
 // true if it (re)registered, false if the token was already registered.
 export async function syncPushRegistration(
   deviceToken: string,
-  env: ApnsEnv = APNS_ENV,
+  env?: ApnsEnv,
 ): Promise<boolean> {
+  console.log('Syncing push registration for token:', deviceToken);
   const last = await bridge.getString(LAST_TOKEN_KEY);
-  if (last === deviceToken) {
-    return false;
-  }
+  //if (last === deviceToken) {
+  //  console.log('Push registration already synced');
+  //  return false;
+  //}
   await registerPushToken(deviceToken, env);
+  console.log('Push registration successful');
   return true;
 }

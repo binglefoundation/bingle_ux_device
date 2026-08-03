@@ -49,15 +49,16 @@ select_network "$NETWORK" "$PROJECT_DIR"
 
 # Force the bundled network config to be re-copied on the next build. Xcode's
 # "Copy Bundle Resources" phase does not reliably notice that nodely_node.json /
-# stunservers.txt changed on disk (select_network rewrites them outside Xcode),
-# so an incremental build can silently keep the previously bundled network —
-# e.g. still showing testnet after switching to mainnet. Deleting the stale
-# copies from any existing build product forces the copy phase to regenerate
-# them from the freshly selected source. (Source + simulator state untouched.)
+# stunservers.txt / alerts.json changed on disk (select_network rewrites them
+# outside Xcode), so an incremental build can silently keep the previously
+# bundled network — e.g. still showing testnet after switching to mainnet.
+# Deleting the stale copies from any existing build product forces the copy
+# phase to regenerate them from the freshly selected source. (Source +
+# simulator state untouched.)
 DERIVED_DATA_DIR="$HOME/Library/Developer/Xcode/DerivedData"
 for app in "$DERIVED_DATA_DIR"/bingle_ux-*/Build/Products/*/bingle_ux.app; do
   [[ -d "$app" ]] || continue
-  rm -f "$app/nodely_node.json" "$app/stunservers.txt"
+  rm -f "$app/nodely_node.json" "$app/stunservers.txt" "$app/alerts.json"
 done
 
 # Optionally rebuild native libraries

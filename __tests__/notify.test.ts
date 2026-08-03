@@ -1,10 +1,21 @@
 import { BingleJsi } from 'react-native-bingle-jsi';
+
+// The gateway URL + APNs env now come from the bundled alerts config; mock it so
+// these tests don't depend on RNFS reading a bundled alerts.json.
+const GATEWAY_URL = 'https://gw.test.example';
+jest.mock('../src/api/alertsConfig', () => ({
+  loadAlertsConfig: jest.fn(async () => ({
+    notifyGatewayUrl: 'https://gw.test.example',
+    env: 'sandbox',
+    notifyOnGiveup: true,
+  })),
+}));
+
 import {
   registerPushToken,
   syncPushRegistration,
   NotifyRegisterError,
 } from '../src/api/notify';
-import { NOTIFY_GATEWAY_URL } from '../src/constants';
 
 // Bridge methods come from the shared jest.setup mock; overridden per-test.
 const jsi = BingleJsi as unknown as {
@@ -44,7 +55,7 @@ describe('notify push registration', () => {
     const [, , , , , nonce, exp] = signArgs;
 
     const [url, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
-    expect(url).toBe(`${NOTIFY_GATEWAY_URL}/register`);
+    expect(url).toBe(`${GATEWAY_URL}/register`);
     expect(init.method).toBe('POST');
     // The POSTed body carries the same nonce/exp that were signed, plus the sig.
     expect(JSON.parse(init.body)).toEqual({
