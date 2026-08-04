@@ -10,6 +10,21 @@ import UserNotifications
 // dependency on the module (issue #10).
 let bingleApnsTokenNotification = Notification.Name("BingleApnsToken")
 
+// Name of the NSNotification signalling that the user tapped a content-free
+// nudge (type:"nudge"). AppDelegate posts it; BingleApns forwards it to JS as a
+// `bingle:nudgeTap` event which surfaces the transient "checking for messages…"
+// affordance and drives the existing engine session to sync (issue #12). Same
+// NSNotification decoupling as the token, so AppDelegate needs no dependency on
+// the module.
+let bingleNudgeTapNotification = Notification.Name("BingleNudgeTap")
+
+// A nudge tap handled before the JS layer was ready to receive the forwarded
+// event — typically a cold launch, where the tap is what started the app and
+// BingleApns/the RN bridge don't exist yet at post time. BingleApns drains this
+// the first time JS attaches its listener so the affordance isn't lost. Kept
+// here (not on the module) to preserve the AppDelegate/module decoupling.
+var binglePendingNudgeTap = false
+
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   var window: UIWindow?
@@ -70,6 +85,30 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
     completionHandler([.banner, .sound])
+  }
+
+  // The user tapped a notification. For a content-free nudge (type:"nudge",
+  // issue #12) iOS has already foregrounded the app for us; we post the nudge-tap
+  // NSNotification so the JS layer runs the existing engine session and shows the
+  // "checking for messages…" affordance. Any other notification type is ignored.
+  // No background/window machinery is added here (stage-1 §4).
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    let userInfo = response.notification.request.content.userInfo
+    if userInfo["type"] as? String == "nudge" {
+      // Set the pending flag first so a cold-launch tap that beats the JS
+      // listener is drained by BingleApns.startObserving; the post handles the
+      // warm case where the module is already observing.
+      binglePendingNudgeTap = true
+      NotificationCenter.default.post(
+        name: bingleNudgeTapNotification,
+        object: nil
+      )
+    }
+    completionHandler()
   }
 }
 

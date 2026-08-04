@@ -26,6 +26,8 @@ import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
 import { AccountContext } from './src/context/AccountContext';
 import { usePushRegistration } from './src/hooks/usePushRegistration';
+import { useNudgeTap } from './src/hooks/useNudgeTap';
+import CheckingForMessages from './src/components/CheckingForMessages';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -53,6 +55,11 @@ function App() {
   // notify gateway (issue #10). No-ops until the native BingleApns module is
   // linked into the build.
   usePushRegistration(isActivated === true);
+
+  // Tapping a content-free nudge (issue #12) foregrounds the app and drives the
+  // existing engine session to sync; this surfaces a transient "checking for
+  // messages…" affordance while it does. Only meaningful once ACTIVE.
+  const checkingForMessages = useNudgeTap(isActivated === true);
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run
@@ -277,6 +284,9 @@ function App() {
                 />
               </Stack.Navigator>
             </NavigationContainer>
+            {/* Transient nudge-tap affordance; overlays without blocking the
+                conversation list beneath it (issue #12). */}
+            <CheckingForMessages visible={checkingForMessages} />
           </AccountContext.Provider>
         )}
       </ErrorBoundary>
