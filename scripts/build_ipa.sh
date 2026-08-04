@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 #
-# Build a signed, standalone iOS .ipa (Ad Hoc / release-testing) that can be
+# Build a signed, standalone iOS .ipa (development-signed) that can be
 # installed on registered devices without rebuilding each time.
 #
 # The archive is a Release build, so it embeds the JS bundle and the selected
@@ -16,7 +16,7 @@ set -euo pipefail
 # --mainnet / --testnet are accepted as shorthands. The .ipa is written to
 # deliverables/bingle_ios_<version>_<network>.ipa.
 #
-# Ad Hoc signing installs only on devices whose UDIDs are registered in the
+# Development signing installs only on devices whose UDIDs are registered in the
 # Apple Developer portal and included in the provisioning profile. List
 # connected devices with: xcrun devicectl list devices
 
@@ -75,15 +75,18 @@ IPA_PATH="$DELIVERABLES_DIR/$IPA_NAME"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR" "$DELIVERABLES_DIR"
 
-# Ad Hoc export options. `release-testing` is Xcode's current name for Ad Hoc
-# distribution; automatic signing lets Xcode manage the Ad Hoc profile.
+# Development export options. A development-signed build gets aps-environment
+# 'development' (sandbox APNs), which matches the notify gateway's sandbox push
+# target; an Ad Hoc / distribution build would be 'production' and its tokens
+# would be rejected as BadDeviceToken. Automatic signing lets Xcode manage the
+# development profile; it still installs only on devices whose UDIDs are in it.
 cat > "$EXPORT_OPTIONS" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>method</key>
-  <string>release-testing</string>
+  <string>development</string>
   <key>teamID</key>
   <string>$DEVELOPMENT_TEAM</string>
   <key>signingStyle</key>
@@ -109,7 +112,7 @@ xcodebuild \
   -allowProvisioningUpdates \
   archive
 
-echo "Exporting signed .ipa (Ad Hoc / release-testing)..."
+echo "Exporting signed .ipa (development)..."
 xcodebuild -exportArchive \
   -archivePath "$ARCHIVE_PATH" \
   -exportOptionsPlist "$EXPORT_OPTIONS" \
