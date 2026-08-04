@@ -1,28 +1,26 @@
 @use "../styles/variables" as *;
 
-.container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  align-items: center;
-  padding-top: 12px;
-  z-index: 1000;
-  elevation: 1000;
-}
-
-.pill {
+.banner {
   flex-direction: row;
   align-items: center;
   background-color: $bingle-color;
-  border-radius: 16px;
-  padding-vertical: 7px;
-  padding-horizontal: 14px;
+  padding-vertical: 8px;
+  padding-horizontal: 16px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
 }
 
 .text {
-  margin-left: 8px;
+  flex: 1;
+  margin-left: 10px;
   color: $ios-white;
   font-size: 14px;
   font-weight: 600;
+}
+
+.dismiss {
+  margin-left: 10px;
+  color: $ios-white;
+  font-size: 15px;
+  font-weight: 700;
 }

@@ -36,11 +36,13 @@ import {
   type MetadataRow,
 } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
+import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Message } from '../api/client';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
+import { useNudge } from '../context/NudgeContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import AppMenu from '../components/AppMenu';
 
@@ -109,6 +111,10 @@ const ChatScreen = ({ route, navigation }: any) => {
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
   const { isActive: isKeypairActive } = useAccount();
+  // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
+  // app level. We render it below the header and clear it once a new inbound
+  // message lands (below) or the user taps the banner.
+  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] =
@@ -290,6 +296,28 @@ const ChatScreen = ({ route, navigation }: any) => {
     const timer = setInterval(fetchData, 2000);
     return () => clearInterval(timer);
   }, [hasPendingMessages, fetchData]);
+
+  // Clear the nudge affordance once a *new* inbound message arrives after the
+  // tap (issue #12) — the nudge's whole point is that a message was waiting.
+  // Snapshot the inbound count when checking starts, then dismiss when it grows.
+  const receivedCount = useMemo(
+    () => messages.filter(m => m.sender !== 'me').length,
+    [messages],
+  );
+  const receivedBaselineRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!checkingForMessages) {
+      receivedBaselineRef.current = null;
+      return;
+    }
+    if (receivedBaselineRef.current === null) {
+      receivedBaselineRef.current = receivedCount;
+      return;
+    }
+    if (receivedCount > receivedBaselineRef.current) {
+      dismissCheckingForMessages();
+    }
+  }, [checkingForMessages, receivedCount, dismissCheckingForMessages]);
 
   const handleSend = async () => {
     if (!inputText.trim() || isSending) {
@@ -491,6 +519,12 @@ const ChatScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Nudge-tap affordance: below the status row, above the messages (#12). */}
+      <CheckingForMessages
+        visible={checkingForMessages}
+        onDismiss={dismissCheckingForMessages}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
