@@ -42,8 +42,8 @@ import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
-import { useNudge } from '../context/NudgeContext';
 import { useAppMenu } from '../hooks/useAppMenu';
+import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
 import AppMenu from '../components/AppMenu';
 
 const formatChatMessageDate = (dateString: string) => {
@@ -111,10 +111,6 @@ const ChatScreen = ({ route, navigation }: any) => {
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
   const { isActive: isKeypairActive } = useAccount();
-  // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
-  // app level. We render it below the header and clear it once a new inbound
-  // message lands (below) or the user taps the banner.
-  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] =
@@ -297,27 +293,15 @@ const ChatScreen = ({ route, navigation }: any) => {
     return () => clearInterval(timer);
   }, [hasPendingMessages, fetchData]);
 
-  // Clear the nudge affordance once a *new* inbound message arrives after the
-  // tap (issue #12) — the nudge's whole point is that a message was waiting.
-  // Snapshot the inbound count when checking starts, then dismiss when it grows.
+  // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
+  // app level. Render it below the header; the shared hook clears it once a new
+  // inbound message lands (its inbound count grows) or the banner is tapped.
   const receivedCount = useMemo(
     () => messages.filter(m => m.sender !== 'me').length,
     [messages],
   );
-  const receivedBaselineRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (!checkingForMessages) {
-      receivedBaselineRef.current = null;
-      return;
-    }
-    if (receivedBaselineRef.current === null) {
-      receivedBaselineRef.current = receivedCount;
-      return;
-    }
-    if (receivedCount > receivedBaselineRef.current) {
-      dismissCheckingForMessages();
-    }
-  }, [checkingForMessages, receivedCount, dismissCheckingForMessages]);
+  const { checkingForMessages, dismissCheckingForMessages } =
+    useNudgeAffordance(receivedCount);
 
   const handleSend = async () => {
     if (!inputText.trim() || isSending) {
