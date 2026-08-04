@@ -12,6 +12,9 @@ import React
 // - This module observes that notification and forwards the hex token to JS as
 //   a `bingle:apnsToken` event; `usePushRegistration` then POSTs it to the
 //   notify gateway.
+// - It likewise forwards a tapped nudge (`bingleNudgeTapNotification`, posted by
+//   AppDelegate) to JS as a `bingle:nudgeTap` event, which drives the
+//   "checking for messages…" affordance (issue #12).
 @objc(BingleApns)
 class BingleApns: RCTEventEmitter {
   private var hasListeners = false
@@ -22,6 +25,12 @@ class BingleApns: RCTEventEmitter {
       self,
       selector: #selector(onDeviceToken(_:)),
       name: bingleApnsTokenNotification,
+      object: nil
+    )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(onNudgeTap(_:)),
+      name: bingleNudgeTapNotification,
       object: nil
     )
   }
@@ -35,11 +44,18 @@ class BingleApns: RCTEventEmitter {
   }
 
   override func supportedEvents() -> [String]! {
-    return ["bingle:apnsToken"]
+    return ["bingle:apnsToken", "bingle:nudgeTap"]
   }
 
   override func startObserving() {
     hasListeners = true
+    // Drain a nudge tap that arrived before JS was listening (cold launch, or a
+    // tap that resumed the app before this module re-attached). Delivered now so
+    // the affordance still fires (issue #12).
+    if binglePendingNudgeTap {
+      binglePendingNudgeTap = false
+      sendEvent(withName: "bingle:nudgeTap", body: [:])
+    }
   }
 
   override func stopObserving() {
@@ -62,5 +78,16 @@ class BingleApns: RCTEventEmitter {
       return
     }
     sendEvent(withName: "bingle:apnsToken", body: ["token": token])
+  }
+
+  @objc private func onNudgeTap(_ note: Notification) {
+    // No listeners yet: leave binglePendingNudgeTap set so startObserving drains
+    // it once JS attaches. When listeners are present, forward immediately and
+    // clear the flag so it can't double-fire on a later startObserving.
+    guard hasListeners else {
+      return
+    }
+    binglePendingNudgeTap = false
+    sendEvent(withName: "bingle:nudgeTap", body: [:])
   }
 }
