@@ -3,6 +3,7 @@ name: Quality checks
 # Runs on pull requests:
 #   - prettier + eslint + tsc via scripts/run_quality_checks.sh --strict
 #   - the jest test suite
+#   - npm audit (fails the build on high/critical advisories)
 on:
   pull_request:
     branches: [staging, master]
@@ -72,3 +73,22 @@ jobs:
           detailed_summary: true
           include_passed: true
           annotate_only: true
+
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Audit resolves advisories from the lockfile, so no full install is
+      # needed. --audit-level=high fails the build only on high/critical
+      # advisories, keeping low/moderate transitive dev-dependency noise from
+      # blocking PRs while still catching the class of issue tracked in #22.
+      - name: Run npm audit
+        run: npm audit --audit-level=high
