@@ -25,9 +25,9 @@ import { client } from './src/api/client';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
 import { AccountContext } from './src/context/AccountContext';
+import { NudgeContext } from './src/context/NudgeContext';
 import { usePushRegistration } from './src/hooks/usePushRegistration';
 import { useNudgeTap } from './src/hooks/useNudgeTap';
-import CheckingForMessages from './src/components/CheckingForMessages';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -57,9 +57,11 @@ function App() {
   usePushRegistration(isActivated === true);
 
   // Tapping a content-free nudge (issue #12) foregrounds the app and drives the
-  // existing engine session to sync; this surfaces a transient "checking for
-  // messages…" affordance while it does. Only meaningful once ACTIVE.
-  const checkingForMessages = useNudgeTap(isActivated === true);
+  // existing engine session to sync; this raises a "checking for messages…"
+  // affordance, shared via NudgeContext so the Chat screen can render it below
+  // its status row and clear it when a new message lands. Only meaningful once
+  // ACTIVE.
+  const nudge = useNudgeTap(isActivated === true);
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run
@@ -265,28 +267,30 @@ function App() {
           <AccountContext.Provider
             value={{ myHandle, isActive: isActivated === true }}
           >
-            <NavigationContainer>
-              <Stack.Navigator
-                screenOptions={{
-                  headerShown: false,
-                }}
-              >
-                <Stack.Screen
-                  name="ConversationList"
-                  component={ConversationListScreen}
-                />
-                <Stack.Screen name="Chat" component={ChatScreen} />
-                <Stack.Screen name="NewMessage" component={NewMessageScreen} />
-                <Stack.Screen
-                  name="About"
-                  component={AboutScreen}
-                  options={{ presentation: 'modal' }}
-                />
-              </Stack.Navigator>
-            </NavigationContainer>
-            {/* Transient nudge-tap affordance; overlays without blocking the
-                conversation list beneath it (issue #12). */}
-            <CheckingForMessages visible={checkingForMessages} />
+            <NudgeContext.Provider value={nudge}>
+              <NavigationContainer>
+                <Stack.Navigator
+                  screenOptions={{
+                    headerShown: false,
+                  }}
+                >
+                  <Stack.Screen
+                    name="ConversationList"
+                    component={ConversationListScreen}
+                  />
+                  <Stack.Screen name="Chat" component={ChatScreen} />
+                  <Stack.Screen
+                    name="NewMessage"
+                    component={NewMessageScreen}
+                  />
+                  <Stack.Screen
+                    name="About"
+                    component={AboutScreen}
+                    options={{ presentation: 'modal' }}
+                  />
+                </Stack.Navigator>
+              </NavigationContainer>
+            </NudgeContext.Provider>
           </AccountContext.Provider>
         )}
       </ErrorBoundary>

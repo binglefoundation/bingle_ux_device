@@ -8,10 +8,14 @@ import { Text } from 'react-native';
 import { useNudgeTap } from '../src/hooks/useNudgeTap';
 import { client } from '../src/api/client';
 
-// Probe component: renders the hook's boolean so the test can observe it.
+// Probe component: renders the hook's state and exposes its dismiss so the test
+// can drive both the tap and the clear side.
+let latestDismiss: () => void = () => {};
 const Probe = ({ active }: { active: boolean }) => {
-  const checking = useNudgeTap(active);
-  return <Text>{checking ? 'CHECKING' : 'IDLE'}</Text>;
+  const { checkingForMessages, dismissCheckingForMessages } =
+    useNudgeTap(active);
+  latestDismiss = dismissCheckingForMessages;
+  return <Text>{checkingForMessages ? 'CHECKING' : 'IDLE'}</Text>;
 };
 
 const textValues = (renderer: ReactTestRenderer.ReactTestRenderer) =>
@@ -45,12 +49,11 @@ afterEach(() => {
   delete reactNative.NativeModules.BingleApns;
 });
 
-test('shows the indicator and drives the existing session on a nudge tap', async () => {
+test('raises the affordance and drives the existing session on a nudge tap', async () => {
   const { listeners } = installApnsMock();
   const foregroundSpy = jest
     .spyOn(client, 'foregrounding')
     .mockResolvedValue(undefined);
-  jest.useFakeTimers();
 
   let renderer: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
@@ -69,9 +72,35 @@ test('shows the indicator and drives the existing session on a nudge tap', async
   expect(textValues(renderer!)).toContain('CHECKING');
   expect(foregroundSpy).toHaveBeenCalledTimes(1);
 
-  // It is transient: clears itself once the window elapses.
+  ReactTestRenderer.act(() => {
+    renderer!.unmount();
+  });
+});
+
+test('stays up until dismissed — it does not auto-clear on a timer', async () => {
+  const { listeners } = installApnsMock();
+  jest.spyOn(client, 'foregrounding').mockResolvedValue(undefined);
+  jest.useFakeTimers();
+
+  let renderer: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
-    jest.advanceTimersByTime(4000);
+    renderer = ReactTestRenderer.create(<Probe active={true} />);
+  });
+
+  await ReactTestRenderer.act(async () => {
+    listeners.get('bingle:nudgeTap')!();
+  });
+  expect(textValues(renderer!)).toContain('CHECKING');
+
+  // Time passing must not clear it — only a dismiss (new message / banner tap).
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(60000);
+  });
+  expect(textValues(renderer!)).toContain('CHECKING');
+
+  // Dismiss clears it.
+  await ReactTestRenderer.act(async () => {
+    latestDismiss();
   });
   expect(textValues(renderer!)).toContain('IDLE');
 

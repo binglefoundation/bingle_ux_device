@@ -36,12 +36,14 @@ import {
   type MetadataRow,
 } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
+import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Message } from '../api/client';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
+import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
 import AppMenu from '../components/AppMenu';
 
 const formatChatMessageDate = (dateString: string) => {
@@ -291,6 +293,16 @@ const ChatScreen = ({ route, navigation }: any) => {
     return () => clearInterval(timer);
   }, [hasPendingMessages, fetchData]);
 
+  // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
+  // app level. Render it below the header; the shared hook clears it once a new
+  // inbound message lands (its inbound count grows) or the banner is tapped.
+  const receivedCount = useMemo(
+    () => messages.filter(m => m.sender !== 'me').length,
+    [messages],
+  );
+  const { checkingForMessages, dismissCheckingForMessages } =
+    useNudgeAffordance(receivedCount);
+
   const handleSend = async () => {
     if (!inputText.trim() || isSending) {
       return;
@@ -491,6 +503,12 @@ const ChatScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Nudge-tap affordance: below the status row, above the messages (#12). */}
+      <CheckingForMessages
+        visible={checkingForMessages}
+        onDismiss={dismissCheckingForMessages}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

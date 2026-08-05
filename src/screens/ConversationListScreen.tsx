@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,11 +15,13 @@ import {
   MenuIcon,
 } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
+import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Conversation, Contact } from '../api/client';
 import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
+import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
@@ -76,6 +78,23 @@ const ConversationListScreen = ({ navigation }: any) => {
   // Bumps when the transport comes up, so the offline/lookup check below
   // re-runs instead of staying stuck on a stale "offline" hint.
   const transportNonce = useTransportNonce();
+
+  // The nudge-tap "checking for messages…" affordance (issue #12). Clears once a
+  // new inbound message lands — here the newest inbound lastMessage timestamp
+  // advancing past the value captured when checking began — or the banner is
+  // tapped.
+  const latestInboundTimestamp = useMemo(() => {
+    let latest = 0;
+    for (const conversation of conversations) {
+      const message = conversation.lastMessage;
+      if (message && message.sender !== 'me') {
+        latest = Math.max(latest, new Date(message.timestamp).getTime());
+      }
+    }
+    return latest;
+  }, [conversations]);
+  const { checkingForMessages, dismissCheckingForMessages } =
+    useNudgeAffordance(latestInboundTimestamp);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -322,6 +341,12 @@ const ConversationListScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Nudge-tap affordance: below the status row, above the list (#12). */}
+      <CheckingForMessages
+        visible={checkingForMessages}
+        onDismiss={dismissCheckingForMessages}
+      />
 
       <FlatList
         ListHeaderComponent={
