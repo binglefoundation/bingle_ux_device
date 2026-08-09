@@ -36,11 +36,11 @@ export function usePushRegistration(active: boolean): void {
       'bingle:apnsToken',
       (event: { token: string }) => {
         console.log('Received APNs token, will register:', event.token);
-        syncPushRegistration(event.token).then(() => {
-          console.log('Push registration successful');
-        }).catch(error =>
-          console.info('push registration failed:', error),
-        );
+        syncPushRegistration(event.token)
+          .then(() => {
+            console.log('Push registration successful');
+          })
+          .catch(error => console.info('push registration failed:', error));
       },
     );
 
