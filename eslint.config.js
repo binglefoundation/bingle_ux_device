@@ -1,7 +1,17 @@
 const reactNativeConfig = require('@react-native/eslint-config/flat');
+const globals = require('globals');
 
 module.exports = [
   ...reactNativeConfig,
+  {
+    // Standalone Node scripts (e.g. send_alert.mjs) run under Node, not the
+    // React Native runtime, so declare the Node globals they rely on
+    // (Buffer, TextEncoder, process, ...).
+    files: ['scripts/**/*.{js,mjs,cjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
   {
     ignores: [
       'node_modules/',
