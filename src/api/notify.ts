@@ -132,10 +132,10 @@ export async function syncPushRegistration(
 ): Promise<boolean> {
   console.log('Syncing push registration for token:', deviceToken);
   const last = await bridge.getString(LAST_TOKEN_KEY);
-  //if (last === deviceToken) {
-  //  console.log('Push registration already synced');
-  //  return false;
-  //}
+  if (last === deviceToken) {
+    console.log('Push registration already synced');
+    return false;
+  }
   await registerPushToken(deviceToken, env);
   console.log('Push registration successful');
   return true;

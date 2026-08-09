@@ -30,5 +30,15 @@ target 'bingle_ux' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => true
     )
+
+    # ccache overrides CC/CXX with a wrapper script, which Xcode's explicit
+    # modules can't recognize ("Explicit modules is enabled but the compiler
+    # was not recognized"). ccache and explicit modules don't compose, so turn
+    # explicit modules off for the Pods targets.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['CLANG_ENABLE_EXPLICIT_MODULES'] = 'NO'
+      end
+    end
   end
 end

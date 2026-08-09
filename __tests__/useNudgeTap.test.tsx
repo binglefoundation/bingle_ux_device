@@ -25,8 +25,8 @@ const textValues = (renderer: ReactTestRenderer.ReactTestRenderer) =>
 // attaches, so tests can fire a tap by hand.
 const installApnsMock = () => {
   const reactNative: any = require('react-native');
-  reactNative.NativeModules.BingleApns =
-    reactNative.NativeModules.BingleApns ?? { requestPermission: jest.fn() };
+  reactNative.NativeModules.BingleApns = reactNative.NativeModules
+    .BingleApns ?? { requestPermission: jest.fn() };
   const remove = jest.fn();
   const listeners = new Map<string, (event?: unknown) => void>();
   const addListenerSpy = jest
