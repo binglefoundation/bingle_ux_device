@@ -103,6 +103,7 @@ PLIST
 
 echo "Archiving $SCHEME (Release, $NETWORK)..."
 xcodebuild \
+  -quiet \
   -workspace "$WORKSPACE" \
   -scheme "$SCHEME" \
   -configuration Release \
@@ -114,6 +115,7 @@ xcodebuild \
 
 echo "Exporting signed .ipa (development)..."
 xcodebuild -exportArchive \
+  -quiet \
   -archivePath "$ARCHIVE_PATH" \
   -exportOptionsPlist "$EXPORT_OPTIONS" \
   -exportPath "$EXPORT_DIR" \
