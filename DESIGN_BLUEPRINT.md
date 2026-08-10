@@ -1,6 +1,8 @@
 # Messaging Application Design Blueprint
 
-This blueprint provides a structural and visual guide for building a messaging application inspired by iOS Messages, Signal, and Facebook Messenger. It is designed to be easily implemented in **Pencil Project** (using stencils and the provided SVGs) and translated into **React Native** code.
+This blueprint provides a structural and visual guide for building a client for the Bingle protocol (one of several possible protocol clients). It follows the conventions common to messaging apps generally. The visual identity is kept deliberately distinct — Bingle Green theming, green/yellow bubbles, and custom speech-bubble tails — so the app is not confusingly similar to any platform's built-in messaging app (App Store guideline 5.2.5). It is designed to be easily implemented in **Pencil Project** (using stencils and the provided SVGs) and translated into **React Native** code.
+
+The **brand name** shown in-app is configurable at build time (see bingle_ux_rn#46): the open-source default is "Bingle", and proprietary releases layer their own name on top (e.g. "Bingler" for the iOS release). Where this document specifies header text, "Bingle" stands for the configured brand name.
 
 ## 1. Global Theme
 *   **Primary Color:** `#32a87d` (Bingle Green)
@@ -19,7 +21,7 @@ The entry point of the app, displaying a list of recent messages.
 1.  **Header (Sticky)**
     *   **Container:** View (Min-Height: 44px + Notch padding, Row, Space-Between)
     *   **Left:** NAT Status Icon (Zap/Shield/WifiOff/HelpCircle)
-    *   **Center:** Text "Bingle Messages" (Bold, 17pt)
+    *   **Center:** Text "Bingle" (configured brand name, Bold, 17pt)
     *   **Right:** Image (`compose_icon.svg`)
 2.  **Search Bar**
     *   **Container:** View (Padding: 10px, Background: White, Sticky at top)
@@ -48,7 +50,7 @@ The individual conversation view.
 ### Layout Hierarchy
 1.  **Header (Sticky)**
     *   **Container:** Row (Align: Center, Border-Bottom: 0.5px, Min-Height: 44px)
-    *   **Left:** Image (`back_icon.svg`) + Text "Bingle Messages" (Bingle Green)
+    *   **Left:** Image (`back_icon.svg`) + Text "Bingle" (configured brand name, Bingle Green)
     *   **Center:** Column (Avatar 30x30 + Name Bold 13pt)
     *   **Right:** Image (`info_icon.svg`)
 2.  **Message Thread**

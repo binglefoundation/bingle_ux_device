@@ -8,6 +8,8 @@
 // signing key never leaves the engine and the canonical bytes match the
 // gateway's `verify.ts` (guarded by the cross-impl test vector). The APNs
 // permission request + device-token delivery are the native iOS piece.
+import { Platform } from 'react-native';
+import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { loadAlertsConfig, ApnsEnv } from './alertsConfig';
 
@@ -38,13 +40,38 @@ interface NotifyBridge {
     exp: number,
   ): Promise<string>;
   keypairStatus(): Promise<{ handle: string | null }>;
-  setString(key: string, value: string): Promise<void>;
-  getString(key: string): Promise<string | null>;
 }
 const bridge = BingleJsi as unknown as NotifyBridge;
 
-// KV key holding the last token we successfully registered, for rotation checks.
-const LAST_TOKEN_KEY = 'notify.lastRegisteredToken';
+// The last token we successfully registered is remembered so a later call can
+// detect APNs rotation and skip re-registering an unchanged token. The bingle_jsi
+// bridge has no KV store, so persist it with react-native-fs in the same
+// per-platform state dir the client uses (src/api/client.ts getStateDir).
+function lastTokenFilePath(): string {
+  const stateDir =
+    Platform.OS === 'ios'
+      ? `${RNFS.LibraryDirectoryPath}/Application Support`
+      : RNFS.DocumentDirectoryPath;
+  return `${stateDir}/notify_last_token.txt`;
+}
+
+async function readLastRegisteredToken(): Promise<string | null> {
+  const path = lastTokenFilePath();
+  if (!(await RNFS.exists(path))) {
+    return null;
+  }
+  const token = (await RNFS.readFile(path, 'utf8')).trim();
+  return token.length > 0 ? token : null;
+}
+
+async function writeLastRegisteredToken(token: string): Promise<void> {
+  const path = lastTokenFilePath();
+  const dir = path.slice(0, path.lastIndexOf('/'));
+  if (!(await RNFS.exists(dir))) {
+    await RNFS.mkdir(dir);
+  }
+  await RNFS.writeFile(path, token, 'utf8');
+}
 // The gateway accepts an exp up to 60s ahead; 30s absorbs request latency.
 const EXP_SKEW_SECONDS = 30;
 
@@ -119,8 +146,8 @@ export async function registerPushToken(
     console.warn('Push registration failed:', response.status);
     throw new NotifyRegisterError(response.status);
   }
-  console.log('Push registration successful, set LAST_TOKEN_KEY');
-  await bridge.setString(LAST_TOKEN_KEY, deviceToken);
+  console.log('Push registration successful, remembering token');
+  await writeLastRegisteredToken(deviceToken);
 }
 
 // Register only when the token is new (first run or APNs rotation). Idempotent,
@@ -131,7 +158,7 @@ export async function syncPushRegistration(
   env?: ApnsEnv,
 ): Promise<boolean> {
   console.log('Syncing push registration for token:', deviceToken);
-  const last = await bridge.getString(LAST_TOKEN_KEY);
+  const last = await readLastRegisteredToken();
   if (last === deviceToken) {
     console.log('Push registration already synced');
     return false;

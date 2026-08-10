@@ -40,7 +40,7 @@ export function usePushRegistration(active: boolean): void {
           .then(() => {
             console.log('Push registration successful');
           })
-          .catch(error => console.info('push registration failed:', error));
+          .catch(error => console.error('push registration failed:', error));
       },
     );
 

@@ -3,6 +3,8 @@ jest.mock('react-native-fs', () => ({
   DocumentDirectoryPath: '/tmp',
   exists: jest.fn(async () => true),
   mkdir: jest.fn(async () => undefined),
+  readFile: jest.fn(async () => ''),
+  writeFile: jest.fn(async () => undefined),
 }));
 
 class MockBingleJsiError extends Error {
