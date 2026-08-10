@@ -1,3 +1,4 @@
+import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
 
 // The gateway URL + APNs env now come from the bundled alerts config; mock it so
@@ -21,8 +22,15 @@ import {
 const jsi = BingleJsi as unknown as {
   signNotifyEnvelope: jest.Mock;
   keypairStatus: jest.Mock;
-  setString: jest.Mock;
-  getString: jest.Mock;
+};
+
+// The last-registered token is persisted via react-native-fs (mocked in
+// jest.setup); the token file drives the rotation/skip logic.
+const rnfs = RNFS as unknown as {
+  exists: jest.Mock;
+  mkdir: jest.Mock;
+  readFile: jest.Mock;
+  writeFile: jest.Mock;
 };
 
 const okFetch = () =>
@@ -33,8 +41,11 @@ describe('notify push registration', () => {
     jest.clearAllMocks();
     jsi.signNotifyEnvelope = jest.fn(async () => 'the-sig');
     jsi.keypairStatus = jest.fn(async () => ({ handle: 'alice' }));
-    jsi.setString = jest.fn(async () => undefined);
-    jsi.getString = jest.fn(async () => null);
+    // Default: state dir exists, no token file yet (first registration).
+    rnfs.exists = jest.fn(async () => true);
+    rnfs.mkdir = jest.fn(async () => undefined);
+    rnfs.readFile = jest.fn(async () => '');
+    rnfs.writeFile = jest.fn(async () => undefined);
     globalThis.fetch = okFetch();
   });
 
@@ -66,9 +77,10 @@ describe('notify push registration', () => {
       exp,
       sig: 'the-sig',
     });
-    expect(jsi.setString).toHaveBeenCalledWith(
-      'notify.lastRegisteredToken',
+    expect(rnfs.writeFile).toHaveBeenCalledWith(
+      expect.stringContaining('notify_last_token.txt'),
       'device-tok',
+      'utf8',
     );
   });
 
@@ -89,11 +101,11 @@ describe('notify push registration', () => {
     await expect(registerPushToken('device-tok')).rejects.toBeInstanceOf(
       NotifyRegisterError,
     );
-    expect(jsi.setString).not.toHaveBeenCalled();
+    expect(rnfs.writeFile).not.toHaveBeenCalled();
   });
 
   it('skips re-registration when the token is unchanged', async () => {
-    jsi.getString = jest.fn(async () => 'device-tok');
+    rnfs.readFile = jest.fn(async () => 'device-tok');
 
     const didRegister = await syncPushRegistration('device-tok');
 
@@ -103,7 +115,7 @@ describe('notify push registration', () => {
   });
 
   it('re-registers when the APNs token rotates', async () => {
-    jsi.getString = jest.fn(async () => 'old-tok');
+    rnfs.readFile = jest.fn(async () => 'old-tok');
 
     const didRegister = await syncPushRegistration('new-tok');
 
