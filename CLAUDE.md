@@ -1,5 +1,11 @@
 # Project Guidelines
 
+## Issue conventions
+
+- Provide acceptance criteria / deliverables.
+- Before the issue is ready to code, describe a solution.
+- Do not reference the private_admin repository, the notify_service repository or the user binglefoundation.
+
 ## Test structure (rust)
 
 - Put Rust unit and integration tests in the `tests` directory, in a subfolder matching the `src` subfolder (e.g. tests for `src/api` go in `tests/api`).
@@ -9,7 +15,7 @@
 
 ## Code conventions (rust)
 
-- Do not use default values on traits outside test-only code.
+- Do not use default values on traits outside test-only code. Defaults on traits may be used for testing, but must panic if called in non-test code.
 - All state should be in a struct, not global or thread-local, except in very special cases — ask before using global or thread-local storage.
 - Always validate that a call returning `Option` succeeds before using the value.
 
@@ -17,13 +23,26 @@
 
 - Do not prefix an in-use parameter name with `_` — that prefix signals an intentionally unused parameter.
 - Do not use Title Case in comments.
-- where there are worktrees in a checked out repo, the root directory of the repo should have `deployed` checked out and should not be altered
+- Expand acronyms on first use in documents.
+- Shell commands in docs should be a single line to ease cut/paste/edit.
+
+## Worktrees
+
+- The repository root checkout holds the canonical branch for the repo (`deployed`, `staging`, or `master`) and must not be altered directly.
+- Do all development in a worktree — the worktree is the prime working checkout.
+- This repo's prime working checkout is `.claude/worktrees/staging`.
 
 ## Files
 
 - Create temp and output files (logs, etc.) in `tmp/` so they are gitignored.
 
-## Before finishing a (backend) task
+## Before creating a PR
 
 1. Run the `unit` test target and verify all tests pass with no warnings.
 2. Ensure `tests`, `bingle_jsi`, `bingle_local`, and `bingle_webserver` trees all compile.
+
+## Git notes
+
+- While still modifying a PR, keep it in draft until it is ready for review/merge.
+- When the PR is complete and meets all requirements, mark it ready for review/merge.
+- Do not commit without asking for review.
