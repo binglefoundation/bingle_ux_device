@@ -314,8 +314,8 @@ function getLegacyStateFilePath() {
 }
 
 async function _initialize() {
-  let stunServersFile = '';
-  let nodeFile = '';
+  let stunServersFile: string;
+  let nodeFile: string;
 
   // Canonical, network-agnostic node config filename. The deploy scripts
   // (run_ios.sh / run_android.sh --network) copy the selected mainnet or
@@ -735,7 +735,7 @@ class JsiBingleClient implements BingleClient {
           null;
 
         const progress = m.progress ?? 1.0;
-        console.log(`getMessages: ${JSON.stringify(m)}`);
+        // console.log(`getMessages: ${JSON.stringify(m)}`);
         return {
           id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
           text: m.text,
