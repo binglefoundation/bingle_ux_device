@@ -77,6 +77,14 @@ jest.mock('react-native-bingle-jsi', () => ({
     registerKeypair: jest.fn(async () => undefined),
     foregrounding: jest.fn(async () => undefined),
     backgrounding: jest.fn(async () => undefined),
+    setStoreAndForward: jest.fn(async () => undefined),
+    setNotify: jest.fn(async () => undefined),
+    messagingSettings: jest.fn(async () => ({
+      store_and_forward_send: false,
+      store_and_forward_receive: false,
+      notify_on_giveup: false,
+      notify_gateway_url: null,
+    })),
   },
   BingleJsiError: MockBingleJsiError,
 }));

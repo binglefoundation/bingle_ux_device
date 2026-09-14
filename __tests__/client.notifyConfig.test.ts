@@ -1,14 +1,23 @@
-// The notify gateway config is bundled per environment (alerts.json) and
-// threaded into the native core at init so bingle_local's give-up nudge can POST
-// /alert (#11/#17). This asserts the values from the loaded alerts config reach
-// BingleJsiConfig. See src/api/alertsConfig.ts.
+// The notify + store-and-forward config is bundled per environment (alerts.json)
+// and threaded into the native core at init: bingle_local's give-up nudge can
+// POST /alert (#11/#17/#18), and the store-and-forward gates + Sidewinder
+// endpoint drive offline delivery (epic #200 / #52). The effective values are
+// the build-time policy applied over the user's persisted preference
+// (src/api/messagingSettings.ts). This asserts they reach BingleJsiConfig.
 
-describe('client notify gateway config (issue #18)', () => {
+describe('client messaging config (issues #18 / #52)', () => {
   const STATE_DIR = '/lib/Application Support';
+  // New AlertsConfig shape: policy-based notify/store-and-forward plus the
+  // init-only Sidewinder endpoint. `On` forces notify on; store-and-forward
+  // `On` maps to both gates.
   const ALERTS = {
     notifyGatewayUrl: 'https://gw.test.example',
     env: 'sandbox' as const,
-    notifyOnGiveup: true,
+    notifyPolicy: 'On' as const,
+    storeAndForwardPolicy: 'On' as const,
+    sidewinderNodeUrl: 'http://sw:9101',
+    sidewinderToken: 'tok',
+    storeAndForwardPollIntervalSecs: 600,
   };
 
   const setup = () => {
@@ -35,7 +44,8 @@ describe('client notify gateway config (issue #18)', () => {
     }));
 
     // Stub the alerts loader so the test doesn't depend on RNFS reading a
-    // bundled alerts.json; client should thread these values into the config.
+    // bundled alerts.json; the effective settings (no user pref stored) should
+    // thread these values into the config.
     jest.doMock('../src/api/alertsConfig', () => ({
       loadAlertsConfig: jest.fn(async () => ALERTS),
     }));
@@ -45,7 +55,7 @@ describe('client notify gateway config (issue #18)', () => {
     return { client, initBingleJsi };
   };
 
-  it('passes notify_gateway_url and notify_on_giveup from the alerts config into the core config', async () => {
+  it('threads notify + store-and-forward + Sidewinder settings into the core config', async () => {
     const { client, initBingleJsi } = setup();
 
     await client.getNatType(); // triggers ensureInitialized -> _initialize
@@ -53,6 +63,15 @@ describe('client notify gateway config (issue #18)', () => {
     expect(initBingleJsi).toHaveBeenCalledTimes(1);
     const config = initBingleJsi.mock.calls[0][0];
     expect(config.notify_gateway_url).toBe(ALERTS.notifyGatewayUrl);
-    expect(config.notify_on_giveup).toBe(ALERTS.notifyOnGiveup);
+    // notifyPolicy 'On' => notify give-up enabled.
+    expect(config.notify_on_giveup).toBe(true);
+    // storeAndForwardPolicy 'On' => both gates on.
+    expect(config.store_and_forward_send).toBe(true);
+    expect(config.store_and_forward_receive).toBe(true);
+    expect(config.sidewinder_node_url).toBe(ALERTS.sidewinderNodeUrl);
+    expect(config.sidewinder_token).toBe(ALERTS.sidewinderToken);
+    expect(config.store_and_forward_poll_interval_secs).toBe(
+      ALERTS.storeAndForwardPollIntervalSecs,
+    );
   });
 });

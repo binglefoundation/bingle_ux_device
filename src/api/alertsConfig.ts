@@ -15,23 +15,67 @@ import RNFS from 'react-native-fs';
 // "sandbox"); to be aligned to the network (mainnet/testnet) later.
 export type ApnsEnv = 'sandbox' | 'production';
 
+/**
+ * Build-time policy for a user-facing messaging toggle (issue #52). Applied over
+ * the user's persisted preference by src/api/messagingSettings.ts:
+ *   On         — forced on,  control locked
+ *   Off        — forced off, control locked
+ *   DefaultOn  — on  initially, user may change
+ *   DefaultOff — off initially, user may change
+ */
+export type MessagingPolicy = 'On' | 'Off' | 'DefaultOn' | 'DefaultOff';
+
+const VALID_POLICIES: ReadonlySet<string> = new Set([
+  'On',
+  'Off',
+  'DefaultOn',
+  'DefaultOff',
+]);
+
 export interface AlertsConfig {
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
   // APNs environment for /register (and the gateway's push target).
   env: ApnsEnv;
-  // Whether a message give-up should POST an /alert nudge (bingle_local #11).
-  notifyOnGiveup: boolean;
+  // Build-time policy for the notify (give-up nudge) toggle (issue #52).
+  notifyPolicy: MessagingPolicy;
+  // Build-time policy for the store-and-forward control (issue #52).
+  storeAndForwardPolicy: MessagingPolicy;
+  // Sidewinder node endpoint for store-and-forward (epic #200); init-only, not
+  // user-editable. null leaves store-and-forward unconfigured.
+  sidewinderNodeUrl: string | null;
+  sidewinderToken: string | null;
+  // Foreground Mailbox poll cadence in seconds; null uses the jsi default.
+  storeAndForwardPollIntervalSecs: number | null;
 }
 
-// Safe fallback when the bundled config is missing or unreadable: dormant (no
-// gateway URL) with a sandbox env, so a config problem never crashes the app or
-// sends production traffic.
+// Safe fallback when the bundled config is missing or unreadable: notify on but
+// dormant (no gateway URL), store-and-forward off, so a config problem never
+// crashes the app or sends production traffic.
 const DORMANT: AlertsConfig = {
   notifyGatewayUrl: null,
   env: 'sandbox',
-  notifyOnGiveup: true,
+  notifyPolicy: 'DefaultOn',
+  storeAndForwardPolicy: 'DefaultOff',
+  sidewinderNodeUrl: null,
+  sidewinderToken: null,
+  storeAndForwardPollIntervalSecs: null,
 };
+
+function parsePolicy(
+  value: unknown,
+  fallback: MessagingPolicy,
+): MessagingPolicy {
+  return typeof value === 'string' && VALID_POLICIES.has(value)
+    ? (value as MessagingPolicy)
+    : fallback;
+}
+
+function parseNullableString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
 
 let cached: AlertsConfig | null = null;
 
@@ -59,19 +103,31 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
       notify_gateway_url?: unknown;
       env?: unknown;
       notify_on_giveup?: unknown;
+      notify_policy?: unknown;
+      store_and_forward_policy?: unknown;
+      sidewinder_node_url?: unknown;
+      sidewinder_token?: unknown;
+      store_and_forward_poll_interval_secs?: unknown;
     };
-    const url =
-      typeof parsed.notify_gateway_url === 'string' &&
-      parsed.notify_gateway_url.trim().length > 0
-        ? parsed.notify_gateway_url.trim()
-        : null;
+    // notify_policy is the current key; fall back to the legacy notify_on_giveup
+    // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
+    // keep working.
+    const legacyNotifyDefault: MessagingPolicy =
+      parsed.notify_on_giveup === false ? 'DefaultOff' : 'DefaultOn';
     cached = {
-      notifyGatewayUrl: url,
+      notifyGatewayUrl: parseNullableString(parsed.notify_gateway_url),
       env: parsed.env === 'production' ? 'production' : 'sandbox',
-      notifyOnGiveup:
-        typeof parsed.notify_on_giveup === 'boolean'
-          ? parsed.notify_on_giveup
-          : true,
+      notifyPolicy: parsePolicy(parsed.notify_policy, legacyNotifyDefault),
+      storeAndForwardPolicy: parsePolicy(
+        parsed.store_and_forward_policy,
+        'DefaultOff',
+      ),
+      sidewinderNodeUrl: parseNullableString(parsed.sidewinder_node_url),
+      sidewinderToken: parseNullableString(parsed.sidewinder_token),
+      storeAndForwardPollIntervalSecs:
+        typeof parsed.store_and_forward_poll_interval_secs === 'number'
+          ? parsed.store_and_forward_poll_interval_secs
+          : null,
     };
   } catch (e) {
     console.warn('Failed to read alerts config; notify stays dormant:', e);

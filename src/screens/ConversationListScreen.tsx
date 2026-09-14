@@ -404,6 +404,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         menu={menu}
         topOffset={insets.top + 44}
         testIDPrefix="conversation"
+        onSettings={() => navigation.navigate('Settings')}
         onAbout={() => navigation.navigate('About')}
       />
     </View>

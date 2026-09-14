@@ -4,6 +4,7 @@ import {
   BingleJsiConfig,
   KeypairStatus as JsiKeypairStatus,
   ContactSource,
+  MessagingSettings,
 } from 'react-native-bingle-jsi';
 
 import {
@@ -15,7 +16,11 @@ import {
 
 import RNFS from 'react-native-fs';
 
-import { loadAlertsConfig } from './alertsConfig';
+import { getEffectiveMessaging, sfModeToGates } from './messagingSettings';
+
+// Re-exported so screens can type against the engine's runtime messaging
+// settings without importing the native package directly.
+export type { MessagingSettings };
 
 export type KeypairStatus =
   | 'ACTIVE'
@@ -124,6 +129,17 @@ export interface BingleClient {
    */
   foregrounding(): Promise<void>;
   backgrounding(): Promise<void>;
+  /**
+   * Runtime messaging-settings API (bingle_jsi #242). The Settings screen
+   * (issue #52) applies notify / store-and-forward toggles to the running
+   * session with these — no re-init, so keypair, contacts, history, and active
+   * connections are preserved. The Sidewinder endpoint stays init-only.
+   */
+  setStoreAndForward(send: boolean, receive: boolean): Promise<void>;
+  setNotify(enabled: boolean, gatewayUrl: string | null): Promise<void>;
+  /** Current effective messaging settings held by the engine, for the Settings
+   * screen to render live state. */
+  getMessagingSettings(): Promise<MessagingSettings>;
 }
 
 const defaultConfig: Partial<BingleJsiConfig> = {
@@ -289,7 +305,9 @@ async function ensureInitialized() {
   return initPromise;
 }
 
-function getStateDir() {
+// Exported so the messaging-settings module (src/api/messagingSettings.ts) can
+// persist per-network prefs alongside the identity state file.
+export function getStateDir() {
   return Platform.OS === 'ios'
     ? `${RNFS.LibraryDirectoryPath}/Application Support`
     : RNFS.DocumentDirectoryPath;
@@ -398,18 +416,28 @@ async function _initialize() {
     }
   }
 
-  // Notify gateway config bundled per deployment environment (alerts.json).
-  // Supplies bingle_local's give-up nudge so it can POST /alert (#11/#17) — the
-  // same source /register reads (#10, #18). Absent/unreadable => dormant.
-  const alerts = await loadAlertsConfig();
+  // Effective notify + store-and-forward settings: the build-time policy from
+  // the bundled alerts config (alerts.json) applied over the user's persisted
+  // per-network choice (issue #52). Supplies bingle_local's give-up nudge
+  // (#11/#17, same source /register reads) and the store-and-forward gates /
+  // Sidewinder endpoint (epic #200). Live changes go through the runtime API
+  // (setNotify / setStoreAndForward) below.
+  const messaging = await getEffectiveMessaging(selectedNetwork);
+  const sfGates = sfModeToGates(messaging.storeAndForward.mode);
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
     stun_servers_file: stunServersFile,
     node_file: nodeFile,
     local: localStateFile,
-    notify_gateway_url: alerts.notifyGatewayUrl,
-    notify_on_giveup: alerts.notifyOnGiveup,
+    notify_gateway_url: messaging.notifyGatewayUrl,
+    notify_on_giveup: messaging.notify.value,
+    sidewinder_node_url: messaging.sidewinderNodeUrl,
+    sidewinder_token: messaging.sidewinderToken,
+    store_and_forward_send: sfGates.send,
+    store_and_forward_receive: sfGates.receive,
+    store_and_forward_poll_interval_secs:
+      messaging.storeAndForwardPollIntervalSecs,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events
@@ -946,6 +974,21 @@ class JsiBingleClient implements BingleClient {
 
   async backgrounding() {
     await this.notifyLifecycle('backgrounding');
+  }
+
+  async setStoreAndForward(send: boolean, receive: boolean) {
+    await ensureInitialized();
+    await BingleJsi.setStoreAndForward(send, receive);
+  }
+
+  async setNotify(enabled: boolean, gatewayUrl: string | null) {
+    await ensureInitialized();
+    await BingleJsi.setNotify(enabled, gatewayUrl);
+  }
+
+  async getMessagingSettings(): Promise<MessagingSettings> {
+    await ensureInitialized();
+    return BingleJsi.messagingSettings();
   }
 
   // Forward an app-lifecycle transition to the native engine. Unlike the other

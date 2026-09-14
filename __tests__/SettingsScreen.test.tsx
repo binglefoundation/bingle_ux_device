@@ -1,0 +1,138 @@
+import React from 'react';
+import ReactTestRenderer from 'react-test-renderer';
+import { Text } from 'react-native';
+import SettingsScreen from '../src/screens/SettingsScreen';
+import { client } from '../src/api/client';
+import * as messaging from '../src/api/messagingSettings';
+import { EffectiveMessaging } from '../src/api/messagingSettings';
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+const editableEffective: EffectiveMessaging = {
+  notify: { value: false, editable: true },
+  storeAndForward: { mode: 'none', editable: true },
+  notifyGatewayUrl: 'https://gw.example',
+  sidewinderNodeUrl: null,
+  sidewinderToken: null,
+  storeAndForwardPollIntervalSecs: null,
+};
+
+const lockedEffective: EffectiveMessaging = {
+  notify: { value: true, editable: false },
+  storeAndForward: { mode: 'both', editable: false },
+  notifyGatewayUrl: 'https://gw.example',
+  sidewinderNodeUrl: null,
+  sidewinderToken: null,
+  storeAndForwardPollIntervalSecs: null,
+};
+
+describe('SettingsScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
+    jest.spyOn(client, 'setNotify').mockResolvedValue(undefined);
+    jest.spyOn(client, 'setStoreAndForward').mockResolvedValue(undefined);
+    jest.spyOn(messaging, 'saveUserPrefs').mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const render = async (effective: EffectiveMessaging) => {
+    jest.spyOn(messaging, 'getEffectiveMessaging').mockResolvedValue(effective);
+    const navigation = { goBack: jest.fn() };
+    let renderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <SettingsScreen navigation={navigation} />,
+      );
+    });
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+    return { renderer: renderer!, navigation };
+  };
+
+  const flush = async () => {
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  };
+
+  it('applies a notify toggle to the running session and persists it', async () => {
+    const { renderer } = await render(editableEffective);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-notify-switch' })
+        .props.onValueChange(true);
+    });
+    await flush();
+
+    expect(client.setNotify).toHaveBeenCalledWith(true, 'https://gw.example');
+    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+      notify: true,
+      storeAndForward: 'none',
+    });
+  });
+
+  it('applies a store-and-forward selection as the right gate pair', async () => {
+    const { renderer } = await render(editableEffective);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-sf-option-send' })
+        .props.onPress();
+    });
+    await flush();
+
+    // 'send' => send gate on, receive gate off.
+    expect(client.setStoreAndForward).toHaveBeenCalledWith(true, false);
+    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+      notify: false,
+      storeAndForward: 'send',
+    });
+  });
+
+  it('locks controls and does not apply changes when policy forces a value', async () => {
+    const { renderer } = await render(lockedEffective);
+
+    expect(
+      renderer.root.findByProps({ testID: 'settings-notify-switch' }).props
+        .disabled,
+    ).toBe(true);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-sf-option-none' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(client.setStoreAndForward).not.toHaveBeenCalled();
+    expect(client.setNotify).not.toHaveBeenCalled();
+
+    const text = renderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
+    expect(text).toContain('Set by this build.');
+  });
+
+  it('closes via the back button', async () => {
+    const { renderer, navigation } = await render(editableEffective);
+
+    ReactTestRenderer.act(() => {
+      renderer.root
+        .findByProps({ testID: 'settings-back-button' })
+        .props.onPress();
+    });
+
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+});
