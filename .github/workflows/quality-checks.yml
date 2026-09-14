@@ -87,8 +87,9 @@ jobs:
           node-version: 22
 
       # Audit resolves advisories from the lockfile, so no full install is
-      # needed. --audit-level=high fails the build only on high/critical
-      # advisories, keeping low/moderate transitive dev-dependency noise from
-      # blocking PRs while still catching the class of issue tracked in #22.
-      - name: Run npm audit
-        run: npm audit --audit-level=high
+      # needed. The gate fails on any high/critical advisory except a small,
+      # documented allowlist of build-time-only, no-fix-available advisories
+      # (see scripts/audit-gate.js and #54); low/moderate transitive noise stays
+      # non-blocking, per the class of issue tracked in #22.
+      - name: Run npm audit gate
+        run: node scripts/audit-gate.js
