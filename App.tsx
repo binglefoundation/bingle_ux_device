@@ -16,6 +16,7 @@ import ConversationListScreen from './src/screens/ConversationListScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import NewMessageScreen from './src/screens/NewMessageScreen';
 import AboutScreen from './src/screens/AboutScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
@@ -286,6 +287,11 @@ function App() {
                   <Stack.Screen
                     name="About"
                     component={AboutScreen}
+                    options={{ presentation: 'modal' }}
+                  />
+                  <Stack.Screen
+                    name="Settings"
+                    component={SettingsScreen}
                     options={{ presentation: 'modal' }}
                   />
                 </Stack.Navigator>

@@ -16,6 +16,8 @@ interface AppMenuProps {
   topOffset: number;
   /** Prefix for testIDs, e.g. "conversation" or "chat". */
   testIDPrefix: string;
+  /** Opens the Settings screen; the menu closes itself first. */
+  onSettings: () => void;
   /** Opens the About screen; the menu closes itself first. */
   onAbout: () => void;
 }
@@ -29,6 +31,7 @@ const AppMenu: React.FC<AppMenuProps> = ({
   menu,
   topOffset,
   testIDPrefix,
+  onSettings,
   onAbout,
 }) => {
   const {
@@ -102,6 +105,20 @@ const AppMenu: React.FC<AppMenuProps> = ({
               >
                 Export Key
               </Text>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => {
+                if (isRestarting || isExportingKey) {
+                  return;
+                }
+                setIsMenuVisible(false);
+                onSettings();
+              }}
+              testID={`${testIDPrefix}-menu-option-settings`}
+            >
+              <Text style={styles.menuItemText}>Settings</Text>
             </TouchableOpacity>
             <View style={styles.menuDivider} />
             <TouchableOpacity

@@ -1,6 +1,8 @@
 // Loading + validating the bundled alerts (notify gateway) config. Verifies the
-// iOS bundle read path, snake_case -> camelCase mapping, and the dormant
-// fallback when the config is missing/unreadable. See src/api/alertsConfig.ts.
+// iOS bundle read path, snake_case -> camelCase mapping, the notify/store-and-
+// forward policy parsing (#52), the legacy notify_on_giveup fallback, and the
+// dormant fallback when the config is missing/unreadable. See
+// src/api/alertsConfig.ts.
 
 describe('alerts config loader', () => {
   const setup = (opts: { readFile: (p: string) => Promise<string> }) => {
@@ -21,16 +23,73 @@ describe('alerts config loader', () => {
         expect(p).toBe('/bundle/alerts.json');
         return JSON.stringify({
           notify_gateway_url: 'https://gw.example/dev',
-          env: 'sandbox',
-          notify_on_giveup: true,
+          env: 'production',
+          notify_policy: 'DefaultOn',
+          store_and_forward_policy: 'On',
+          sidewinder_node_url: 'http://sw:9101',
+          sidewinder_token: 'tok',
+          store_and_forward_poll_interval_secs: 600,
         });
       },
     });
 
     await expect(loadAlertsConfig()).resolves.toEqual({
       notifyGatewayUrl: 'https://gw.example/dev',
+      env: 'production',
+      notifyPolicy: 'DefaultOn',
+      storeAndForwardPolicy: 'On',
+      sidewinderNodeUrl: 'http://sw:9101',
+      sidewinderToken: 'tok',
+      storeAndForwardPollIntervalSecs: 600,
+    });
+  });
+
+  it('falls back to the legacy notify_on_giveup boolean for the notify policy', async () => {
+    const off = setup({
+      readFile: async () => JSON.stringify({ notify_on_giveup: false }),
+    });
+    await expect(off.loadAlertsConfig()).resolves.toMatchObject({
+      notifyPolicy: 'DefaultOff',
+    });
+
+    const on = setup({
+      readFile: async () => JSON.stringify({ notify_on_giveup: true }),
+    });
+    await expect(on.loadAlertsConfig()).resolves.toMatchObject({
+      notifyPolicy: 'DefaultOn',
+    });
+  });
+
+  it('rejects an invalid policy value and defaults store-and-forward off', async () => {
+    const { loadAlertsConfig } = setup({
+      readFile: async () =>
+        JSON.stringify({
+          notify_gateway_url: 'https://gw.example/dev',
+          store_and_forward_policy: 'bogus',
+        }),
+    });
+
+    await expect(loadAlertsConfig()).resolves.toMatchObject({
+      storeAndForwardPolicy: 'DefaultOff',
+      sidewinderNodeUrl: null,
+      storeAndForwardPollIntervalSecs: null,
+    });
+  });
+
+  it('treats a blank url as dormant and defaults env to sandbox', async () => {
+    const { loadAlertsConfig } = setup({
+      readFile: async () =>
+        JSON.stringify({ notify_gateway_url: '   ', env: 'weird' }),
+    });
+
+    await expect(loadAlertsConfig()).resolves.toEqual({
+      notifyGatewayUrl: null,
       env: 'sandbox',
-      notifyOnGiveup: true,
+      notifyPolicy: 'DefaultOn',
+      storeAndForwardPolicy: 'DefaultOff',
+      sidewinderNodeUrl: null,
+      sidewinderToken: null,
+      storeAndForwardPollIntervalSecs: null,
     });
   });
 
@@ -44,20 +103,11 @@ describe('alerts config loader', () => {
     await expect(loadAlertsConfig()).resolves.toEqual({
       notifyGatewayUrl: null,
       env: 'sandbox',
-      notifyOnGiveup: true,
-    });
-  });
-
-  it('treats a blank url as dormant and defaults env to sandbox', async () => {
-    const { loadAlertsConfig } = setup({
-      readFile: async () =>
-        JSON.stringify({ notify_gateway_url: '   ', env: 'weird' }),
-    });
-
-    await expect(loadAlertsConfig()).resolves.toEqual({
-      notifyGatewayUrl: null,
-      env: 'sandbox',
-      notifyOnGiveup: true,
+      notifyPolicy: 'DefaultOn',
+      storeAndForwardPolicy: 'DefaultOff',
+      sidewinderNodeUrl: null,
+      sidewinderToken: null,
+      storeAndForwardPollIntervalSecs: null,
     });
   });
 });

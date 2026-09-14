@@ -1,0 +1,231 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Switch,
+  ActivityIndicator,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackIcon } from '../components/Icons';
+import { client } from '../api/client';
+import {
+  getEffectiveMessaging,
+  saveUserPrefs,
+  sfModeToGates,
+  SfMode,
+} from '../api/messagingSettings';
+import styles from './SettingsScreen.scss';
+
+// The four store-and-forward choices, in display order, with the privacy copy
+// that explains what each direction posts to / reads from an on-chain Mailbox.
+const SF_OPTIONS: { mode: SfMode; label: string; description: string }[] = [
+  {
+    mode: 'both',
+    label: 'Both',
+    description:
+      'Store my outbound messages for offline recipients, and fetch messages left for me when I reconnect.',
+  },
+  {
+    mode: 'send',
+    label: 'Send',
+    description:
+      'When a recipient is offline, post my encrypted message to their Mailbox until they reconnect.',
+  },
+  {
+    mode: 'receive',
+    label: 'Receive',
+    description:
+      'Poll my own Mailbox when I reconnect, reading messages others left for me while I was offline.',
+  },
+  {
+    mode: 'none',
+    label: 'None',
+    description: 'Never use the Mailbox. Messages are only delivered live.',
+  },
+];
+
+const SettingsScreen = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
+  const [network, setNetwork] = useState<string | null>(null);
+
+  const [notifyOn, setNotifyOn] = useState(false);
+  const [notifyEditable, setNotifyEditable] = useState(true);
+  const [notifyGatewayUrl, setNotifyGatewayUrl] = useState<string | null>(null);
+
+  const [sfMode, setSfMode] = useState<SfMode>('none');
+  const [sfEditable, setSfEditable] = useState(true);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      // The network selects the per-identity prefs file; a failed read degrades
+      // to the policy defaults rather than tearing down the screen.
+      const net = await client.getNetwork().catch(() => null);
+      const effective = await getEffectiveMessaging(net);
+      if (cancelled) {
+        return;
+      }
+      setNetwork(net);
+      setNotifyOn(effective.notify.value);
+      setNotifyEditable(effective.notify.editable);
+      setNotifyGatewayUrl(effective.notifyGatewayUrl);
+      setSfMode(effective.storeAndForward.mode);
+      setSfEditable(effective.storeAndForward.editable);
+      setLoading(false);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist the user's choice for this identity and push it to the running
+  // engine via the runtime API (bingle_jsi #242) so it takes effect without a
+  // restart. On failure we revert the optimistic UI change.
+  const persistAndApply = async (
+    nextNotify: boolean,
+    nextSf: SfMode,
+    revert: () => void,
+  ) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveUserPrefs(network, {
+        notify: nextNotify,
+        storeAndForward: nextSf,
+      });
+      const gates = sfModeToGates(nextSf);
+      await client.setStoreAndForward(gates.send, gates.receive);
+      await client.setNotify(nextNotify, notifyGatewayUrl);
+    } catch (e) {
+      console.warn('Failed to apply messaging settings:', e);
+      revert();
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onToggleNotify = (next: boolean) => {
+    if (!notifyEditable || busy) {
+      return;
+    }
+    const prev = notifyOn;
+    setNotifyOn(next);
+    persistAndApply(next, sfMode, () => setNotifyOn(prev));
+  };
+
+  const onSelectSf = (mode: SfMode) => {
+    if (!sfEditable || busy || mode === sfMode) {
+      return;
+    }
+    const prev = sfMode;
+    setSfMode(mode);
+    persistAndApply(notifyOn, mode, () => setSfMode(prev));
+  };
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          testID="settings-back-button"
+        >
+          <BackIcon size={24} />
+          <Text style={styles.backText}>Close</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Settings</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      {loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color="#32a87d" />
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={[
+            styles.bodyContent,
+            { paddingBottom: insets.bottom + 24 },
+          ]}
+        >
+          {error ? (
+            <Text style={styles.error} testID="settings-error">
+              {error}
+            </Text>
+          ) : null}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Notify</Text>
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleLabelColumn}>
+                <Text style={styles.rowLabel}>Push nudge on give-up</Text>
+                <Text style={styles.rowDescription}>
+                  When a message can't be delivered directly, ask a push gateway
+                  to wake the recipient's device. The gateway learns that
+                  someone is trying to reach them — never the message content.
+                </Text>
+                {!notifyEditable ? (
+                  <Text style={styles.lockedNote}>Set by this build.</Text>
+                ) : null}
+              </View>
+              <Switch
+                value={notifyOn}
+                onValueChange={onToggleNotify}
+                disabled={!notifyEditable || busy}
+                trackColor={{ true: '#32a87d' }}
+                testID="settings-notify-switch"
+              />
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Store-and-forward</Text>
+            <Text style={styles.sectionIntro}>
+              When a recipient is offline, an encrypted copy of the message can
+              be posted to an on-chain Sidewinder Mailbox until they reconnect.
+              This is more metadata-exposing than live delivery, so it's off by
+              default.
+            </Text>
+            {SF_OPTIONS.map(option => {
+              const selected = option.mode === sfMode;
+              const disabled = !sfEditable || busy;
+              return (
+                <TouchableOpacity
+                  key={option.mode}
+                  style={[styles.optionRow, disabled && styles.optionDisabled]}
+                  activeOpacity={disabled ? 1 : 0.7}
+                  onPress={() => onSelectSf(option.mode)}
+                  testID={`settings-sf-option-${option.mode}`}
+                >
+                  <View style={styles.optionRadio}>
+                    {selected ? <View style={styles.optionRadioDot} /> : null}
+                  </View>
+                  <View style={styles.optionLabelColumn}>
+                    <Text style={styles.rowLabel}>{option.label}</Text>
+                    <Text style={styles.rowDescription}>
+                      {option.description}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+            {!sfEditable ? (
+              <Text style={styles.lockedNote}>Set by this build.</Text>
+            ) : null}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+};
+
+export default SettingsScreen;

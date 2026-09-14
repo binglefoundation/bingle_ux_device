@@ -577,6 +577,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         menu={menu}
         topOffset={insets.top + 44}
         testIDPrefix="chat"
+        onSettings={() => navigation.navigate('Settings')}
         onAbout={() => navigation.navigate('About')}
       />
     </View>

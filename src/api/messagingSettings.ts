@@ -1,0 +1,198 @@
+/**
+ * Messaging settings policy engine + per-identity persistence (issue #52).
+ *
+ * Two privacy-sensitive features — notify (give-up push nudge) and
+ * store-and-forward (offline delivery via a Sidewinder Mailbox) — are gated by
+ * a build-time policy bundled in the per-environment alerts config
+ * (alerts.json, see alertsConfig.ts) layered over the user's own choice, which
+ * we persist per network alongside the identity state file.
+ *
+ * The effective value = policy applied over the persisted user preference.
+ */
+import RNFS from 'react-native-fs';
+
+import { loadAlertsConfig, MessagingPolicy } from './alertsConfig';
+import { getStateDir } from './client';
+
+export type { MessagingPolicy };
+
+/** The store-and-forward direction the user has selected (issue #52). */
+export type SfMode = 'both' | 'send' | 'receive' | 'none';
+
+/** The user's persisted choices for a given identity. Absent keys fall back to
+ * the policy default. */
+export interface UserMessagingPrefs {
+  notify?: boolean;
+  storeAndForward?: SfMode;
+}
+
+/** A boolean setting after the policy has been applied over the user pref. */
+export interface EffectiveToggle {
+  value: boolean;
+  /** false when the policy is On/Off (locked); true for DefaultOn/DefaultOff. */
+  editable: boolean;
+}
+
+/** The full set of messaging settings the app resolves at startup and the
+ * Settings screen renders. The Sidewinder endpoint is build/deploy config and
+ * stays init-only (not user-editable). */
+export interface EffectiveMessaging {
+  notify: EffectiveToggle;
+  storeAndForward: { mode: SfMode; editable: boolean };
+  notifyGatewayUrl: string | null;
+  sidewinderNodeUrl: string | null;
+  sidewinderToken: string | null;
+  storeAndForwardPollIntervalSecs: number | null;
+}
+
+const VALID_SF_MODES: ReadonlySet<string> = new Set([
+  'both',
+  'send',
+  'receive',
+  'none',
+]);
+
+/** Split a four-way store-and-forward mode into the two independent gates the
+ * runtime API (`setStoreAndForward`) and the init config expect. */
+export function sfModeToGates(mode: SfMode): {
+  send: boolean;
+  receive: boolean;
+} {
+  switch (mode) {
+    case 'both':
+      return { send: true, receive: true };
+    case 'send':
+      return { send: true, receive: false };
+    case 'receive':
+      return { send: false, receive: true };
+    case 'none':
+    default:
+      return { send: false, receive: false };
+  }
+}
+
+/** Inverse of `sfModeToGates`, for rendering live state read back from the
+ * engine's `messagingSettings()`. */
+export function gatesToSfMode(send: boolean, receive: boolean): SfMode {
+  if (send && receive) {
+    return 'both';
+  }
+  if (send) {
+    return 'send';
+  }
+  if (receive) {
+    return 'receive';
+  }
+  return 'none';
+}
+
+export function applyBoolPolicy(
+  policy: MessagingPolicy,
+  userValue: boolean | undefined,
+): EffectiveToggle {
+  switch (policy) {
+    case 'On':
+      return { value: true, editable: false };
+    case 'Off':
+      return { value: false, editable: false };
+    case 'DefaultOn':
+      return { value: userValue ?? true, editable: true };
+    case 'DefaultOff':
+    default:
+      return { value: userValue ?? false, editable: true };
+  }
+}
+
+export function applySfPolicy(
+  policy: MessagingPolicy,
+  userValue: SfMode | undefined,
+): { mode: SfMode; editable: boolean } {
+  switch (policy) {
+    case 'On':
+      return { mode: 'both', editable: false };
+    case 'Off':
+      return { mode: 'none', editable: false };
+    case 'DefaultOn':
+      return { mode: userValue ?? 'both', editable: true };
+    case 'DefaultOff':
+    default:
+      return { mode: userValue ?? 'none', editable: true };
+  }
+}
+
+/** Keep only recognised keys/values so a hand-edited or stale prefs file can't
+ * feed junk into the engine. */
+function sanitizePrefs(parsed: unknown): UserMessagingPrefs {
+  const prefs: UserMessagingPrefs = {};
+  if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.notify === 'boolean') {
+      prefs.notify = obj.notify;
+    }
+    if (
+      typeof obj.storeAndForward === 'string' &&
+      VALID_SF_MODES.has(obj.storeAndForward)
+    ) {
+      prefs.storeAndForward = obj.storeAndForward as SfMode;
+    }
+  }
+  return prefs;
+}
+
+// Prefs live next to the per-network identity state (see getLocalStateFilePath
+// in client.ts) so mainnet and testnet keep independent messaging choices.
+function prefsFilePath(network: string | null): string {
+  const suffix =
+    network && network.trim().length > 0 ? network.trim() : 'unknown';
+  return `${getStateDir()}/messaging_settings_${suffix}.json`;
+}
+
+export async function loadUserPrefs(
+  network: string | null,
+): Promise<UserMessagingPrefs> {
+  const path = prefsFilePath(network);
+  try {
+    if (!(await RNFS.exists(path))) {
+      return {};
+    }
+    const raw = await RNFS.readFile(path, 'utf8');
+    return sanitizePrefs(JSON.parse(raw));
+  } catch (e) {
+    // Missing/corrupt prefs must not block startup or the Settings screen; fall
+    // back to policy defaults.
+    console.warn('Failed to read messaging settings:', e);
+    return {};
+  }
+}
+
+export async function saveUserPrefs(
+  network: string | null,
+  prefs: UserMessagingPrefs,
+): Promise<void> {
+  const path = prefsFilePath(network);
+  await RNFS.writeFile(path, JSON.stringify(sanitizePrefs(prefs)), 'utf8');
+}
+
+/**
+ * Resolve the effective messaging settings for a network: the build-time policy
+ * (from the bundled alerts config) applied over the persisted user preference.
+ * Used both at startup (to seed the BingleJsi config) and by the Settings screen
+ * (to render initial state).
+ */
+export async function getEffectiveMessaging(
+  network: string | null,
+): Promise<EffectiveMessaging> {
+  const alerts = await loadAlertsConfig();
+  const prefs = await loadUserPrefs(network);
+  return {
+    notify: applyBoolPolicy(alerts.notifyPolicy, prefs.notify),
+    storeAndForward: applySfPolicy(
+      alerts.storeAndForwardPolicy,
+      prefs.storeAndForward,
+    ),
+    notifyGatewayUrl: alerts.notifyGatewayUrl,
+    sidewinderNodeUrl: alerts.sidewinderNodeUrl,
+    sidewinderToken: alerts.sidewinderToken,
+    storeAndForwardPollIntervalSecs: alerts.storeAndForwardPollIntervalSecs,
+  };
+}

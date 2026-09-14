@@ -1,0 +1,177 @@
+import RNFS from 'react-native-fs';
+import * as alertsConfig from '../src/api/alertsConfig';
+import { AlertsConfig } from '../src/api/alertsConfig';
+import {
+  applyBoolPolicy,
+  applySfPolicy,
+  sfModeToGates,
+  gatesToSfMode,
+  getEffectiveMessaging,
+} from '../src/api/messagingSettings';
+
+const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
+  notifyGatewayUrl: 'https://gw.example',
+  env: 'sandbox',
+  notifyPolicy: 'DefaultOff',
+  storeAndForwardPolicy: 'DefaultOff',
+  sidewinderNodeUrl: null,
+  sidewinderToken: null,
+  storeAndForwardPollIntervalSecs: null,
+  ...over,
+});
+
+describe('messaging policy engine', () => {
+  describe('applyBoolPolicy', () => {
+    it('locks On/Off regardless of the persisted user value', () => {
+      expect(applyBoolPolicy('On', false)).toEqual({
+        value: true,
+        editable: false,
+      });
+      expect(applyBoolPolicy('Off', true)).toEqual({
+        value: false,
+        editable: false,
+      });
+    });
+
+    it('uses the policy default when there is no user value', () => {
+      expect(applyBoolPolicy('DefaultOn', undefined)).toEqual({
+        value: true,
+        editable: true,
+      });
+      expect(applyBoolPolicy('DefaultOff', undefined)).toEqual({
+        value: false,
+        editable: true,
+      });
+    });
+
+    it('honors the persisted user value under a Default* policy', () => {
+      expect(applyBoolPolicy('DefaultOff', true)).toEqual({
+        value: true,
+        editable: true,
+      });
+      expect(applyBoolPolicy('DefaultOn', false)).toEqual({
+        value: false,
+        editable: true,
+      });
+    });
+  });
+
+  describe('applySfPolicy', () => {
+    it('locks On -> both and Off -> none', () => {
+      expect(applySfPolicy('On', 'none')).toEqual({
+        mode: 'both',
+        editable: false,
+      });
+      expect(applySfPolicy('Off', 'both')).toEqual({
+        mode: 'none',
+        editable: false,
+      });
+    });
+
+    it('defaults and honors the user mode under a Default* policy', () => {
+      expect(applySfPolicy('DefaultOff', undefined)).toEqual({
+        mode: 'none',
+        editable: true,
+      });
+      expect(applySfPolicy('DefaultOn', undefined)).toEqual({
+        mode: 'both',
+        editable: true,
+      });
+      expect(applySfPolicy('DefaultOff', 'send')).toEqual({
+        mode: 'send',
+        editable: true,
+      });
+    });
+  });
+
+  describe('sfModeToGates / gatesToSfMode', () => {
+    it('maps every mode to gates and back', () => {
+      const modes = ['both', 'send', 'receive', 'none'] as const;
+      for (const mode of modes) {
+        const { send, receive } = sfModeToGates(mode);
+        expect(gatesToSfMode(send, receive)).toBe(mode);
+      }
+    });
+
+    it('produces the expected gate pairs', () => {
+      expect(sfModeToGates('both')).toEqual({ send: true, receive: true });
+      expect(sfModeToGates('send')).toEqual({ send: true, receive: false });
+      expect(sfModeToGates('receive')).toEqual({ send: false, receive: true });
+      expect(sfModeToGates('none')).toEqual({ send: false, receive: false });
+    });
+  });
+
+  describe('getEffectiveMessaging', () => {
+    afterEach(() => {
+      (RNFS.readFile as jest.Mock).mockReset();
+      (RNFS.exists as jest.Mock).mockReset();
+      jest.restoreAllMocks();
+    });
+
+    it('falls back to the policy defaults when no prefs are stored', async () => {
+      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
+        alerts({
+          notifyPolicy: 'DefaultOff',
+          storeAndForwardPolicy: 'DefaultOff',
+        }),
+      );
+      (RNFS.exists as jest.Mock).mockResolvedValue(false);
+
+      const eff = await getEffectiveMessaging('testnet');
+      expect(eff.notify).toEqual({ value: false, editable: true });
+      expect(eff.storeAndForward).toEqual({ mode: 'none', editable: true });
+      expect(eff.notifyGatewayUrl).toBe('https://gw.example');
+    });
+
+    it('layers persisted prefs over the policy default', async () => {
+      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
+        alerts({
+          notifyPolicy: 'DefaultOff',
+          storeAndForwardPolicy: 'DefaultOff',
+          sidewinderNodeUrl: 'http://sw:9101',
+          storeAndForwardPollIntervalSecs: 600,
+        }),
+      );
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ notify: true, storeAndForward: 'send' }),
+      );
+
+      const eff = await getEffectiveMessaging('mainnet');
+      expect(eff.notify.value).toBe(true);
+      expect(eff.storeAndForward.mode).toBe('send');
+      expect(eff.sidewinderNodeUrl).toBe('http://sw:9101');
+      expect(eff.storeAndForwardPollIntervalSecs).toBe(600);
+    });
+
+    it('lets an On/Off policy override any persisted pref', async () => {
+      jest
+        .spyOn(alertsConfig, 'loadAlertsConfig')
+        .mockResolvedValue(
+          alerts({ notifyPolicy: 'On', storeAndForwardPolicy: 'Off' }),
+        );
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ notify: false, storeAndForward: 'both' }),
+      );
+
+      const eff = await getEffectiveMessaging('mainnet');
+      expect(eff.notify).toEqual({ value: true, editable: false });
+      expect(eff.storeAndForward).toEqual({ mode: 'none', editable: false });
+    });
+
+    it('ignores junk values in a corrupt prefs file', async () => {
+      jest
+        .spyOn(alertsConfig, 'loadAlertsConfig')
+        .mockResolvedValue(alerts({}));
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ notify: 'yes', storeAndForward: 'sideways' }),
+      );
+
+      const eff = await getEffectiveMessaging('mainnet');
+      expect(eff.notify.value).toBe(false);
+      expect(eff.storeAndForward.mode).toBe('none');
+    });
+  });
+});
