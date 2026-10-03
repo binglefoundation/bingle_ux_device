@@ -61,6 +61,10 @@ export interface Contact {
   avatarUrl?: string;
 }
 
+/** How a message travelled: over a live session, or through a Sidewinder
+ * Mailbox (store-and-forward). */
+export type DeliveryRoute = 'direct' | 'storeAndForward';
+
 export interface Message {
   id: string;
   text: string;
@@ -68,6 +72,8 @@ export interface Message {
   timestamp: string;
   algoAddress?: string | null;
   cipherSuite?: string | null;
+  // null when the route is not known (e.g. a pending send).
+  deliveryRoute?: DeliveryRoute | null;
   sentAt?: string | null;
   isPending?: boolean;
   progress?: number;
@@ -181,6 +187,9 @@ type NativeStoredMessage = {
   cipher_suite?: string | null;
   progress?: number;
   failure_reason?: string | null;
+  sent_time?: number | null;
+  delivered_time?: number | null;
+  delivery_route?: string | null;
 };
 
 type NativeLogEvent = {
@@ -218,6 +227,26 @@ function resolveCipherSuite(message: NativeStoredMessage): string | null {
   }
 
   return extractCipherSuiteFromText(message.text);
+}
+
+// The engine's explicit route wins when it reports one. Until it does, a
+// received message is recognisable as store-and-forward by the delivered time
+// the engine stamps when it reads a Mailbox; a sent message carries nothing
+// that tells the two routes apart, so its route stays unknown.
+function resolveDeliveryRoute(
+  message: NativeStoredMessage,
+  isSentMessage: boolean,
+): DeliveryRoute | null {
+  if (message.delivery_route === 'StoreAndForward') {
+    return 'storeAndForward';
+  }
+  if (message.delivery_route === 'Direct') {
+    return 'direct';
+  }
+  if (isSentMessage) {
+    return null;
+  }
+  return message.delivered_time != null ? 'storeAndForward' : 'direct';
 }
 
 async function getMessagesSnapshot() {
@@ -771,6 +800,7 @@ class JsiBingleClient implements BingleClient {
           timestamp: new Date(m.timestamp).toISOString(),
           algoAddress: peerId,
           cipherSuite: resolveCipherSuite(m),
+          deliveryRoute: resolveDeliveryRoute(m, isSentMessage),
           sentAt: isSentMessage ? new Date(m.timestamp).toISOString() : null,
           isPending: isSentMessage && progress < 1.0,
           progress,

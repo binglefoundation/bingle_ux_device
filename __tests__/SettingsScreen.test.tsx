@@ -12,7 +12,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 const editableEffective: EffectiveMessaging = {
   notify: { value: false, editable: true },
-  storeAndForward: { mode: 'none', editable: true },
+  storeAndForward: { mode: 'none', editable: true, visible: true },
   notifyGatewayUrl: 'https://gw.example',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
@@ -21,11 +21,16 @@ const editableEffective: EffectiveMessaging = {
 
 const lockedEffective: EffectiveMessaging = {
   notify: { value: true, editable: false },
-  storeAndForward: { mode: 'both', editable: false },
+  storeAndForward: { mode: 'both', editable: false, visible: true },
   notifyGatewayUrl: 'https://gw.example',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
+};
+
+const hiddenEffective: EffectiveMessaging = {
+  ...editableEffective,
+  storeAndForward: { mode: 'both', editable: false, visible: false },
 };
 
 describe('SettingsScreen', () => {
@@ -122,6 +127,38 @@ describe('SettingsScreen', () => {
       .flat()
       .join(' ');
     expect(text).toContain('Set by this build.');
+  });
+
+  it('omits the store-and-forward section when the build hides it', async () => {
+    jest
+      .spyOn(messaging, 'loadUserPrefs')
+      .mockResolvedValue({ notify: false, storeAndForward: 'send' });
+    const { renderer } = await render(hiddenEffective);
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'settings-sf-option-both' }),
+    ).toHaveLength(0);
+    const text = renderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
+    expect(text).not.toContain('Store-and-forward');
+
+    // A notify change keeps the engine on the policy value but leaves the
+    // user's saved store-and-forward choice untouched.
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-notify-switch' })
+        .props.onValueChange(true);
+    });
+    await flush();
+
+    expect(client.setStoreAndForward).toHaveBeenCalledWith(true, true);
+    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+      notify: true,
+      storeAndForward: 'send',
+    });
   });
 
   it('closes via the back button', async () => {

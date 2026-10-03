@@ -12,6 +12,7 @@ import { BackIcon } from '../components/Icons';
 import { client } from '../api/client';
 import {
   getEffectiveMessaging,
+  loadUserPrefs,
   saveUserPrefs,
   sfModeToGates,
   SfMode,
@@ -57,6 +58,7 @@ const SettingsScreen = ({ navigation }: any) => {
 
   const [sfMode, setSfMode] = useState<SfMode>('none');
   const [sfEditable, setSfEditable] = useState(true);
+  const [sfVisible, setSfVisible] = useState(true);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,7 @@ const SettingsScreen = ({ navigation }: any) => {
       setNotifyGatewayUrl(effective.notifyGatewayUrl);
       setSfMode(effective.storeAndForward.mode);
       setSfEditable(effective.storeAndForward.editable);
+      setSfVisible(effective.storeAndForward.visible);
       setLoading(false);
     };
     load();
@@ -96,10 +99,12 @@ const SettingsScreen = ({ navigation }: any) => {
     setBusy(true);
     setError(null);
     try {
-      await saveUserPrefs(network, {
-        notify: nextNotify,
-        storeAndForward: nextSf,
-      });
+      // A hidden store-and-forward control shows the policy value, not a user
+      // choice, so keep whatever the user last saved rather than overwrite it.
+      const storeAndForward = sfVisible
+        ? nextSf
+        : (await loadUserPrefs(network)).storeAndForward;
+      await saveUserPrefs(network, { notify: nextNotify, storeAndForward });
       const gates = sfModeToGates(nextSf);
       await client.setStoreAndForward(gates.send, gates.receive);
       await client.setNotify(nextNotify, notifyGatewayUrl);
@@ -187,41 +192,46 @@ const SettingsScreen = ({ navigation }: any) => {
             </View>
           </View>
 
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Store-and-forward</Text>
-            <Text style={styles.sectionIntro}>
-              When a recipient is offline, an encrypted copy of the message can
-              be posted to an on-chain Sidewinder Mailbox until they reconnect.
-              This is more metadata-exposing than live delivery, so it's off by
-              default.
-            </Text>
-            {SF_OPTIONS.map(option => {
-              const selected = option.mode === sfMode;
-              const disabled = !sfEditable || busy;
-              return (
-                <TouchableOpacity
-                  key={option.mode}
-                  style={[styles.optionRow, disabled && styles.optionDisabled]}
-                  activeOpacity={disabled ? 1 : 0.7}
-                  onPress={() => onSelectSf(option.mode)}
-                  testID={`settings-sf-option-${option.mode}`}
-                >
-                  <View style={styles.optionRadio}>
-                    {selected ? <View style={styles.optionRadioDot} /> : null}
-                  </View>
-                  <View style={styles.optionLabelColumn}>
-                    <Text style={styles.rowLabel}>{option.label}</Text>
-                    <Text style={styles.rowDescription}>
-                      {option.description}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-            {!sfEditable ? (
-              <Text style={styles.lockedNote}>Set by this build.</Text>
-            ) : null}
-          </View>
+          {sfVisible ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Store-and-forward</Text>
+              <Text style={styles.sectionIntro}>
+                When a recipient is offline, an encrypted copy of the message
+                can be posted to an on-chain Sidewinder Mailbox until they
+                reconnect. This is more metadata-exposing than live delivery, so
+                it's off by default.
+              </Text>
+              {SF_OPTIONS.map(option => {
+                const selected = option.mode === sfMode;
+                const disabled = !sfEditable || busy;
+                return (
+                  <TouchableOpacity
+                    key={option.mode}
+                    style={[
+                      styles.optionRow,
+                      disabled && styles.optionDisabled,
+                    ]}
+                    activeOpacity={disabled ? 1 : 0.7}
+                    onPress={() => onSelectSf(option.mode)}
+                    testID={`settings-sf-option-${option.mode}`}
+                  >
+                    <View style={styles.optionRadio}>
+                      {selected ? <View style={styles.optionRadioDot} /> : null}
+                    </View>
+                    <View style={styles.optionLabelColumn}>
+                      <Text style={styles.rowLabel}>{option.label}</Text>
+                      <Text style={styles.rowDescription}>
+                        {option.description}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+              {!sfEditable ? (
+                <Text style={styles.lockedNote}>Set by this build.</Text>
+              ) : null}
+            </View>
+          ) : null}
         </ScrollView>
       )}
     </View>

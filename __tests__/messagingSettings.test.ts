@@ -7,6 +7,7 @@ import {
   sfModeToGates,
   gatesToSfMode,
   getEffectiveMessaging,
+  resolveStoreAndForward,
 } from '../src/api/messagingSettings';
 
 const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
@@ -14,6 +15,7 @@ const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
   env: 'sandbox',
   notifyPolicy: 'DefaultOff',
   storeAndForwardPolicy: 'DefaultOff',
+  storeAndForwardControl: 'show',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
@@ -101,6 +103,39 @@ describe('messaging policy engine', () => {
     });
   });
 
+  describe('resolveStoreAndForward', () => {
+    it('shows the control and honours the user value by default', () => {
+      expect(resolveStoreAndForward('DefaultOff', 'show', 'send')).toEqual({
+        mode: 'send',
+        editable: true,
+        visible: true,
+      });
+      expect(resolveStoreAndForward('On', 'show', 'none')).toEqual({
+        mode: 'both',
+        editable: false,
+        visible: true,
+      });
+    });
+
+    it('hides the control and applies the policy value over any user value', () => {
+      expect(resolveStoreAndForward('DefaultOn', 'hide', 'none')).toEqual({
+        mode: 'both',
+        editable: false,
+        visible: false,
+      });
+      expect(resolveStoreAndForward('DefaultOff', 'hide', 'both')).toEqual({
+        mode: 'none',
+        editable: false,
+        visible: false,
+      });
+      expect(resolveStoreAndForward('On', 'hide', undefined)).toEqual({
+        mode: 'both',
+        editable: false,
+        visible: false,
+      });
+    });
+  });
+
   describe('getEffectiveMessaging', () => {
     afterEach(() => {
       (RNFS.readFile as jest.Mock).mockReset();
@@ -119,7 +154,11 @@ describe('messaging policy engine', () => {
 
       const eff = await getEffectiveMessaging('testnet');
       expect(eff.notify).toEqual({ value: false, editable: true });
-      expect(eff.storeAndForward).toEqual({ mode: 'none', editable: true });
+      expect(eff.storeAndForward).toEqual({
+        mode: 'none',
+        editable: true,
+        visible: true,
+      });
       expect(eff.notifyGatewayUrl).toBe('https://gw.example');
     });
 
@@ -157,7 +196,32 @@ describe('messaging policy engine', () => {
 
       const eff = await getEffectiveMessaging('mainnet');
       expect(eff.notify).toEqual({ value: true, editable: false });
-      expect(eff.storeAndForward).toEqual({ mode: 'none', editable: false });
+      expect(eff.storeAndForward).toEqual({
+        mode: 'none',
+        editable: false,
+        visible: true,
+      });
+    });
+
+    it('ignores a persisted store-and-forward pref when the control is hidden', async () => {
+      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
+        alerts({
+          storeAndForwardPolicy: 'DefaultOff',
+          storeAndForwardControl: 'hide',
+        }),
+      );
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ notify: true, storeAndForward: 'both' }),
+      );
+
+      const eff = await getEffectiveMessaging('mainnet');
+      expect(eff.notify.value).toBe(true);
+      expect(eff.storeAndForward).toEqual({
+        mode: 'none',
+        editable: false,
+        visible: false,
+      });
     });
 
     it('ignores junk values in a corrupt prefs file', async () => {

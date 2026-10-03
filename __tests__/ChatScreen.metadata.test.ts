@@ -39,6 +39,47 @@ describe('ChatScreen metadata helpers', () => {
     ]);
   });
 
+  it('shows the delivery route of a received message', () => {
+    const viaMailbox: Message = {
+      ...baseMessage,
+      algoAddress: 'ALGO_RECEIVED_ID',
+      cipherSuite: null,
+      deliveryRoute: 'storeAndForward',
+    };
+    expect(buildMessageMetadata(viaMailbox)).toEqual([
+      { label: 'Id', value: 'ALGO_RECEIVED_ID', copyable: true },
+      { label: 'Delivery', value: 'Store and forward' },
+      { label: 'Cipher', value: 'Unknown' },
+      {
+        label: 'Timestamp',
+        value: formatMetadataTimestamp(viaMailbox.timestamp),
+      },
+    ]);
+
+    const live: Message = { ...viaMailbox, deliveryRoute: 'direct' };
+    expect(buildMessageMetadata(live)[1]).toEqual({
+      label: 'Delivery',
+      value: 'Direct',
+    });
+  });
+
+  it('shows the delivery route of a sent message once the engine reports it', () => {
+    const message: Message = {
+      ...baseMessage,
+      sender: 'me',
+      algoAddress: 'ALGO_SENT_ID',
+      isPending: false,
+      sentAt: '2024-02-03T12:15:00.000Z',
+      deliveryRoute: 'storeAndForward',
+    };
+
+    expect(buildMessageMetadata(message)).toEqual([
+      { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
+      { label: 'Delivery', value: 'Store and forward' },
+      { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+    ]);
+  });
+
   it('builds sent metadata rows with pending state', () => {
     const message: Message = {
       ...baseMessage,

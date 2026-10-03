@@ -15,6 +15,7 @@ describe('client messaging config (issues #18 / #52)', () => {
     env: 'sandbox' as const,
     notifyPolicy: 'On' as const,
     storeAndForwardPolicy: 'On' as const,
+    storeAndForwardControl: 'show' as const,
     sidewinderNodeUrl: 'http://sw:9101',
     sidewinderToken: 'tok',
     storeAndForwardPollIntervalSecs: 600,

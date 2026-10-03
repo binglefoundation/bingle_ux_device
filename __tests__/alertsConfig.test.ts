@@ -38,6 +38,7 @@ describe('alerts config loader', () => {
       env: 'production',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'On',
+      storeAndForwardControl: 'show',
       sidewinderNodeUrl: 'http://sw:9101',
       sidewinderToken: 'tok',
       storeAndForwardPollIntervalSecs: 600,
@@ -76,6 +77,24 @@ describe('alerts config loader', () => {
     });
   });
 
+  it('reads the store-and-forward control visibility, defaulting to show', async () => {
+    const hidden = setup({
+      readFile: async () =>
+        JSON.stringify({ store_and_forward_control: 'hide' }),
+    });
+    await expect(hidden.loadAlertsConfig()).resolves.toMatchObject({
+      storeAndForwardControl: 'hide',
+    });
+
+    const bogus = setup({
+      readFile: async () =>
+        JSON.stringify({ store_and_forward_control: 'bogus' }),
+    });
+    await expect(bogus.loadAlertsConfig()).resolves.toMatchObject({
+      storeAndForwardControl: 'show',
+    });
+  });
+
   it('treats a blank url as dormant and defaults env to sandbox', async () => {
     const { loadAlertsConfig } = setup({
       readFile: async () =>
@@ -87,6 +106,7 @@ describe('alerts config loader', () => {
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
+      storeAndForwardControl: 'show',
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
@@ -105,6 +125,7 @@ describe('alerts config loader', () => {
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
+      storeAndForwardControl: 'show',
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
