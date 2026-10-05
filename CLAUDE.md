@@ -4,7 +4,7 @@
 
 - Provide acceptance criteria / deliverables.
 - Before the issue is ready to code, describe a solution.
-- Do not reference the private_admin repository, the notify_service repository or the user binglefoundation.
+- Do not reference (in a link) the private_admin repository, the notify_service repository or the user binglefoundation, you can reference by name here.
 - When creating a sub-issue (child of an epic or parent issue), set its milestone to match the parent issue's milestone.
 
 ## Test structure (rust)
@@ -26,6 +26,7 @@
 - Do not use Title Case in comments.
 - Expand acronyms on first use in documents.
 - Shell commands in docs should be a single line to ease cut/paste/edit.
+- Any shell command you reference — in docs, chat, PRs, or issues — must be a single line with no backslash continuations, so it can be copied and pasted and run as-is.
 
 ## Worktrees
 
@@ -39,12 +40,12 @@
 
 ## Before creating a PR
 
-1. Run the `unit` test target and verify all tests pass with no warnings.
-2. Ensure `tests`, `bingle_jsi`, `bingle_local`, and `bingle_webserver` trees all compile.
+1. Run jest and verify all unit tests pass with no warnings.
+2. Ensure `scripts/run_quality_checks.sh --strict` passes.
 
 ## Git notes
-
-- While still modifying a PR, keep it in draft until it is ready for review/merge.
+- Make all changes through the branch -> PR -> review -> merge workflow. You can land directly on a PR when you don't need input before it.
+- *While still modifying a PR*, and if it is incomplete (doesn't yet meet requirements) keep it in draft.
 - When the PR is complete and meets all requirements, mark it ready for review/merge.
 - Any PR that is not a draft must target the repository's default branch. Keep stacked work in draft with its feature-branch base until that base merges, then retarget the PR to the default branch and mark it ready. A ready PR based on another feature branch merges into that branch — not the default branch — so the work shows as merged on GitHub yet silently never reaches it. Continuous integration can enforce this with a default-branch check.
-- Do not commit without asking for review.
+- Try to keep the IDE on the working branch, unless for instance you are using an agent in another worktree. Return to staging when the PR is merged and you are idle.
