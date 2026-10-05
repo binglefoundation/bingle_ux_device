@@ -62,6 +62,22 @@ describe('client getMessages delivery route mapping', () => {
     expect(messages[0].deliveryRoute).toBeNull();
   });
 
+  it('carries the envelope cipher suite of a store-and-forward message', async () => {
+    const suite =
+      'HPKE[DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20-Poly1305]';
+    const messages = await loadMessages([
+      {
+        ...received,
+        delivered_time: 1_717_540_000_000,
+        delivery_route: 'StoreAndForward',
+        cipher_suite: suite,
+      },
+      { ...sent, delivery_route: 'StoreAndForward', cipher_suite: suite },
+    ]);
+
+    expect(messages.map((m: any) => m.cipherSuite)).toEqual([suite, suite]);
+  });
+
   it('prefers the route the engine reports, for sent and received messages', async () => {
     const messages = await loadMessages([
       { ...sent, delivery_route: 'StoreAndForward' },

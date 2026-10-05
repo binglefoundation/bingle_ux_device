@@ -4,6 +4,7 @@ import {
   BingleJsiConfig,
   KeypairStatus as JsiKeypairStatus,
   ContactSource,
+  DeliveryRoute as JsiDeliveryRoute,
   MessagingSettings,
 } from 'react-native-bingle-jsi';
 
@@ -189,7 +190,7 @@ type NativeStoredMessage = {
   failure_reason?: string | null;
   sent_time?: number | null;
   delivered_time?: number | null;
-  delivery_route?: string | null;
+  delivery_route?: JsiDeliveryRoute | null;
 };
 
 type NativeLogEvent = {
@@ -229,10 +230,11 @@ function resolveCipherSuite(message: NativeStoredMessage): string | null {
   return extractCipherSuiteFromText(message.text);
 }
 
-// The engine's explicit route wins when it reports one. Until it does, a
-// received message is recognisable as store-and-forward by the delivered time
-// the engine stamps when it reads a Mailbox; a sent message carries nothing
-// that tells the two routes apart, so its route stays unknown.
+// The engine reports the route (bingle_rust #291) once a send completes or a
+// message is received. Messages stored before it did have none: a received one
+// is still recognisable as store-and-forward by the delivered time the engine
+// stamps when it reads a Mailbox, but an old sent one carries nothing that tells
+// the two routes apart, so its route stays unknown.
 function resolveDeliveryRoute(
   message: NativeStoredMessage,
   isSentMessage: boolean,

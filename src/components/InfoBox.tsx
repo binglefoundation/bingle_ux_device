@@ -71,6 +71,12 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
       },
     ];
 
+    // The engine records the cipher once a send completes (bingle_rust #292),
+    // so only a delivered message has one to show.
+    if (!message.isPending && !message.failureReason) {
+      rows.push({ label: 'Cipher', value: message.cipherSuite ?? 'Unknown' });
+    }
+
     if (message.failureReason) {
       rows.push({
         label: 'Error',
