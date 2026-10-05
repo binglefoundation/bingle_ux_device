@@ -67,7 +67,7 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
         label: 'Sent',
         value: message.isPending
           ? '<pending>'
-          : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
+          : formatMetadataTimestamp(message.sentAt),
       },
     ];
 
@@ -92,7 +92,11 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
     idRow,
     ...deliveryRows,
     { label: 'Cipher', value: message.cipherSuite ?? 'Unknown' },
-    { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
+    { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+    {
+      label: 'Received',
+      value: formatMetadataTimestamp(message.deliveredAt),
+    },
   ];
 };
 

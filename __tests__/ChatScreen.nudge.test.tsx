@@ -81,7 +81,7 @@ describe('ChatScreen nudge affordance', () => {
       id: 'm1',
       text: 'hi',
       sender: 'bob',
-      timestamp: new Date().toISOString(),
+      sentAt: new Date().toISOString(),
     };
     (client.getMessages as jest.Mock).mockResolvedValue([inbound]);
     await ReactTestRenderer.act(async () => {
@@ -104,7 +104,7 @@ describe('ChatScreen nudge affordance', () => {
       id: 'm1',
       text: 'mine',
       sender: 'me',
-      timestamp: new Date().toISOString(),
+      sentAt: new Date().toISOString(),
     };
     (client.getMessages as jest.Mock).mockResolvedValue([outbound]);
     await ReactTestRenderer.act(async () => {

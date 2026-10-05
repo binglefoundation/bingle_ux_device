@@ -80,15 +80,19 @@ const ConversationListScreen = ({ navigation }: any) => {
   const transportNonce = useTransportNonce();
 
   // The nudge-tap "checking for messages…" affordance (issue #12). Clears once a
-  // new inbound message lands — here the newest inbound lastMessage timestamp
+  // new inbound message lands — here the newest inbound lastMessage arrival time
   // advancing past the value captured when checking began — or the banner is
-  // tapped.
+  // tapped. Arrival, not send time: a store-and-forward message fetched now can
+  // carry a send time from before checking began.
   const latestInboundTimestamp = useMemo(() => {
     let latest = 0;
     for (const conversation of conversations) {
       const message = conversation.lastMessage;
       if (message && message.sender !== 'me') {
-        latest = Math.max(latest, new Date(message.timestamp).getTime());
+        latest = Math.max(
+          latest,
+          new Date(message.deliveredAt ?? message.sentAt).getTime(),
+        );
       }
     }
     return latest;
@@ -272,7 +276,7 @@ const ConversationListScreen = ({ navigation }: any) => {
           </View>
           <View style={styles.timeContainer}>
             <Text style={styles.time}>
-              {formatDate(item.lastMessage?.timestamp)}
+              {formatDate(item.lastMessage?.sentAt)}
             </Text>
             <Text style={styles.chevron}>›</Text>
           </View>
