@@ -2,7 +2,8 @@
 set -euo pipefail
 #
 # This script:
-#   1. Builds the bingle_jsi native libraries for iOS and Android
+#   1. Builds the bingle_jsi native libraries for iOS and Android (local-backend
+#      mode only; the npm package ships them prebuilt — see jsi_mode.sh)
 #   2. Runs `npm install`
 #   3. Runs `pod install` for iOS dependencies
 #
@@ -11,8 +12,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# JSI_DIR is derived from the file: path in package.json — single source of truth
-source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+source "$SCRIPT_DIR/jsi_mode.sh"
+JSI_LOCAL=false
+if jsi_is_local_backend; then
+  JSI_LOCAL=true
+  # JSI_DIR is derived from the file: path in package.json — single source of truth
+  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+fi
 
 # Force a writable project-local temp dir for Rust/clang temporary files.
 # This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.
@@ -23,19 +29,28 @@ export TMPDIR="$SAFE_TMPDIR"
 
 echo "=== bingle_ux Setup ==="
 echo "Project root: $PROJECT_DIR"
-echo "JSI module:   $JSI_DIR"
+if $JSI_LOCAL; then
+  echo "JSI module:   $JSI_DIR (local backend)"
+else
+  echo "JSI module:   react-native-bingle-jsi from npm (prebuilt)"
+fi
 echo ""
 
 # ── Step 1: Build native libraries ──────────────────────────────────
 
-echo "Step 1: Building bingle_jsi native libraries in ${JSI_DIR}"
-cd "$JSI_DIR"
-echo "Building iOS..."
-bash scripts/build_ios.sh
-echo "Building Android..."
-bash scripts/build_android.sh
-echo ""
-cd "$PROJECT_DIR"
+if $JSI_LOCAL; then
+  echo "Step 1: Building bingle_jsi native libraries in ${JSI_DIR}"
+  cd "$JSI_DIR"
+  echo "Building iOS..."
+  bash scripts/build_ios.sh
+  echo "Building Android..."
+  bash scripts/build_android.sh
+  echo ""
+  cd "$PROJECT_DIR"
+else
+  echo "Step 1: Skipping native build (the npm package ships prebuilt libraries)"
+  echo ""
+fi
 
 # ── Step 2: npm install ──────────────────────────────────────────────
 

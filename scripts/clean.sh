@@ -12,11 +12,17 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# Resolve the jsi checkout from package.json (single source of truth) and derive
-# the Rust workspace root from it, so we clean the exact worktree the app builds
-# against — not a stale sibling checkout with its own target/ and generated dirs.
-source "$SCRIPT_DIR/resolve_jsi_dir.sh"
-RUST_DIR="$(cd "$JSI_DIR/.." && pwd)"
+# In local-backend mode, resolve the jsi checkout from package.json (single
+# source of truth) and derive the Rust workspace root from it, so we clean the
+# exact worktree the app builds against — not a stale sibling checkout with its
+# own target/ and generated dirs. In npm mode there is no Rust build to clean.
+source "$SCRIPT_DIR/jsi_mode.sh"
+JSI_LOCAL=false
+if jsi_is_local_backend; then
+  JSI_LOCAL=true
+  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+  RUST_DIR="$(cd "$JSI_DIR/.." && pwd)"
+fi
 
 FULL_CLEAN=false
 for arg in "$@"; do
@@ -84,7 +90,9 @@ if [ -d "$PROJECT_DIR/android" ]; then
 fi
 
 # 6. Clean Rust build artifacts
-if [ -d "$RUST_DIR" ]; then
+if ! $JSI_LOCAL; then
+  echo "Skipping Rust clean (react-native-bingle-jsi comes from npm)."
+elif [ -d "$RUST_DIR" ]; then
   echo "Cleaning Rust build artifacts..."
   cd "$RUST_DIR"
   if $FULL_CLEAN; then
@@ -124,5 +132,9 @@ if $FULL_CLEAN; then
   echo "  1. npm install"
 fi
 echo "  1. bash scripts/setup.sh"
-echo "  2. bash scripts/run_ios.sh --rebuild"
+if $JSI_LOCAL; then
+  echo "  2. bash scripts/run_ios.sh --rebuild"
+else
+  echo "  2. bash scripts/run_ios.sh"
+fi
 echo ""
