@@ -42,13 +42,27 @@ export type MetadataRow = {
   ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
 };
 
+const DELIVERY_ROUTE_LABELS = {
+  direct: 'Direct',
+  storeAndForward: 'Store and forward',
+};
+
 export const buildMessageMetadata = (message: Message): MetadataRow[] => {
   const resolvedId = message.algoAddress ?? message.id;
   const idRow = { label: 'Id', value: resolvedId, copyable: true };
+  const deliveryRows: MetadataRow[] = message.deliveryRoute
+    ? [
+        {
+          label: 'Delivery',
+          value: DELIVERY_ROUTE_LABELS[message.deliveryRoute],
+        },
+      ]
+    : [];
 
   if (message.sender === 'me') {
     const rows: MetadataRow[] = [
       idRow,
+      ...deliveryRows,
       {
         label: 'Sent',
         value: message.isPending
@@ -56,6 +70,12 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
           : formatMetadataTimestamp(message.sentAt ?? message.timestamp),
       },
     ];
+
+    // The engine records the cipher once a send completes (bingle_rust #292),
+    // so only a delivered message has one to show.
+    if (!message.isPending && !message.failureReason) {
+      rows.push({ label: 'Cipher', value: message.cipherSuite ?? 'Unknown' });
+    }
 
     if (message.failureReason) {
       rows.push({
@@ -70,6 +90,7 @@ export const buildMessageMetadata = (message: Message): MetadataRow[] => {
 
   return [
     idRow,
+    ...deliveryRows,
     { label: 'Cipher', value: message.cipherSuite ?? 'Unknown' },
     { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
   ];

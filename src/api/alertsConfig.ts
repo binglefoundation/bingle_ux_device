@@ -32,6 +32,13 @@ const VALID_POLICIES: ReadonlySet<string> = new Set([
   'DefaultOff',
 ]);
 
+/**
+ * Build-time visibility of a messaging control on the Settings screen (issue
+ * #58). `hide` removes the control entirely: the policy value applies and any
+ * saved user preference is ignored.
+ */
+export type ControlVisibility = 'show' | 'hide';
+
 export interface AlertsConfig {
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
@@ -41,6 +48,8 @@ export interface AlertsConfig {
   notifyPolicy: MessagingPolicy;
   // Build-time policy for the store-and-forward control (issue #52).
   storeAndForwardPolicy: MessagingPolicy;
+  // Whether the store-and-forward control is rendered at all (issue #58).
+  storeAndForwardControl: ControlVisibility;
   // Sidewinder node endpoint for store-and-forward (epic #200); init-only, not
   // user-editable. null leaves store-and-forward unconfigured.
   sidewinderNodeUrl: string | null;
@@ -57,6 +66,7 @@ const DORMANT: AlertsConfig = {
   env: 'sandbox',
   notifyPolicy: 'DefaultOn',
   storeAndForwardPolicy: 'DefaultOff',
+  storeAndForwardControl: 'show',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
@@ -105,6 +115,7 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
       notify_on_giveup?: unknown;
       notify_policy?: unknown;
       store_and_forward_policy?: unknown;
+      store_and_forward_control?: unknown;
       sidewinder_node_url?: unknown;
       sidewinder_token?: unknown;
       store_and_forward_poll_interval_secs?: unknown;
@@ -122,6 +133,8 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
         parsed.store_and_forward_policy,
         'DefaultOff',
       ),
+      storeAndForwardControl:
+        parsed.store_and_forward_control === 'hide' ? 'hide' : 'show',
       sidewinderNodeUrl: parseNullableString(parsed.sidewinder_node_url),
       sidewinderToken: parseNullableString(parsed.sidewinder_token),
       storeAndForwardPollIntervalSecs:

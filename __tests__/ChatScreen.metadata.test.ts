@@ -5,6 +5,9 @@ import {
 } from '../src/components/InfoBox';
 import type { Message } from '../src/api/client';
 
+const HPKE_SUITE =
+  'HPKE[DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, ChaCha20-Poly1305]';
+
 const baseMessage: Message = {
   id: 'message-1',
   text: 'hello',
@@ -39,6 +42,66 @@ describe('ChatScreen metadata helpers', () => {
     ]);
   });
 
+  it('shows the delivery route of a received message', () => {
+    const viaMailbox: Message = {
+      ...baseMessage,
+      algoAddress: 'ALGO_RECEIVED_ID',
+      cipherSuite: HPKE_SUITE,
+      deliveryRoute: 'storeAndForward',
+    };
+    expect(buildMessageMetadata(viaMailbox)).toEqual([
+      { label: 'Id', value: 'ALGO_RECEIVED_ID', copyable: true },
+      { label: 'Delivery', value: 'Store and forward' },
+      { label: 'Cipher', value: HPKE_SUITE },
+      {
+        label: 'Timestamp',
+        value: formatMetadataTimestamp(viaMailbox.timestamp),
+      },
+    ]);
+
+    const live: Message = { ...viaMailbox, deliveryRoute: 'direct' };
+    expect(buildMessageMetadata(live)[1]).toEqual({
+      label: 'Delivery',
+      value: 'Direct',
+    });
+  });
+
+  it('shows the delivery route of a sent message once the engine reports it', () => {
+    const message: Message = {
+      ...baseMessage,
+      sender: 'me',
+      algoAddress: 'ALGO_SENT_ID',
+      isPending: false,
+      sentAt: '2024-02-03T12:15:00.000Z',
+      deliveryRoute: 'storeAndForward',
+      cipherSuite: HPKE_SUITE,
+    };
+
+    expect(buildMessageMetadata(message)).toEqual([
+      { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
+      { label: 'Delivery', value: 'Store and forward' },
+      { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+      { label: 'Cipher', value: HPKE_SUITE },
+    ]);
+  });
+
+  it('omits the cipher row for a failed send', () => {
+    const message: Message = {
+      ...baseMessage,
+      sender: 'me',
+      algoAddress: 'ALGO_SENT_ID',
+      isPending: false,
+      sentAt: '2024-02-03T12:15:00.000Z',
+      failureReason: 'Peer unreachable',
+    };
+
+    expect(buildMessageMetadata(message)).toEqual([
+      { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
+      { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+      { label: 'Error', value: 'Peer unreachable', multiline: true },
+    ]);
+  });
+
   it('builds sent metadata rows with pending state', () => {
     const message: Message = {
       ...baseMessage,
@@ -66,6 +129,7 @@ describe('ChatScreen metadata helpers', () => {
     expect(buildMessageMetadata(message)).toEqual([
       { label: 'Id', value: 'ALGO_SENT_ID', copyable: true },
       { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+      { label: 'Cipher', value: 'Unknown' },
     ]);
   });
 

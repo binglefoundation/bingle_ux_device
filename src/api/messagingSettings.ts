@@ -11,7 +11,11 @@
  */
 import RNFS from 'react-native-fs';
 
-import { loadAlertsConfig, MessagingPolicy } from './alertsConfig';
+import {
+  ControlVisibility,
+  loadAlertsConfig,
+  MessagingPolicy,
+} from './alertsConfig';
 import { getStateDir } from './client';
 
 export type { MessagingPolicy };
@@ -36,9 +40,18 @@ export interface EffectiveToggle {
 /** The full set of messaging settings the app resolves at startup and the
  * Settings screen renders. The Sidewinder endpoint is build/deploy config and
  * stays init-only (not user-editable). */
+/** The store-and-forward setting after the build config has been applied. */
+export interface EffectiveStoreAndForward {
+  mode: SfMode;
+  /** false when the policy is On/Off (locked) or the control is hidden. */
+  editable: boolean;
+  /** false when the build hides the control (issue #58). */
+  visible: boolean;
+}
+
 export interface EffectiveMessaging {
   notify: EffectiveToggle;
-  storeAndForward: { mode: SfMode; editable: boolean };
+  storeAndForward: EffectiveStoreAndForward;
   notifyGatewayUrl: string | null;
   sidewinderNodeUrl: string | null;
   sidewinderToken: string | null;
@@ -120,6 +133,24 @@ export function applySfPolicy(
   }
 }
 
+/** Apply the build-time policy and control visibility (issue #58) over the
+ * user's choice. A hidden control leaves the user no way to see or change the
+ * setting, so the policy value applies and a saved preference is ignored. */
+export function resolveStoreAndForward(
+  policy: MessagingPolicy,
+  control: ControlVisibility,
+  userValue: SfMode | undefined,
+): EffectiveStoreAndForward {
+  if (control === 'hide') {
+    return {
+      mode: applySfPolicy(policy, undefined).mode,
+      editable: false,
+      visible: false,
+    };
+  }
+  return { ...applySfPolicy(policy, userValue), visible: true };
+}
+
 /** Keep only recognised keys/values so a hand-edited or stale prefs file can't
  * feed junk into the engine. */
 function sanitizePrefs(parsed: unknown): UserMessagingPrefs {
@@ -186,8 +217,9 @@ export async function getEffectiveMessaging(
   const prefs = await loadUserPrefs(network);
   return {
     notify: applyBoolPolicy(alerts.notifyPolicy, prefs.notify),
-    storeAndForward: applySfPolicy(
+    storeAndForward: resolveStoreAndForward(
       alerts.storeAndForwardPolicy,
+      alerts.storeAndForwardControl,
       prefs.storeAndForward,
     ),
     notifyGatewayUrl: alerts.notifyGatewayUrl,
