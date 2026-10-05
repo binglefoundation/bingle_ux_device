@@ -109,13 +109,14 @@ android {
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 
     sourceSets {
         main {
-            assets.srcDir(generatedNodeConfigAssetsDir)
+            // AGP 9 rejects a Provider here; the copy task is wired through preBuild below.
+            assets.srcDir(generatedNodeConfigAssetsDir.get().asFile)
         }
     }
 }

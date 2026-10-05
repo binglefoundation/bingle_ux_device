@@ -25,13 +25,13 @@
   },
   "dependencies": {
     "@react-native-clipboard/clipboard": "^1.16.3",
-    "@react-native/new-app-screen": "0.86.2",
+    "@react-native/new-app-screen": "0.87.1",
     "@react-navigation/native": "^7.2.0",
     "@react-navigation/native-stack": "^7.14.7",
     "lucide-react-native": "^1.8.0",
     "react": "19.2.8",
     "react-error-boundary": "^6.1.1",
-    "react-native": "0.86.2",
+    "react-native": "0.87.1",
     "react-native-bingle-jsi": "^0.3.8",
     "react-native-fs": "^2.20.0",
     "react-native-safe-area-context": "^5.5.2",
@@ -45,11 +45,11 @@
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
-    "@react-native/babel-preset": "0.86.2",
-    "@react-native/eslint-config": "0.86.2",
-    "@react-native/jest-preset": "0.86.2",
-    "@react-native/metro-config": "0.86.2",
-    "@react-native/typescript-config": "0.86.2",
+    "@react-native/babel-preset": "0.87.1",
+    "@react-native/eslint-config": "0.87.1",
+    "@react-native/jest-preset": "0.87.1",
+    "@react-native/metro-config": "0.87.1",
+    "@react-native/typescript-config": "0.87.1",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.2.0",
     "@types/react-test-renderer": "^19.1.0",
@@ -68,7 +68,7 @@
     "babel-jest": "^30.0.0",
     "jest-environment-node": "^30.0.0",
     "minimatch@10": {
-      "brace-expansion": "5.0.9"
+      "brace-expansion": "5.0.12"
     }
   },
   "engines": {

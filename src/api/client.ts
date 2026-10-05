@@ -183,6 +183,14 @@ type NativeStoredMessage = {
   failure_reason?: string | null;
 };
 
+// Payloads of the events the BingleJsi native module emits, so the typed
+// NativeEventEmitter can check each listener.
+type BingleJsiEvents = {
+  onLog: [NativeLogEvent];
+  onMessage: [any];
+  onListening: [{ listening: boolean; nat_type: string }];
+};
+
 type NativeLogEvent = {
   timestamp?: number | string | null;
   level?: string | null;
@@ -442,7 +450,9 @@ async function _initialize() {
 
   // Forward backend log messages to the JS console via native events
   if (NativeModules.BingleJsi) {
-    const emitter = new NativeEventEmitter(NativeModules.BingleJsi);
+    const emitter = new NativeEventEmitter<BingleJsiEvents>(
+      NativeModules.BingleJsi,
+    );
     emitter.addListener('onLog', (event: NativeLogEvent) => {
       const level = normalizeLogLevel(event?.level);
       const timestamp = normalizeLogTimestamp(event?.timestamp);

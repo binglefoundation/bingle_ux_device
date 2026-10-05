@@ -27,7 +27,9 @@ export function usePushRegistration(active: boolean): void {
       return;
     }
 
-    const emitter = new NativeEventEmitter(
+    const emitter = new NativeEventEmitter<{
+      'bingle:apnsToken': [{ token: string }];
+    }>(
       NativeModules.BingleApns as ConstructorParameters<
         typeof NativeEventEmitter
       >[0],

@@ -19,6 +19,7 @@ import {
   useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BackIcon,
@@ -117,7 +118,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     useState<MetadataPopoverState | null>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
