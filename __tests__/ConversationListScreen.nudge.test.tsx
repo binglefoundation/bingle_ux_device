@@ -54,7 +54,7 @@ describe('ConversationListScreen nudge affordance', () => {
       id: 'm1',
       text: 'hi',
       sender: 'bob',
-      timestamp: new Date().toISOString(),
+      sentAt: new Date().toISOString(),
     },
   });
 

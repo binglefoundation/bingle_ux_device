@@ -363,8 +363,8 @@ const ChatScreen = ({ route, navigation }: any) => {
     if (!prevMessage) {
       showTimeHeader = true;
     } else {
-      const currentTime = new Date(item.timestamp).getTime();
-      const prevTime = new Date(prevMessage.timestamp).getTime();
+      const currentTime = new Date(item.sentAt).getTime();
+      const prevTime = new Date(prevMessage.sentAt).getTime();
       // Show header if gap > 30 minutes
       if (currentTime - prevTime > 30 * 60 * 1000) {
         showTimeHeader = true;
@@ -375,7 +375,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       <View>
         {showTimeHeader && (
           <Text style={styles.timeHeader}>
-            {formatChatMessageDate(item.timestamp)}
+            {formatChatMessageDate(item.sentAt)}
           </Text>
         )}
         <View

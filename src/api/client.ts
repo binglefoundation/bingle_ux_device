@@ -67,15 +67,22 @@ export interface Contact {
 export type DeliveryRoute = 'direct' | 'storeAndForward';
 
 export interface Message {
+  // The engine's stable message identifier (bingle_rust #209).
   id: string;
   text: string;
   sender: 'me' | string;
-  timestamp: string;
+  // When the message was sent (ISO): the sender-stamped time when known, else
+  // the time this client queued or received it. Messages are ordered and
+  // grouped by it (issues #50, #51).
+  sentAt: string;
+  // When this client received the message (ISO); null for one it sent.
+  deliveredAt?: string | null;
+  // Base64 Ed25519 sender signature, kept for content reports (issue #33).
+  signature?: string | null;
   algoAddress?: string | null;
   cipherSuite?: string | null;
   // null when the route is not known (e.g. a pending send).
   deliveryRoute?: DeliveryRoute | null;
-  sentAt?: string | null;
   isPending?: boolean;
   progress?: number;
   failureReason?: string | null;
@@ -181,8 +188,11 @@ let inFlightMessagesSnapshot: Promise<{
 }> | null = null;
 
 type NativeStoredMessage = {
+  id: string;
   sender_handle: string;
   recipient_handles: string[];
+  // Deprecated by the engine (bingle_rust #209); read only by sentTime and
+  // deliveredTime below.
   timestamp: number;
   text: string;
   cipher_suite?: string | null;
@@ -190,8 +200,36 @@ type NativeStoredMessage = {
   failure_reason?: string | null;
   sent_time?: number | null;
   delivered_time?: number | null;
+  signature?: string | null;
   delivery_route?: JsiDeliveryRoute | null;
 };
+
+// The deprecated native `timestamp` is the time this client stored a message:
+// the queue time of one it sent, the arrival time of one it received over a
+// live session. The engine reports no other time for those cases, so these two
+// helpers fall back to it, as the engine's own send-time ordering does
+// (bingle_rust #69).
+
+// Epoch millis a message was sent: the sender-stamped time, else the Mailbox
+// fetch time, else the time this client stored it.
+function sentTime(message: NativeStoredMessage): number {
+  return message.sent_time ?? message.delivered_time ?? message.timestamp;
+}
+
+// Epoch millis this client received a message, or null for one it sent.
+function deliveredTime(
+  message: NativeStoredMessage,
+  isSentMessage: boolean,
+): number | null {
+  if (isSentMessage) {
+    return null;
+  }
+  return message.delivered_time ?? message.timestamp;
+}
+
+function toIso(millis: number | null): string | null {
+  return millis === null ? null : new Date(millis).toISOString();
+}
 
 // Payloads of the events the BingleJsi native module emits, so the typed
 // NativeEventEmitter can check each listener.
@@ -791,6 +829,7 @@ class JsiBingleClient implements BingleClient {
       .filter(
         m => m.sender_handle === handle || m.recipient_handles.includes(handle),
       )
+      .sort((a, b) => sentTime(a) - sentTime(b))
       .map(m => {
         const isSentMessage = m.sender_handle === myHandle;
         const peerHandle = isSentMessage
@@ -806,14 +845,15 @@ class JsiBingleClient implements BingleClient {
         const progress = m.progress ?? 1.0;
         // console.log(`getMessages: ${JSON.stringify(m)}`);
         return {
-          id: `${m.sender_handle}-${m.timestamp}-${m.text.substring(0, 32)}`,
+          id: m.id,
           text: m.text,
           sender: isSentMessage ? 'me' : m.sender_handle,
-          timestamp: new Date(m.timestamp).toISOString(),
+          sentAt: new Date(sentTime(m)).toISOString(),
+          deliveredAt: toIso(deliveredTime(m, isSentMessage)),
+          signature: m.signature ?? null,
           algoAddress: peerId,
           cipherSuite: resolveCipherSuite(m),
           deliveryRoute: resolveDeliveryRoute(m, isSentMessage),
-          sentAt: isSentMessage ? new Date(m.timestamp).toISOString() : null,
           isPending: isSentMessage && progress < 1.0,
           progress,
           failureReason: m.failure_reason ?? null,
@@ -904,19 +944,19 @@ class JsiBingleClient implements BingleClient {
 
         let lastMessage: Message | undefined;
         if (contactMessages.length > 0) {
-          // Find latest message
+          // The most recently sent message.
           const latest = contactMessages.reduce((prev, current) =>
-            prev.timestamp > current.timestamp ? prev : current,
+            sentTime(prev) > sentTime(current) ? prev : current,
           );
+          const isSentMessage =
+            normalizeHandleForKey(latest.sender_handle) === normalizedMyHandle;
 
           lastMessage = {
-            id: `${latest.sender_handle}-${latest.timestamp}-${latest.text.substring(0, 32)}`,
+            id: latest.id,
             text: latest.text,
-            sender:
-              normalizeHandleForKey(latest.sender_handle) === normalizedMyHandle
-                ? 'me'
-                : latest.sender_handle,
-            timestamp: new Date(latest.timestamp).toISOString(), // Keep it ISO for better formatting in UI
+            sender: isSentMessage ? 'me' : latest.sender_handle,
+            sentAt: new Date(sentTime(latest)).toISOString(),
+            deliveredAt: toIso(deliveredTime(latest, isSentMessage)),
           };
         }
 
@@ -926,12 +966,12 @@ class JsiBingleClient implements BingleClient {
         };
       })
       .sort((a, b) => {
-        // Sort by last message timestamp descending
+        // Most recently sent conversation first.
         const timeA = a.lastMessage
-          ? new Date(a.lastMessage.timestamp).getTime()
+          ? new Date(a.lastMessage.sentAt).getTime()
           : 0;
         const timeB = b.lastMessage
-          ? new Date(b.lastMessage.timestamp).getTime()
+          ? new Date(b.lastMessage.sentAt).getTime()
           : 0;
         return timeB - timeA;
       });

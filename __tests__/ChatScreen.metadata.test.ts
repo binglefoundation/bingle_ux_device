@@ -12,7 +12,8 @@ const baseMessage: Message = {
   id: 'message-1',
   text: 'hello',
   sender: 'alice',
-  timestamp: '2024-01-02T15:04:00.000Z',
+  sentAt: '2024-01-02T15:04:00.000Z',
+  deliveredAt: '2024-01-02T15:04:30.000Z',
 };
 
 describe('ChatScreen metadata helpers', () => {
@@ -27,7 +28,7 @@ describe('ChatScreen metadata helpers', () => {
     );
   });
 
-  it('builds received metadata rows using algo address, cipher and timestamp', () => {
+  it('builds received metadata rows using algo address, cipher, sent and received times', () => {
     const message: Message = {
       ...baseMessage,
       sender: 'alice',
@@ -38,7 +39,11 @@ describe('ChatScreen metadata helpers', () => {
     expect(buildMessageMetadata(message)).toEqual([
       { label: 'Id', value: 'ALGO_RECEIVED_ID', copyable: true },
       { label: 'Cipher', value: 'TLS_AES_128_GCM_SHA256' },
-      { label: 'Timestamp', value: formatMetadataTimestamp(message.timestamp) },
+      { label: 'Sent', value: formatMetadataTimestamp(message.sentAt) },
+      {
+        label: 'Received',
+        value: formatMetadataTimestamp(message.deliveredAt),
+      },
     ]);
   });
 
@@ -53,9 +58,10 @@ describe('ChatScreen metadata helpers', () => {
       { label: 'Id', value: 'ALGO_RECEIVED_ID', copyable: true },
       { label: 'Delivery', value: 'Store and forward' },
       { label: 'Cipher', value: HPKE_SUITE },
+      { label: 'Sent', value: formatMetadataTimestamp(viaMailbox.sentAt) },
       {
-        label: 'Timestamp',
-        value: formatMetadataTimestamp(viaMailbox.timestamp),
+        label: 'Received',
+        value: formatMetadataTimestamp(viaMailbox.deliveredAt),
       },
     ]);
 
@@ -108,7 +114,6 @@ describe('ChatScreen metadata helpers', () => {
       sender: 'me',
       algoAddress: 'ALGO_SENT_ID',
       isPending: true,
-      sentAt: null,
     };
 
     expect(buildMessageMetadata(message)).toEqual([
@@ -139,7 +144,6 @@ describe('ChatScreen metadata helpers', () => {
       sender: 'me',
       algoAddress: null,
       isPending: true,
-      sentAt: null,
     };
 
     expect(buildMessageMetadata(message)).toEqual([

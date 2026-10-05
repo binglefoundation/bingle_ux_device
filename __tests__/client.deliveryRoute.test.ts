@@ -89,9 +89,10 @@ describe('client getMessages delivery route mapping', () => {
       },
     ]);
 
+    // Ordered by send time: the received message, then the two sends.
     expect(messages.map((m: any) => m.deliveryRoute)).toEqual([
-      'storeAndForward',
       'direct',
+      'storeAndForward',
       'direct',
     ]);
   });
