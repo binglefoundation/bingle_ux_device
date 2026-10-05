@@ -68,7 +68,7 @@
     "babel-jest": "^30.0.0",
     "jest-environment-node": "^30.0.0",
     "minimatch@10": {
-      "brace-expansion": "5.0.9"
+      "brace-expansion": "5.0.12"
     }
   },
   "engines": {

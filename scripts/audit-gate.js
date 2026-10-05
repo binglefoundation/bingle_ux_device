@@ -26,8 +26,8 @@ const ALLOWLIST = {
     'image-size ICNS parser infinite-loop DoS; via metro asset scanning (build-time only). Range "*" — only a major bump "fixes" it, which breaks metro. Tracked in #54.',
   'GHSA-5p2g-fcmc-qvqq':
     'image-size DoS (same package/build-time path as GHSA-w3rx-r6r6-pgpr). Tracked in #54.',
-  'GHSA-2883-xcg3-v3hh':
-    'js-yaml maxTotalMergeKeys CPU DoS on empty merge sources; via metro/babel config parsing (build-time only). Needs 3.15.2+/4.x, a metro-breaking bump. Tracked in #54.',
+  'GHSA-vfj7-8cjw-p6xm':
+    'braces stack-exhaustion DoS on deeply nested patterns; via micromatch in metro-file-map and the React Native CLI (build-time only). No fixed release: 3.0.3 is the latest and is affected. Tracked in #54 and #60.',
 };
 
 const BLOCKING = new Set(['high', 'critical']);
