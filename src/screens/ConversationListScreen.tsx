@@ -385,7 +385,7 @@ const ConversationListScreen = ({ navigation }: any) => {
                 Connect to a network to search for new contacts.
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           !searchQuery ? (
@@ -396,7 +396,7 @@ const ConversationListScreen = ({ navigation }: any) => {
                 Try searching for 'echo' to test your connection.
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
       />
 

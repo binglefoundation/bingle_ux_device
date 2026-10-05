@@ -70,7 +70,7 @@ describe('AboutScreen', () => {
   });
 
   it('opens the app and core repositories when their links are tapped', async () => {
-    const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
     const { renderer } = await render();
 
