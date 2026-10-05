@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   DeviceEventEmitter,
   AppState,
-  AppStateStatus,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
@@ -46,7 +45,7 @@ function App() {
   // Last seen AppState, so the lifecycle listener can tell a real
   // foreground/background transition from the transient 'inactive' flickers iOS
   // emits (app switcher, incoming call).
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef(AppState.currentState);
   // Mirror of isActivated readable from event/timer callbacks without stale
   // closures, so we can tell an already-ACTIVE session from first-run.
   const isActivatedRef = useRef(isActivated);
