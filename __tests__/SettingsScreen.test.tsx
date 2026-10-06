@@ -41,7 +41,6 @@ describe('SettingsScreen', () => {
     jest.spyOn(client, 'setStoreAndForward').mockResolvedValue(undefined);
     jest.spyOn(messaging, 'saveUserPrefs').mockResolvedValue(undefined);
     jest.spyOn(messaging, 'loadUserPrefs').mockResolvedValue({});
-    jest.spyOn(client, 'supportsLiveMessagingUpdates').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -161,32 +160,6 @@ describe('SettingsScreen', () => {
       notify: true,
       storeAndForward: 'send',
     });
-  });
-
-  it('saves the choice and notes a restart when the bridge cannot apply it live', async () => {
-    (client.supportsLiveMessagingUpdates as jest.Mock).mockReturnValue(false);
-    const { renderer } = await render(editableEffective);
-
-    await ReactTestRenderer.act(async () => {
-      renderer.root
-        .findByProps({ testID: 'settings-sf-option-both' })
-        .props.onPress();
-    });
-    await flush();
-
-    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
-      notify: false,
-      storeAndForward: 'both',
-    });
-    expect(client.setStoreAndForward).not.toHaveBeenCalled();
-    expect(client.setNotify).not.toHaveBeenCalled();
-    expect(
-      renderer.root.findAllByProps({ testID: 'settings-error' }),
-    ).toHaveLength(0);
-    expect(
-      renderer.root.findByProps({ testID: 'settings-restart-note' }).props
-        .children,
-    ).toBe('Saved. This takes effect the next time Bingle starts.');
   });
 
   it('restores the previously saved choice when the live apply fails', async () => {

@@ -62,7 +62,6 @@ const SettingsScreen = ({ navigation }: any) => {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [restartNeeded, setRestartNeeded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,11 +88,11 @@ const SettingsScreen = ({ navigation }: any) => {
     };
   }, []);
 
-  // Persist the user's choice for this identity and, where the native bridge
-  // supports it, push it to the running engine via the runtime API (bingle_jsi
-  // #242) so it takes effect without a restart. Otherwise the saved choice
-  // applies from the init config on the next start. On failure we restore the
-  // previously saved choice and revert the optimistic UI change.
+  // Persist the user's choice for this identity and push it to the running
+  // engine via the runtime API (bingle_jsi #242) so it takes effect without a
+  // restart. On failure we restore the previously saved choice, so it is not
+  // applied from the init config on the next start, and revert the optimistic UI
+  // change.
   const persistAndApply = async (
     nextNotify: boolean,
     nextSf: SfMode,
@@ -107,17 +106,13 @@ const SettingsScreen = ({ navigation }: any) => {
       // choice, so keep whatever the user last saved rather than overwrite it.
       const storeAndForward = sfVisible ? nextSf : previous.storeAndForward;
       await saveUserPrefs(network, { notify: nextNotify, storeAndForward });
-      if (client.supportsLiveMessagingUpdates()) {
-        try {
-          const gates = sfModeToGates(nextSf);
-          await client.setStoreAndForward(gates.send, gates.receive);
-          await client.setNotify(nextNotify, notifyGatewayUrl);
-        } catch (applyError) {
-          await saveUserPrefs(network, previous);
-          throw applyError;
-        }
-      } else {
-        setRestartNeeded(true);
+      try {
+        const gates = sfModeToGates(nextSf);
+        await client.setStoreAndForward(gates.send, gates.receive);
+        await client.setNotify(nextNotify, notifyGatewayUrl);
+      } catch (applyError) {
+        await saveUserPrefs(network, previous);
+        throw applyError;
       }
     } catch (e) {
       console.warn('Failed to apply messaging settings:', e);
@@ -176,11 +171,6 @@ const SettingsScreen = ({ navigation }: any) => {
           {error ? (
             <Text style={styles.error} testID="settings-error">
               {error}
-            </Text>
-          ) : null}
-          {restartNeeded ? (
-            <Text style={styles.lockedNote} testID="settings-restart-note">
-              Saved. This takes effect the next time Bingle starts.
             </Text>
           ) : null}
 
