@@ -40,6 +40,7 @@ describe('SettingsScreen', () => {
     jest.spyOn(client, 'setNotify').mockResolvedValue(undefined);
     jest.spyOn(client, 'setStoreAndForward').mockResolvedValue(undefined);
     jest.spyOn(messaging, 'saveUserPrefs').mockResolvedValue(undefined);
+    jest.spyOn(messaging, 'loadUserPrefs').mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -159,6 +160,36 @@ describe('SettingsScreen', () => {
       notify: true,
       storeAndForward: 'send',
     });
+  });
+
+  it('restores the previously saved choice when the live apply fails', async () => {
+    (messaging.loadUserPrefs as jest.Mock).mockResolvedValue({
+      notify: false,
+      storeAndForward: 'receive',
+    });
+    (client.setStoreAndForward as jest.Mock).mockRejectedValue(
+      new Error('native failure'),
+    );
+    const { renderer } = await render(editableEffective);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-sf-option-send' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(messaging.saveUserPrefs).toHaveBeenNthCalledWith(1, 'mainnet', {
+      notify: false,
+      storeAndForward: 'send',
+    });
+    expect(messaging.saveUserPrefs).toHaveBeenNthCalledWith(2, 'mainnet', {
+      notify: false,
+      storeAndForward: 'receive',
+    });
+    expect(
+      renderer.root.findByProps({ testID: 'settings-error' }).props.children,
+    ).toBe('Could not apply that change. Please try again.');
   });
 
   it('closes via the back button', async () => {

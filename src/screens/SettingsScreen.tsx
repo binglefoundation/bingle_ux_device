@@ -90,7 +90,9 @@ const SettingsScreen = ({ navigation }: any) => {
 
   // Persist the user's choice for this identity and push it to the running
   // engine via the runtime API (bingle_jsi #242) so it takes effect without a
-  // restart. On failure we revert the optimistic UI change.
+  // restart. On failure we restore the previously saved choice, so it is not
+  // applied from the init config on the next start, and revert the optimistic UI
+  // change.
   const persistAndApply = async (
     nextNotify: boolean,
     nextSf: SfMode,
@@ -99,15 +101,19 @@ const SettingsScreen = ({ navigation }: any) => {
     setBusy(true);
     setError(null);
     try {
+      const previous = await loadUserPrefs(network);
       // A hidden store-and-forward control shows the policy value, not a user
       // choice, so keep whatever the user last saved rather than overwrite it.
-      const storeAndForward = sfVisible
-        ? nextSf
-        : (await loadUserPrefs(network)).storeAndForward;
+      const storeAndForward = sfVisible ? nextSf : previous.storeAndForward;
       await saveUserPrefs(network, { notify: nextNotify, storeAndForward });
-      const gates = sfModeToGates(nextSf);
-      await client.setStoreAndForward(gates.send, gates.receive);
-      await client.setNotify(nextNotify, notifyGatewayUrl);
+      try {
+        const gates = sfModeToGates(nextSf);
+        await client.setStoreAndForward(gates.send, gates.receive);
+        await client.setNotify(nextNotify, notifyGatewayUrl);
+      } catch (applyError) {
+        await saveUserPrefs(network, previous);
+        throw applyError;
+      }
     } catch (e) {
       console.warn('Failed to apply messaging settings:', e);
       revert();
