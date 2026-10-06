@@ -149,6 +149,9 @@ export interface BingleClient {
    * session with these — no re-init, so keypair, contacts, history, and active
    * connections are preserved. The Sidewinder endpoint stays init-only.
    */
+  /** Whether messaging settings can be changed on the running session; when
+   * false a change applies from the init config on the next start. */
+  supportsLiveMessagingUpdates(): boolean;
   setStoreAndForward(send: boolean, receive: boolean): Promise<void>;
   setNotify(enabled: boolean, gatewayUrl: string | null): Promise<void>;
   /** Current effective messaging settings held by the engine, for the Settings
@@ -1056,6 +1059,19 @@ class JsiBingleClient implements BingleClient {
 
   async backgrounding() {
     await this.notifyLifecycle('backgrounding');
+  }
+
+  // react-native-bingle-jsi up to 0.3.14 declares the runtime setters
+  // (bingle_rust #242) in TypeScript, but its React Native bridges never export
+  // them (bingle_rust #301), so detect them rather than trust the types.
+  supportsLiveMessagingUpdates() {
+    const native = BingleJsi as unknown as Partial<
+      Record<'setStoreAndForward' | 'setNotify', unknown>
+    >;
+    return (
+      typeof native.setStoreAndForward === 'function' &&
+      typeof native.setNotify === 'function'
+    );
   }
 
   async setStoreAndForward(send: boolean, receive: boolean) {
