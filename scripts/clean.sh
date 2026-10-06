@@ -38,9 +38,19 @@ echo ""
 # 1. Kill stuck services
 echo "Stopping Xcode, Simulator, and Metro services..."
 killall -9 com.apple.dt.SKAgent SWBBuildService Simulator CoreSimulatorService 2>/dev/null || true
-# Kill Metro packager (node processes running metro)
-pkill -f "react-native/local-cli/cli.js start" 2>/dev/null || true
-pkill -f "metro-inspector-proxy" 2>/dev/null || true
+# Stop Metro before its caches are deleted below: a running Metro can't
+# recreate its cache directories and logs cache write errors until restarted.
+source "$SCRIPT_DIR/metro_status.sh"
+METRO_PORT=8081
+METRO_PID="$(metro_pid "$METRO_PORT")"
+if [[ -n "$METRO_PID" ]]; then
+  echo "  Stopping Metro on port $METRO_PORT (pid $METRO_PID)..."
+  kill "$METRO_PID" 2>/dev/null || true
+  for _ in $(seq 1 10); do
+    [[ -z "$(metro_pid "$METRO_PORT")" ]] && break
+    sleep 1
+  done
+fi
 
 if command -v watchman &> /dev/null; then
   echo "  Cleaning Watchman watches..."
@@ -72,11 +82,8 @@ echo ""
 
 # 4. Clean Metro and JS caches
 echo "Cleaning Metro and JS caches..."
-rm -rf "$TMPDIR/metro-cache"* 2>/dev/null || true
-rm -rf "$TMPDIR/haste-map"* 2>/dev/null || true
+clear_metro_caches "$PROJECT_DIR"
 rm -rf "$TMPDIR/react-native-packager-cache"* 2>/dev/null || true
-rm -rf "$PROJECT_DIR/tmp/metro-cache" 2>/dev/null || true
-rm -rf "$PROJECT_DIR/tmp/metro-file-map" 2>/dev/null || true
 rm -rf "$PROJECT_DIR/node_modules/.cache" 2>/dev/null || true
 echo ""
 

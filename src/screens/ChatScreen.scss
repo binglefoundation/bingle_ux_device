@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../styles/variables" as *;
 
 .container {
@@ -132,7 +133,7 @@
 .sentBubble {
   background-color: $ios-sent-bubble;
   border-width: 1.5px;
-  border-color: darken($ios-sent-bubble, 25%);
+  border-color: color.adjust($ios-sent-bubble, $lightness: -25%);
   padding-right: 34px;
   margin-bottom: 14px;
   margin-right: 14px;
@@ -141,7 +142,7 @@
 .receivedBubble {
   background-color: $ios-received-bubble;
   border-width: 1.5px;
-  border-color: darken($ios-received-bubble, 25%);
+  border-color: color.adjust($ios-received-bubble, $lightness: -25%);
   padding-left: 34px;
   margin-bottom: 14px;
   margin-left: 14px;
@@ -168,28 +169,28 @@
   bottom: 0px;
   left: 0px;
   background-color: $ios-received-bubble;
-  border-color: darken($ios-received-bubble, 25%);
+  border-color: color.adjust($ios-received-bubble, $lightness: -25%);
 }
 
 .receivedTailSmall {
   bottom: -10px;
   left: -6px;
   background-color: $ios-received-bubble;
-  border-color: darken($ios-received-bubble, 25%);
+  border-color: color.adjust($ios-received-bubble, $lightness: -25%);
 }
 
 .sentTailMedium {
   bottom: 0px;
   right: 0px;
   background-color: $ios-sent-bubble;
-  border-color: darken($ios-sent-bubble, 25%);
+  border-color: color.adjust($ios-sent-bubble, $lightness: -25%);
 }
 
 .sentTailSmall {
   bottom: -10px;
   right: -6px;
   background-color: $ios-sent-bubble;
-  border-color: darken($ios-sent-bubble, 25%);
+  border-color: color.adjust($ios-sent-bubble, $lightness: -25%);
 }
 
 .messageInfoButton {

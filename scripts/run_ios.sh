@@ -43,6 +43,30 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+source "$SCRIPT_DIR/metro_status.sh"
+METRO_PORT=8081
+APP_BUNDLE_ID="com.bingle.bingle-ux.ios"
+
+# A Metro already on the port decides two things. If it serves a different
+# checkout (e.g. the repo root rather than this worktree), the app would load
+# that checkout's JS, so stop. If it serves this checkout, keep it and leave its
+# cache directories alone — deleting them under a live Metro breaks its cache
+# writes ("[metro-file-map] Cache write error ... ENOENT").
+METRO_RUNNING=false
+if [[ -n "$(metro_pid "$METRO_PORT")" ]]; then
+  METRO_RUNNING=true
+  METRO_ROOT="$(metro_project_root "$METRO_PORT")"
+  if [[ -n "$METRO_ROOT" ]] && ! same_dir "$METRO_ROOT" "$PROJECT_DIR"; then
+    echo "Error: the Metro on port $METRO_PORT is serving $METRO_ROOT, not this checkout ($PROJECT_DIR)." >&2
+    echo "Stop it (Ctrl+C in its window) and rerun, so the app loads this checkout's code." >&2
+    exit 1
+  fi
+  if $REBUILD; then
+    echo "Error: --rebuild clears Metro's caches, but Metro is running on port $METRO_PORT. Stop it (Ctrl+C in its window) and rerun." >&2
+    exit 1
+  fi
+fi
+
 # Materialise the canonical node config for the selected network before building.
 source "$SCRIPT_DIR/select_network.sh"
 select_network "$NETWORK" "$PROJECT_DIR"
@@ -105,11 +129,8 @@ if $REBUILD; then
   echo ""
 
   echo "Cleaning Metro cache..."
-  rm -rf "$TMPDIR/metro-cache"* 2>/dev/null || true
-  rm -rf "$TMPDIR/haste-map"* 2>/dev/null || true
-  rm -rf "$PROJECT_DIR/tmp/metro-cache" 2>/dev/null || true
-  rm -rf "$PROJECT_DIR/tmp/metro-file-map" 2>/dev/null || true
-  
+  clear_metro_caches "$PROJECT_DIR"
+
   echo "Re-installing pods..."
   cd "$PROJECT_DIR/ios"
   # Disable prebuilt React Native Core to avoid missing VFS template error
@@ -138,10 +159,10 @@ fi
 # Run the app
 echo "Starting bingle_ux on iOS Simulator..."
 
-# Clear stale Metro file-map entries in the current temp dir.
-rm -f "$TMPDIR"/metro-file-map-* 2>/dev/null || true
-rm -rf "$PROJECT_DIR/tmp/metro-cache" 2>/dev/null || true
-rm -rf "$PROJECT_DIR/tmp/metro-file-map" 2>/dev/null || true
+# Clear stale Metro caches, but only when no Metro is using them.
+if ! $METRO_RUNNING; then
+  clear_metro_caches "$PROJECT_DIR"
+fi
 
 # Check if Xcode is running and warn about potential PIF conflicts
 if pgrep -x "Xcode" > /dev/null; then
@@ -204,16 +225,19 @@ fi
 
 cd "$PROJECT_DIR"
 
-METRO_PORT=8081
-
 # Keep existing Metro instances, otherwise let `react-native run-ios`
 # launch Metro itself (which preserves the expected Metro window behavior).
-if lsof -i :"$METRO_PORT" -stcp:LISTEN > /dev/null 2>&1; then
+if $METRO_RUNNING; then
   echo "Metro packager is already running on port $METRO_PORT."
   RUN_IOS_ARGS+=(--no-packager)
 else
   echo "Metro packager is not running. It will be started by react-native run-ios."
 fi
+
+# Build the bundle while Xcode compiles, so the app's first request on launch
+# is served promptly instead of failing with "Could not connect to development
+# server" while Metro is still busy.
+prewarm_metro_bundle "$METRO_PORT" "$APP_BUNDLE_ID" "$PROJECT_DIR/tmp/metro-prewarm.log"
 
 EXTRA_PARAMS="-parallelizeTargets"
 
