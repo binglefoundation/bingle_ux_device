@@ -47,6 +47,12 @@ jest.mock('@react-navigation/native-stack', () => {
   };
 });
 
+// APNs registration isn't under test here, and without the native module it
+// logs an error on every ACTIVE render.
+jest.mock('../src/hooks/usePushRegistration', () => ({
+  usePushRegistration: () => {},
+}));
+
 // Stub the conversation list to a recognisable, dependency-free component so the
 // ACTIVE branch renders deterministically under the test renderer.
 jest.mock('../src/screens/ConversationListScreen', () => {
@@ -72,9 +78,25 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+// The react-native jest preset mocks AppState.currentState as a function, so
+// override it with a plain value per test and put the original back afterwards.
+const originalCurrentState = Object.getOwnPropertyDescriptor(
+  AppState,
+  'currentState',
+);
+const setAppState = (state: string) => {
+  Object.defineProperty(AppState, 'currentState', {
+    configurable: true,
+    get: () => state,
+  });
+};
+
 afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
+  if (originalCurrentState) {
+    Object.defineProperty(AppState, 'currentState', originalCurrentState);
+  }
 });
 
 test('calls BingleJsi.start when keypair status is ACTIVE', async () => {
@@ -213,8 +235,9 @@ test('forwards app background/foreground transitions to the engine once started'
   });
   await flush();
 
-  // Engine is ACTIVE/started, so lifecycle edges are forwarded. AppState starts
-  // 'active', so 'background' then back to 'active' is one suspend + one resume.
+  // Engine is ACTIVE/started, so lifecycle edges are forwarded. Discount the
+  // cold-launch foregrounding (covered by its own test) and count edges only.
+  foregroundSpy.mockClear();
   await ReactTestRenderer.act(async () => {
     appStateHandler!('background');
   });
@@ -231,6 +254,87 @@ test('forwards app background/foreground transitions to the engine once started'
     appStateHandler!('inactive');
   });
   expect(backgroundSpy).toHaveBeenCalledTimes(1);
+  expect(foregroundSpy).toHaveBeenCalledTimes(1);
+
+  ReactTestRenderer.act(() => {
+    testRenderer!.unmount();
+  });
+});
+
+const coldLaunch = async (appState: 'active' | 'background') => {
+  setAppState(appState);
+  jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'ACTIVE',
+    requiredAlgo: 1,
+    address: 'TEST_ADDRESS',
+    handle: 'alice',
+  });
+  const startSpy = jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+  const foregroundSpy = jest
+    .spyOn(client, 'foregrounding')
+    .mockResolvedValue(undefined);
+
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+  return { testRenderer: testRenderer!, startSpy, foregroundSpy };
+};
+
+test('cold launch while active foregrounds the engine once it has started', async () => {
+  // No AppState change arrives on a cold launch, so without this the Mailbox
+  // would never be drained or polled (issue #74).
+  const { testRenderer, startSpy, foregroundSpy } = await coldLaunch('active');
+
+  expect(startSpy).toHaveBeenCalledTimes(1);
+  expect(foregroundSpy).toHaveBeenCalledTimes(1);
+  expect(startSpy.mock.invocationCallOrder[0]).toBeLessThan(
+    foregroundSpy.mock.invocationCallOrder[0],
+  );
+
+  ReactTestRenderer.act(() => {
+    testRenderer.unmount();
+  });
+});
+
+test('engine start while not active leaves foregrounding to the resume edge', async () => {
+  const { testRenderer, startSpy, foregroundSpy } =
+    await coldLaunch('background');
+
+  expect(startSpy).toHaveBeenCalledTimes(1);
+  expect(foregroundSpy).not.toHaveBeenCalled();
+
+  ReactTestRenderer.act(() => {
+    testRenderer.unmount();
+  });
+});
+
+test('first-run activation foregrounds the engine after starting it', async () => {
+  setAppState('active');
+  jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'FUNDED',
+    requiredAlgo: 1.5,
+    address: 'TEST_ADDRESS',
+  });
+  const startSpy = jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+  const foregroundSpy = jest
+    .spyOn(client, 'foregrounding')
+    .mockResolvedValue(undefined);
+
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+  expect(foregroundSpy).not.toHaveBeenCalled();
+
+  const activation = testRenderer!.root.findByType(ActivationScreen);
+  await ReactTestRenderer.act(async () => {
+    await activation.props.onActivated();
+  });
+
+  expect(startSpy).toHaveBeenCalledTimes(1);
   expect(foregroundSpy).toHaveBeenCalledTimes(1);
 
   ReactTestRenderer.act(() => {
