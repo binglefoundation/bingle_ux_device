@@ -2,6 +2,7 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 const { FileStore } = require('metro-cache');
 const fs = require('fs');
 const path = require('path');
+const { stripVTControlCharacters } = require('util');
 
 const projectRoot = __dirname;
 const metroCacheDirectory = path.resolve(projectRoot, 'tmp/metro-cache');
@@ -12,6 +13,49 @@ const metroFileMapCacheDirectory = path.resolve(
 
 for (const cacheDir of [metroCacheDirectory, metroFileMapCacheDirectory]) {
   fs.mkdirSync(cacheDir, { recursive: true });
+}
+
+// Metro reads `fileMapCacheDirectory`, but its config validator builds the
+// list of known options from the defaults, which omit it, so every start
+// prints a spurious "Unknown option" warning. Drop just that one message;
+// validation runs straight after this module resolves, so the filter removes
+// itself once it fires (or after a short safety timeout).
+function silenceFileMapCacheDirectoryWarning() {
+  const originalWarn = console.warn;
+  const restore = () => {
+    if (console.warn === filteredWarn) {
+      console.warn = originalWarn;
+    }
+  };
+  function filteredWarn(...args) {
+    const text = stripVTControlCharacters(args.map(String).join(' '));
+    if (text.includes('Unknown option "fileMapCacheDirectory"')) {
+      restore();
+      return;
+    }
+    originalWarn.apply(console, args);
+  }
+  console.warn = filteredWarn;
+  setTimeout(restore, 5000).unref();
+}
+
+// @react-native/virtualized-lists (shipped with react-native, same version)
+// deep-imports react-native/src/private/..., which react-native's package
+// "exports" doesn't list. Metro falls back to file resolution but warns on
+// every bundle. Resolve those imports to the file path directly so it stays
+// quiet; anything else goes through the normal resolver.
+const reactNativeDir = path.dirname(
+  require.resolve('react-native/package.json', { paths: [projectRoot] }),
+);
+function resolveRequest(context, moduleName, platform) {
+  if (moduleName.startsWith('react-native/src/private/')) {
+    return context.resolveRequest(
+      context,
+      path.join(reactNativeDir, moduleName.slice('react-native/'.length)),
+      platform,
+    );
+  }
+  return context.resolveRequest(context, moduleName, platform);
 }
 
 // react-native-bingle-jsi can be consumed two ways (see LOCAL_BACKEND.md):
@@ -55,6 +99,7 @@ module.exports = (async () => {
   const resolver = {
     sourceExts: [...sourceExts, 'scss', 'sass'],
     assetExts: assetExts.filter(ext => ext !== 'scss' && ext !== 'sass'),
+    resolveRequest,
   };
 
   const config = {
@@ -104,5 +149,6 @@ module.exports = (async () => {
     );
   }
 
+  silenceFileMapCacheDirectoryWarning();
   return mergeConfig(defaultConfig, config);
 })();
