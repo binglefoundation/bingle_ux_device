@@ -75,6 +75,14 @@ function App() {
       console.log('Starting BingleJsi...');
       await BingleJsi.start();
       console.log('BingleJsi started.');
+      // The lifecycle listener below only sees AppState changes, and on a cold
+      // launch the app is already active, so no resume edge ever arrives. Kick
+      // the engine's foreground work (store-and-forward Mailbox drain + backstop
+      // poll) once now; foregrounding is idempotent, so a later resume is
+      // harmless (issue #74).
+      if (AppState.currentState === 'active') {
+        client.foregrounding();
+      }
     } catch (error) {
       // Let a later attempt retry if the engine failed to start.
       engineStartedRef.current = false;
