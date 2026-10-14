@@ -11,7 +11,7 @@
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
-import { loadAlertsConfig, ApnsEnv } from './alertsConfig';
+import { loadApplicationBuildConfig, ApnsEnv } from './applicationBuildConfig';
 
 export type { ApnsEnv };
 
@@ -102,14 +102,15 @@ export async function registerPushToken(
   env?: ApnsEnv,
 ): Promise<void> {
   console.log('Registering push token:', deviceToken);
-  // Gateway URL + APNs env come from the bundled alerts config (alerts.json);
-  // an explicit env arg overrides it. No gateway configured => nothing to do.
-  const alerts = await loadAlertsConfig();
-  if (!alerts.notifyGatewayUrl) {
+  // Gateway URL + APNs env come from the bundled application build config
+  // (application_build_config.json); an explicit env arg overrides it. No
+  // gateway configured => nothing to do.
+  const buildConfig = await loadApplicationBuildConfig();
+  if (!buildConfig.notifyGatewayUrl) {
     console.info('No notify gateway configured; skipping push registration');
     return;
   }
-  const resolvedEnv = env ?? alerts.env;
+  const resolvedEnv = env ?? buildConfig.env;
 
   const { handle } = await bridge.keypairStatus();
   if (!handle) {
@@ -137,7 +138,7 @@ export async function registerPushToken(
     sig,
   };
   console.log('Sending push registration request:', body);
-  const response = await fetch(`${alerts.notifyGatewayUrl}/register`, {
+  const response = await fetch(`${buildConfig.notifyGatewayUrl}/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

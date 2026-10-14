@@ -72,8 +72,12 @@ ios/Podfile.lock
 # from the tracked nodely_*_node.json sources; not committed.
 nodely_node.json
 android/app/src/main/assets/nodely_node.json
-# Canonical alerts (notify gateway) config, materialised the same way from the
-# tracked alerts_staging.json / alerts_deployed.json sources; not committed.
+# Canonical application build config, materialised the same way from the
+# tracked application_build_config_staging.json /
+# application_build_config_deployed.json sources; not committed.
+application_build_config.json
+android/app/src/main/assets/application_build_config.json
+# Legacy name of the above (before the rename), left in older checkouts.
 alerts.json
 android/app/src/main/assets/alerts.json
 ios/bingle_ux/nodely_staging_testnet_node.json

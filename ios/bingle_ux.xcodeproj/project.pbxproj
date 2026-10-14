@@ -15,7 +15,7 @@
 		761780F42CA45674006654EE /* BingleApns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780F32CA45674006654EE /* BingleApns.swift */; };
 		761780F62CA45674006654EE /* BingleApns.m in Sources */ = {isa = PBXBuildFile; fileRef = 761780F52CA45674006654EE /* BingleApns.m */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		AE0000010000000000AA0001 /* alerts.json in Resources */ = {isa = PBXBuildFile; fileRef = AE0000010000000000AA0002 /* alerts.json */; };
+		AE0000010000000000AA0001 /* application_build_config.json in Resources */ = {isa = PBXBuildFile; fileRef = AE0000010000000000AA0002 /* application_build_config.json */; };
 		B593949B4C7540662B55F0CD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -33,7 +33,7 @@
 		761780F32CA45674006654EE /* BingleApns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BingleApns.swift; path = bingle_ux/BingleApns.swift; sourceTree = "<group>"; };
 		761780F52CA45674006654EE /* BingleApns.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = BingleApns.m; path = bingle_ux/BingleApns.m; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = bingle_ux/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		AE0000010000000000AA0002 /* alerts.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = alerts.json; path = ../alerts.json; sourceTree = SOURCE_ROOT; };
+		AE0000010000000000AA0002 /* application_build_config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = application_build_config.json; path = ../application_build_config.json; sourceTree = SOURCE_ROOT; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -54,7 +54,7 @@
 			children = (
 				761780EF2CA45674006654EE /* stunservers.txt */,
 				761780F12CA45674006654EE /* nodely_node.json */,
-				AE0000010000000000AA0002 /* alerts.json */,
+				AE0000010000000000AA0002 /* application_build_config.json */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780F32CA45674006654EE /* BingleApns.swift */,
@@ -175,7 +175,7 @@
 			files = (
 				761780F02CA45674006654EE /* stunservers.txt in Resources */,
 				761780F22CA45674006654EE /* nodely_node.json in Resources */,
-				AE0000010000000000AA0001 /* alerts.json in Resources */,
+				AE0000010000000000AA0001 /* application_build_config.json in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				B593949B4C7540662B55F0CD /* PrivacyInfo.xcprivacy in Resources */,

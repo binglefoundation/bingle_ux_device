@@ -4,9 +4,10 @@
  * Two privacy-sensitive features — notify (give-up push nudge) and
  * store-and-forward (offline delivery via a Sidewinder Mailbox) — plus the
  * outbound content filter (issue #32) are gated by
- * a build-time policy bundled in the per-environment alerts config
- * (alerts.json, see alertsConfig.ts) layered over the user's own choice, which
- * we persist per network alongside the identity state file.
+ * a build-time policy bundled in the per-environment application build config
+ * (application_build_config.json, see applicationBuildConfig.ts) layered over
+ * the user's own choice, which we persist per network alongside the identity
+ * state file.
  *
  * The effective value = policy applied over the persisted user preference.
  */
@@ -14,9 +15,9 @@ import RNFS from 'react-native-fs';
 
 import {
   ControlVisibility,
-  loadAlertsConfig,
+  loadApplicationBuildConfig,
   MessagingPolicy,
-} from './alertsConfig';
+} from './applicationBuildConfig';
 import { getStateDir } from './client';
 
 export type { MessagingPolicy };
@@ -213,29 +214,30 @@ export async function saveUserPrefs(
 
 /**
  * Resolve the effective messaging settings for a network: the build-time policy
- * (from the bundled alerts config) applied over the persisted user preference.
- * Used both at startup (to seed the BingleJsi config) and by the Settings screen
- * (to render initial state).
+ * (from the bundled application build config) applied over the persisted user
+ * preference. Used both at startup (to seed the BingleJsi config) and by the
+ * Settings screen (to render initial state).
  */
 export async function getEffectiveMessaging(
   network: string | null,
 ): Promise<EffectiveMessaging> {
-  const alerts = await loadAlertsConfig();
+  const buildConfig = await loadApplicationBuildConfig();
   const prefs = await loadUserPrefs(network);
   return {
-    notify: applyBoolPolicy(alerts.notifyPolicy, prefs.notify),
+    notify: applyBoolPolicy(buildConfig.notifyPolicy, prefs.notify),
     storeAndForward: resolveStoreAndForward(
-      alerts.storeAndForwardPolicy,
-      alerts.storeAndForwardControl,
+      buildConfig.storeAndForwardPolicy,
+      buildConfig.storeAndForwardControl,
       prefs.storeAndForward,
     ),
     contentFilter: applyBoolPolicy(
-      alerts.contentFilterPolicy,
+      buildConfig.contentFilterPolicy,
       prefs.contentFilter,
     ),
-    notifyGatewayUrl: alerts.notifyGatewayUrl,
-    sidewinderNodeUrl: alerts.sidewinderNodeUrl,
-    sidewinderToken: alerts.sidewinderToken,
-    storeAndForwardPollIntervalSecs: alerts.storeAndForwardPollIntervalSecs,
+    notifyGatewayUrl: buildConfig.notifyGatewayUrl,
+    sidewinderNodeUrl: buildConfig.sidewinderNodeUrl,
+    sidewinderToken: buildConfig.sidewinderToken,
+    storeAndForwardPollIntervalSecs:
+      buildConfig.storeAndForwardPollIntervalSecs,
   };
 }

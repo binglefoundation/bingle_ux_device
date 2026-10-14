@@ -15,8 +15,9 @@ export const LICENSE_LINE =
   '© 2026 Bingle Foundation. Released under the MIT License.';
 
 // The notify (push-nudge) gateway URL, APNs env, and give-up flag now live in
-// the per-environment alerts config bundled into the build (alerts_*.json ->
-// alerts.json); see src/api/alertsConfig.ts. They are no longer constants here.
+// the per-environment application build config bundled into the build
+// (application_build_config_*.json -> application_build_config.json); see
+// src/api/applicationBuildConfig.ts. They are no longer constants here.
 
 // Header label combining the network and app version, e.g. "Mainnet 0.2.5".
 // The network is shown as-is (the header style capitalizes it); when it is not

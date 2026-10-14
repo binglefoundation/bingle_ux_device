@@ -8,7 +8,7 @@
  *
  * Matching is delegated to `obscenity`, wrapped behind this interface so the
  * library can be swapped. Whether the filter is on is a build-time policy
- * (`content_filter_policy` in the bundled alerts config) layered over the user's
+ * (`content_filter_policy` in the bundled application build config) layered over the user's
  * Settings choice, exactly like the notify / store-and-forward toggles — see
  * messagingSettings.ts.
  *

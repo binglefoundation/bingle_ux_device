@@ -1,5 +1,5 @@
-@use "sass:color";
-@use "../styles/variables" as *;
+@use 'sass:color';
+@use '../styles/variables' as *;
 
 .container {
   flex: 1;
@@ -279,7 +279,7 @@
 
 .messageStatusError {
   font-size: 11px;
-  color: #FF3B30;
+  color: #ff3b30;
 }
 
 .progressBarContainer {

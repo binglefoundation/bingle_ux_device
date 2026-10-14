@@ -494,11 +494,11 @@ async function _initialize() {
   }
 
   // Effective notify + store-and-forward settings: the build-time policy from
-  // the bundled alerts config (alerts.json) applied over the user's persisted
-  // per-network choice (issue #52). Supplies bingle_local's give-up nudge
-  // (#11/#17, same source /register reads) and the store-and-forward gates /
-  // Sidewinder endpoint (epic #200). Live changes go through the runtime API
-  // (setNotify / setStoreAndForward) below.
+  // the bundled application build config (application_build_config.json)
+  // applied over the user's persisted per-network choice (issue #52). Supplies
+  // bingle_local's give-up nudge (#11/#17, same source /register reads) and the
+  // store-and-forward gates / Sidewinder endpoint (epic #200). Live changes go
+  // through the runtime API (setNotify / setStoreAndForward) below.
   const messaging = await getEffectiveMessaging(selectedNetwork);
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
 
