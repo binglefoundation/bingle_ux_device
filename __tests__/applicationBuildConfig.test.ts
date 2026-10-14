@@ -32,6 +32,8 @@ describe('application build config loader', () => {
           content_filter_policy: 'DefaultOff',
           reporting_policy: 'Off',
           report_handle: ' bingle_reports ',
+          eula_policy: 'Off',
+          community_guidelines_url: 'https://example.org/guidelines',
         });
       },
     });
@@ -48,6 +50,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'DefaultOff',
       reportingPolicy: 'Off',
       reportHandle: 'bingle_reports',
+      eulaPolicy: 'Off',
+      communityGuidelinesUrl: 'https://example.org/guidelines',
     });
   });
 
@@ -83,6 +87,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
       reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: null,
     });
   });
 
@@ -110,6 +116,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
       reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: null,
     });
 
     const bogus = setup({
@@ -119,6 +127,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
       reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: null,
     });
 
     const off = setup({
@@ -147,6 +157,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
       reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: null,
     });
   });
 
@@ -169,6 +181,8 @@ describe('application build config loader', () => {
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
       reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: null,
     });
   });
 });

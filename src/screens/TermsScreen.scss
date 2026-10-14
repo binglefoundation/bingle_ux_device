@@ -1,0 +1,123 @@
+@use '../styles/variables' as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+}
+
+.header {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-horizontal: 8px;
+  padding-bottom: 2px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.backButton {
+  flex-direction: row;
+  align-items: center;
+  width: 96px;
+}
+
+.backText {
+  color: $ios-blue;
+  font-size: 17px;
+  margin-left: -2px;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.headerSpacer {
+  width: 96px;
+}
+
+.body {
+  flex: 1;
+}
+
+.bodyContent {
+  padding-horizontal: 20px;
+}
+
+.intro {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 21px;
+  color: $ios-black;
+}
+
+.version {
+  margin-top: 16px;
+  font-size: 12px;
+  color: $ios-gray;
+}
+
+.heading {
+  margin-top: 20px;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.paragraph {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: $ios-black;
+}
+
+.bullet {
+  margin-top: 4px;
+  padding-left: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: $ios-black;
+}
+
+.footer {
+  padding-horizontal: 20px;
+  padding-top: 12px;
+  border-top-width: 0.5px;
+  border-top-color: $ios-separator;
+  align-items: center;
+}
+
+.footerNote {
+  font-size: 13px;
+  color: $ios-gray;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.button {
+  background-color: $ios-blue;
+  padding-horizontal: 32px;
+  padding-vertical: 14px;
+  border-radius: 12px;
+  min-width: 200px;
+  align-items: center;
+}
+
+.buttonDisabled {
+  opacity: 0.45;
+}
+
+.buttonText {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.error {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: $ios-red;
+}

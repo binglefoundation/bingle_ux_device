@@ -24,6 +24,8 @@ const buildConfig = (
   contentFilterPolicy: 'On',
   reportingPolicy: 'On',
   reportHandle: null,
+  eulaPolicy: 'On',
+  communityGuidelinesUrl: null,
   ...over,
 });
 

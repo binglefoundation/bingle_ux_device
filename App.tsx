@@ -17,12 +17,14 @@ import NewMessageScreen from './src/screens/NewMessageScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import ReportScreen from './src/screens/ReportScreen';
+import TermsScreen from './src/screens/TermsScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from './src/api/client';
+import { termsAcceptanceRequired } from './src/api/terms';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
 import { AccountContext } from './src/context/AccountContext';
@@ -42,6 +44,9 @@ function App() {
   const [_isListening, setIsListening] = useState<boolean>(false);
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  // Whether the Terms of Use must be accepted before the app can be used
+  // (issue #35); null until resolved.
+  const [termsRequired, setTermsRequired] = useState<boolean | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
   // foreground/background transition from the transient 'inactive' flickers iOS
@@ -209,6 +214,26 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    termsAcceptanceRequired()
+      .then(required => {
+        if (!cancelled) {
+          setTermsRequired(required);
+        }
+      })
+      .catch(error => {
+        // Fail closed: show the terms rather than let the user skip them.
+        console.warn('Failed to check terms acceptance:', error);
+        if (!cancelled) {
+          setTermsRequired(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     checkActivation();
     // Run once on mount. checkActivation reads the latest state via refs, so it
     // does not need to be a dependency.
@@ -247,9 +272,11 @@ function App() {
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         {upgradeRequired ? (
           <UpgradeRequiredScreen />
+        ) : termsRequired === true ? (
+          <TermsScreen onAccepted={() => setTermsRequired(false)} />
         ) : blockchainError ? (
           <BlockchainErrorScreen onRecovered={checkActivation} />
-        ) : isActivated === null ? (
+        ) : isActivated === null || termsRequired === null ? (
           <SafeAreaView
             style={[
               styles.loadingContainer,
@@ -305,6 +332,11 @@ function App() {
                   <Stack.Screen
                     name="Report"
                     component={ReportScreen}
+                    options={{ presentation: 'modal' }}
+                  />
+                  <Stack.Screen
+                    name="Terms"
+                    component={TermsScreen}
                     options={{ presentation: 'modal' }}
                   />
                 </Stack.Navigator>

@@ -189,6 +189,8 @@ describe('report', () => {
           contentFilterPolicy: 'On',
           reportingPolicy: 'On',
           reportHandle: 'bingle_reports',
+          eulaPolicy: 'On',
+          communityGuidelinesUrl: null,
           ...over,
         });
 

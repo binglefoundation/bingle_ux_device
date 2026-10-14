@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, BingleIcon } from '../components/Icons';
 import { client, VersionInfo } from '../api/client';
+import { loadApplicationBuildConfig } from '../api/applicationBuildConfig';
 import {
   APP_VERSION,
   LICENSE_LINE,
@@ -22,19 +23,22 @@ const AboutScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [network, setNetwork] = useState<string | null>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
+  const [guidelinesUrl, setGuidelinesUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       // The About screen is informational; a failed core version() call should
       // degrade to "unavailable" rather than tear down the screen.
-      const [networkData, versionData] = await Promise.all([
+      const [networkData, versionData, buildConfig] = await Promise.all([
         client.getNetwork().catch(() => null),
         client.getVersion().catch(() => null),
+        loadApplicationBuildConfig(),
       ]);
       if (!cancelled) {
         setNetwork(networkData);
         setVersion(versionData);
+        setGuidelinesUrl(buildConfig.communityGuidelinesUrl);
       }
     };
     load();
@@ -106,6 +110,27 @@ const AboutScreen = ({ navigation }: any) => {
               Version information unavailable.
             </Text>
           )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Legal</Text>
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => navigation.navigate('Terms')}
+            testID="about-terms"
+          >
+            <Text style={styles.linkText}>Terms of Use</Text>
+          </TouchableOpacity>
+          {guidelinesUrl ? (
+            <TouchableOpacity
+              style={styles.linkRow}
+              onPress={() => openLink(guidelinesUrl)}
+              testID="about-community-guidelines"
+            >
+              <Text style={styles.linkText}>Community Guidelines</Text>
+              <Text style={styles.linkUrl}>{guidelinesUrl}</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <View style={styles.section}>
