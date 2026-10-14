@@ -1,9 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { TextInput, TouchableOpacity } from 'react-native';
+import { Alert, TextInput, TouchableOpacity } from 'react-native';
 import ChatScreen from '../src/screens/ChatScreen';
 import { SendIcon } from '../src/components/Icons';
 import { client } from '../src/api/client';
+import * as contentFilter from '../src/api/contentFilter';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -28,6 +29,10 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     jest.spyOn(client, 'queueMessage').mockResolvedValue(undefined);
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
+    jest
+      .spyOn(contentFilter, 'loadContentFilter')
+      .mockResolvedValue(contentFilter.createContentFilter(true));
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -171,6 +176,47 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     expect(mockShowBoundary).toHaveBeenCalledTimes(1);
     // A fatal failure is not silently re-queued.
     expect(client.queueMessage).not.toHaveBeenCalled();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  // Issue #32: the outbound content filter hard-blocks before encrypt/send.
+  it('hard-blocks a message that matches the content filter', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+
+    const testRenderer = await renderChat();
+    await send(testRenderer, 'what the fuuuck');
+
+    expect(contentFilter.loadContentFilter).toHaveBeenCalledWith('testnet');
+    expect(client.sendMessageToHandle).not.toHaveBeenCalled();
+    expect(client.queueMessage).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Message not sent',
+      expect.stringContaining("isn't allowed"),
+    );
+    // The text stays in the composer so the user can edit it.
+    expect(testRenderer.root.findByType(TextInput).props.value).toBe(
+      'what the fuuuck',
+    );
+    expect(mockShowBoundary).not.toHaveBeenCalled();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  it('sends a matching message when the content filter is disabled', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    (contentFilter.loadContentFilter as jest.Mock).mockResolvedValue(
+      contentFilter.createContentFilter(false),
+    );
+
+    const testRenderer = await renderChat();
+    await send(testRenderer, 'what the fuuuck');
+
+    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
+      'bob',
+      'what the fuuuck',
+    );
+    expect(Alert.alert).not.toHaveBeenCalled();
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });

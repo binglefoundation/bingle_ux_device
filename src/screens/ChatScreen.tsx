@@ -16,6 +16,7 @@ import {
   DeviceEventEmitter,
   Keyboard,
   Animated,
+  Alert,
   useWindowDimensions,
   GestureResponderEvent,
 } from 'react-native';
@@ -39,6 +40,7 @@ import {
 import { NatIndicator } from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Message } from '../api/client';
+import { loadContentFilter } from '../api/contentFilter';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -309,8 +311,27 @@ const ChatScreen = ({ route, navigation }: any) => {
       return;
     }
     const textToSend = inputText.trim();
-    setInputText('');
     setIsSending(true);
+    // Outbound content filter (issue #32): check the plaintext on-device before
+    // it is encrypted and sent. A match is a hard block — nothing is sent or
+    // queued, and the text stays in the composer so the user can edit it.
+    try {
+      const net = await client.getNetwork().catch(() => null);
+      const filter = await loadContentFilter(net);
+      if (filter.check(textToSend).matched) {
+        Alert.alert(
+          'Message not sent',
+          "This message contains language that isn't allowed. Please edit it and try again.",
+        );
+        setIsSending(false);
+        return;
+      }
+    } catch (error) {
+      setIsSending(false);
+      showBoundary(error);
+      return;
+    }
+    setInputText('');
     try {
       // Decide queue-vs-send (bingle_rust #43). Cheap signals first: a
       // NoConnection NAT type — which the listening callback also sets when the

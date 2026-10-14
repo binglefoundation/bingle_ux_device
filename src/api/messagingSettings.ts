@@ -2,7 +2,8 @@
  * Messaging settings policy engine + per-identity persistence (issue #52).
  *
  * Two privacy-sensitive features — notify (give-up push nudge) and
- * store-and-forward (offline delivery via a Sidewinder Mailbox) — are gated by
+ * store-and-forward (offline delivery via a Sidewinder Mailbox) — plus the
+ * outbound content filter (issue #32) are gated by
  * a build-time policy bundled in the per-environment alerts config
  * (alerts.json, see alertsConfig.ts) layered over the user's own choice, which
  * we persist per network alongside the identity state file.
@@ -28,6 +29,7 @@ export type SfMode = 'both' | 'send' | 'receive' | 'none';
 export interface UserMessagingPrefs {
   notify?: boolean;
   storeAndForward?: SfMode;
+  contentFilter?: boolean;
 }
 
 /** A boolean setting after the policy has been applied over the user pref. */
@@ -52,6 +54,8 @@ export interface EffectiveStoreAndForward {
 export interface EffectiveMessaging {
   notify: EffectiveToggle;
   storeAndForward: EffectiveStoreAndForward;
+  /** Outbound content filter (issue #32); only shown in Settings when editable. */
+  contentFilter: EffectiveToggle;
   notifyGatewayUrl: string | null;
   sidewinderNodeUrl: string | null;
   sidewinderToken: string | null;
@@ -166,6 +170,9 @@ function sanitizePrefs(parsed: unknown): UserMessagingPrefs {
     ) {
       prefs.storeAndForward = obj.storeAndForward as SfMode;
     }
+    if (typeof obj.contentFilter === 'boolean') {
+      prefs.contentFilter = obj.contentFilter;
+    }
   }
   return prefs;
 }
@@ -221,6 +228,10 @@ export async function getEffectiveMessaging(
       alerts.storeAndForwardPolicy,
       alerts.storeAndForwardControl,
       prefs.storeAndForward,
+    ),
+    contentFilter: applyBoolPolicy(
+      alerts.contentFilterPolicy,
+      prefs.contentFilter,
     ),
     notifyGatewayUrl: alerts.notifyGatewayUrl,
     sidewinderNodeUrl: alerts.sidewinderNodeUrl,

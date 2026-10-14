@@ -29,6 +29,7 @@ describe('alerts config loader', () => {
           sidewinder_node_url: 'http://sw:9101',
           sidewinder_token: 'tok',
           store_and_forward_poll_interval_secs: 600,
+          content_filter_policy: 'DefaultOff',
         });
       },
     });
@@ -42,6 +43,7 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: 'http://sw:9101',
       sidewinderToken: 'tok',
       storeAndForwardPollIntervalSecs: 600,
+      contentFilterPolicy: 'DefaultOff',
     });
   });
 
@@ -74,6 +76,7 @@ describe('alerts config loader', () => {
       storeAndForwardPolicy: 'DefaultOff',
       sidewinderNodeUrl: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 
@@ -95,6 +98,27 @@ describe('alerts config loader', () => {
     });
   });
 
+  it('defaults the content filter policy to On when absent or invalid', async () => {
+    const absent = setup({ readFile: async () => JSON.stringify({}) });
+    await expect(absent.loadAlertsConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'On',
+    });
+
+    const bogus = setup({
+      readFile: async () => JSON.stringify({ content_filter_policy: 'bogus' }),
+    });
+    await expect(bogus.loadAlertsConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'On',
+    });
+
+    const off = setup({
+      readFile: async () => JSON.stringify({ content_filter_policy: 'Off' }),
+    });
+    await expect(off.loadAlertsConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'Off',
+    });
+  });
+
   it('treats a blank url as dormant and defaults env to sandbox', async () => {
     const { loadAlertsConfig } = setup({
       readFile: async () =>
@@ -110,6 +134,7 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 
@@ -129,6 +154,7 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 });

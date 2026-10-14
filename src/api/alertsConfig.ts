@@ -56,11 +56,15 @@ export interface AlertsConfig {
   sidewinderToken: string | null;
   // Foreground Mailbox poll cadence in seconds; null uses the jsi default.
   storeAndForwardPollIntervalSecs: number | null;
+  // Build-time policy for the outbound content filter (issue #32, App Store
+  // guideline 1.2). Off for builds that don't need it (e.g. EU-notarized).
+  contentFilterPolicy: MessagingPolicy;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
 // dormant (no gateway URL), store-and-forward off, so a config problem never
-// crashes the app or sends production traffic.
+// crashes the app or sends production traffic. The content filter fails closed
+// (On) so a config problem can't ship an App Store build without it.
 const DORMANT: AlertsConfig = {
   notifyGatewayUrl: null,
   env: 'sandbox',
@@ -70,6 +74,7 @@ const DORMANT: AlertsConfig = {
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
+  contentFilterPolicy: 'On',
 };
 
 function parsePolicy(
@@ -119,6 +124,7 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
       sidewinder_node_url?: unknown;
       sidewinder_token?: unknown;
       store_and_forward_poll_interval_secs?: unknown;
+      content_filter_policy?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -141,6 +147,7 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
         typeof parsed.store_and_forward_poll_interval_secs === 'number'
           ? parsed.store_and_forward_poll_interval_secs
           : null,
+      contentFilterPolicy: parsePolicy(parsed.content_filter_policy, 'On'),
     };
   } catch (e) {
     console.warn('Failed to read alerts config; notify stays dormant:', e);

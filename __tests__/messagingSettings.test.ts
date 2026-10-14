@@ -19,6 +19,7 @@ const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
+  contentFilterPolicy: 'On',
   ...over,
 });
 
@@ -221,6 +222,32 @@ describe('messaging policy engine', () => {
         mode: 'none',
         editable: false,
         visible: false,
+      });
+    });
+
+    it('applies the content filter policy over the persisted pref', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ contentFilter: false }),
+      );
+
+      const spy = jest.spyOn(alertsConfig, 'loadAlertsConfig');
+      spy.mockResolvedValue(alerts({ contentFilterPolicy: 'On' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: true,
+        editable: false,
+      });
+
+      spy.mockResolvedValue(alerts({ contentFilterPolicy: 'DefaultOn' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: false,
+        editable: true,
+      });
+
+      spy.mockResolvedValue(alerts({ contentFilterPolicy: 'Off' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: false,
+        editable: false,
       });
     });
 

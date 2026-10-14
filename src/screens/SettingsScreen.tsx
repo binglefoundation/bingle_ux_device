@@ -60,6 +60,9 @@ const SettingsScreen = ({ navigation }: any) => {
   const [sfEditable, setSfEditable] = useState(true);
   const [sfVisible, setSfVisible] = useState(true);
 
+  const [contentFilterOn, setContentFilterOn] = useState(true);
+  const [contentFilterEditable, setContentFilterEditable] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +83,8 @@ const SettingsScreen = ({ navigation }: any) => {
       setSfMode(effective.storeAndForward.mode);
       setSfEditable(effective.storeAndForward.editable);
       setSfVisible(effective.storeAndForward.visible);
+      setContentFilterOn(effective.contentFilter.value);
+      setContentFilterEditable(effective.contentFilter.editable);
       setLoading(false);
     };
     load();
@@ -105,7 +110,11 @@ const SettingsScreen = ({ navigation }: any) => {
       // A hidden store-and-forward control shows the policy value, not a user
       // choice, so keep whatever the user last saved rather than overwrite it.
       const storeAndForward = sfVisible ? nextSf : previous.storeAndForward;
-      await saveUserPrefs(network, { notify: nextNotify, storeAndForward });
+      await saveUserPrefs(network, {
+        ...previous,
+        notify: nextNotify,
+        storeAndForward,
+      });
       try {
         const gates = sfModeToGates(nextSf);
         await client.setStoreAndForward(gates.send, gates.receive);
@@ -139,6 +148,28 @@ const SettingsScreen = ({ navigation }: any) => {
     const prev = sfMode;
     setSfMode(mode);
     persistAndApply(notifyOn, mode, () => setSfMode(prev));
+  };
+
+  // The content filter is enforced in the send path (ChatScreen), which reads
+  // the saved choice on every send, so persisting it is all that's needed.
+  const onToggleContentFilter = async (next: boolean) => {
+    if (!contentFilterEditable || busy) {
+      return;
+    }
+    const prev = contentFilterOn;
+    setContentFilterOn(next);
+    setBusy(true);
+    setError(null);
+    try {
+      const previous = await loadUserPrefs(network);
+      await saveUserPrefs(network, { ...previous, contentFilter: next });
+    } catch (e) {
+      console.warn('Failed to save content filter setting:', e);
+      setContentFilterOn(prev);
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -197,6 +228,29 @@ const SettingsScreen = ({ navigation }: any) => {
               />
             </View>
           </View>
+
+          {contentFilterEditable ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Content filter</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelColumn}>
+                  <Text style={styles.rowLabel}>Block offensive language</Text>
+                  <Text style={styles.rowDescription}>
+                    Check messages on this device before they're sent, and stop
+                    any that contain offensive language. Nothing leaves your
+                    device for this check.
+                  </Text>
+                </View>
+                <Switch
+                  value={contentFilterOn}
+                  onValueChange={onToggleContentFilter}
+                  disabled={busy}
+                  trackColor={{ true: '#32a87d' }}
+                  testID="settings-content-filter-switch"
+                />
+              </View>
+            </View>
+          ) : null}
 
           {sfVisible ? (
             <View style={styles.section}>
