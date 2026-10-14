@@ -10,6 +10,8 @@ import App from '../App';
 import ActivationScreen from '../src/screens/ActivationScreen';
 import BlockchainErrorScreen from '../src/screens/BlockchainErrorScreen';
 import { client } from '../src/api/client';
+import * as terms from '../src/api/terms';
+import TermsScreen from '../src/screens/TermsScreen';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../src/constants';
 
 // SafeAreaProvider renders nothing until it measures layout, which never happens
@@ -53,6 +55,13 @@ jest.mock('../src/hooks/usePushRegistration', () => ({
   usePushRegistration: () => {},
 }));
 
+// The Terms of Use gate (issue #35) reads acceptance from disk; default to
+// already accepted so the other tests reach the screens they exercise.
+jest.mock('../src/api/terms', () => ({
+  termsAcceptanceRequired: jest.fn(),
+  saveTermsAcceptance: jest.fn(),
+}));
+
 // Stub the conversation list to a recognisable, dependency-free component so the
 // ACTIVE branch renders deterministically under the test renderer.
 jest.mock('../src/screens/ConversationListScreen', () => {
@@ -76,6 +85,8 @@ const textValues = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (terms.termsAcceptanceRequired as jest.Mock).mockResolvedValue(false);
+  (terms.saveTermsAcceptance as jest.Mock).mockResolvedValue(undefined);
 });
 
 // The react-native jest preset mocks AppState.currentState as a function, so
@@ -358,7 +369,9 @@ test('recovers from the spinner: keeps re-checking activation until status resol
     });
   const startSpy = jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
 
-  jest.useFakeTimers();
+  // Keep setImmediate real: a faked one is retained by React's scheduling and
+  // never fires after useRealTimers, hanging every later test in this file.
+  jest.useFakeTimers({ doNotFake: ['setImmediate'] });
 
   let testRenderer: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
@@ -382,5 +395,63 @@ test('recovers from the spinner: keeps re-checking activation until status resol
 
   ReactTestRenderer.act(() => {
     testRenderer!.unmount();
+  });
+});
+
+describe('Terms of Use gate (issue #35)', () => {
+  const firstRun = () =>
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'FUNDED',
+      requiredAlgo: 1.5,
+      address: 'TEST_ADDRESS',
+    });
+
+  test('blocks the app until the terms are accepted', async () => {
+    firstRun();
+    (terms.termsAcceptanceRequired as jest.Mock).mockResolvedValue(true);
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+
+    expect(testRenderer!.root.findAllByType(TermsScreen)).toHaveLength(1);
+    expect(testRenderer!.root.findAllByType(ActivationScreen)).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      await testRenderer!.root
+        .findByProps({ testID: 'terms-agree-button' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(terms.saveTermsAcceptance).toHaveBeenCalledTimes(1);
+    expect(testRenderer!.root.findAllByType(TermsScreen)).toHaveLength(0);
+    expect(testRenderer!.root.findAllByType(ActivationScreen)).toHaveLength(1);
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+  });
+
+  test('shows the terms when the acceptance check fails', async () => {
+    firstRun();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    (terms.termsAcceptanceRequired as jest.Mock).mockRejectedValue(
+      new Error('io'),
+    );
+
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+
+    expect(testRenderer!.root.findAllByType(TermsScreen)).toHaveLength(1);
+
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
   });
 });
