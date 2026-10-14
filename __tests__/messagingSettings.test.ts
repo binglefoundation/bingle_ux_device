@@ -22,6 +22,8 @@ const buildConfig = (
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
   contentFilterPolicy: 'On',
+  reportingPolicy: 'On',
+  reportHandle: null,
   ...over,
 });
 

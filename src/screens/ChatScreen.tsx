@@ -19,6 +19,7 @@ import {
   Alert,
   useWindowDimensions,
   GestureResponderEvent,
+  Pressable,
 } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +42,7 @@ import { NatIndicator } from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Message } from '../api/client';
 import { loadContentFilter } from '../api/contentFilter';
+import { getReportingConfig } from '../api/report';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -118,6 +120,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isSending, setIsSending] = useState(false);
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
+  const [reportingEnabled, setReportingEnabled] = useState(false);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInputInstance>(null);
@@ -246,8 +249,22 @@ const ChatScreen = ({ route, navigation }: any) => {
     setMetadataPopover(null);
   }, []);
 
-  const handleInfoPress = useCallback(
-    (item: Message, event: GestureResponderEvent) => {
+  useEffect(() => {
+    let cancelled = false;
+    getReportingConfig()
+      .then(config => {
+        if (!cancelled) {
+          setReportingEnabled(config.enabled);
+        }
+      })
+      .catch(e => console.warn('Failed to read reporting config:', e));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const openInfo = useCallback(
+    (item: Message, anchorX: number, anchorY: number) => {
       setMetadataPopover(previousPopover => {
         if (previousPopover?.messageId === item.id) {
           return null;
@@ -255,8 +272,8 @@ const ChatScreen = ({ route, navigation }: any) => {
 
         const rows = buildMessageMetadata(item);
         const layout = computeMetadataPopoverLayout({
-          anchorX: event.nativeEvent.pageX,
-          anchorY: event.nativeEvent.pageY,
+          anchorX,
+          anchorY,
           isSentMessage: item.sender === 'me',
           rowCount: rows.length,
           viewportWidth,
@@ -272,6 +289,36 @@ const ChatScreen = ({ route, navigation }: any) => {
       });
     },
     [insets.top, viewportHeight, viewportWidth],
+  );
+
+  const handleInfoPress = useCallback(
+    (item: Message, event: GestureResponderEvent) => {
+      openInfo(item, event.nativeEvent.pageX, event.nativeEvent.pageY);
+    },
+    [openInfo],
+  );
+
+  // Long-press a received message (issue #33): Info, plus Report when this
+  // build has reporting enabled.
+  const handleMessageLongPress = useCallback(
+    (item: Message, event: GestureResponderEvent) => {
+      const { pageX, pageY } = event.nativeEvent;
+      if (!reportingEnabled) {
+        openInfo(item, pageX, pageY);
+        return;
+      }
+      Alert.alert('Message', undefined, [
+        { text: 'Info', onPress: () => openInfo(item, pageX, pageY) },
+        {
+          text: 'Report',
+          style: 'destructive',
+          onPress: () =>
+            navigation.navigate('Report', { handle, messageId: item.id }),
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    },
+    [handle, navigation, openInfo, reportingEnabled],
   );
 
   // Derive rows from the live message list so the popup reflects status
@@ -410,12 +457,16 @@ const ChatScreen = ({ route, navigation }: any) => {
               isMe ? styles.sentMessageWrapper : styles.receivedMessageWrapper
             }
           >
-            <View
+            <Pressable
               style={[
                 styles.bubble,
                 isMe ? styles.sentBubble : styles.receivedBubble,
                 isMe && item.isPending ? styles.pendingBubble : null,
               ]}
+              onLongPress={
+                isMe ? undefined : event => handleMessageLongPress(item, event)
+              }
+              testID={`message-bubble-${item.id}`}
             >
               <Text
                 style={[
@@ -438,7 +489,7 @@ const ChatScreen = ({ route, navigation }: any) => {
                   fill={item.failureReason ? '#FF3B30' : 'none'}
                 />
               </TouchableOpacity>
-            </View>
+            </Pressable>
             <View
               style={[
                 styles.tailCircle,

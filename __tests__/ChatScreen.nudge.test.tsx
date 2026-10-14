@@ -5,6 +5,7 @@ import ChatScreen from '../src/screens/ChatScreen';
 import CheckingForMessages from '../src/components/CheckingForMessages';
 import { NudgeContext, type Nudge } from '../src/context/NudgeContext';
 import { client, Message } from '../src/api/client';
+import * as report from '../src/api/report';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -23,6 +24,9 @@ describe('ChatScreen nudge affordance', () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
+    jest
+      .spyOn(report, 'getReportingConfig')
+      .mockResolvedValue({ enabled: false, reportHandle: null });
   });
 
   afterEach(() => {

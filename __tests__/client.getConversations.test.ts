@@ -41,4 +41,44 @@ describe('client getConversations handle normalization', () => {
     });
     expect(conversations[0].lastMessage?.text).toBe('sent to relay');
   });
+
+  it('hides the conversation with the report handle', async () => {
+    jest.resetModules();
+    jest.doMock('../src/api/applicationBuildConfig', () => ({
+      loadApplicationBuildConfig: jest.fn(async () => ({
+        reportHandle: 'Bingle_Reports',
+      })),
+    }));
+    const { BingleJsi } = require('react-native-bingle-jsi');
+    const { client } = require('../src/api/client');
+    BingleJsi.keypairStatus.mockResolvedValue({
+      status: 'ACTIVE',
+      id: 'MY_ALGO_ID',
+      handle: 'my-handle',
+    });
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getMessages.mockResolvedValue([
+      {
+        sender_handle: 'my-handle',
+        recipient_handles: ['bingle_reports'],
+        timestamp: 1_717_540_000_000,
+        text: '{"type":"bingle_report"}',
+      },
+      {
+        sender_handle: 'bob',
+        recipient_handles: ['my-handle'],
+        timestamp: 1_717_540_100_000,
+        text: 'hello',
+      },
+    ]);
+
+    const conversations = await client.getConversations();
+
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['bob']);
+    jest.dontMock('../src/api/applicationBuildConfig');
+  });
 });

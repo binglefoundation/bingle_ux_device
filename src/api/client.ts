@@ -18,6 +18,7 @@ import {
 import RNFS from 'react-native-fs';
 
 import { getEffectiveMessaging, sfModeToGates } from './messagingSettings';
+import { loadApplicationBuildConfig } from './applicationBuildConfig';
 
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
@@ -79,6 +80,9 @@ export interface Message {
   deliveredAt?: string | null;
   // Base64 Ed25519 sender signature, kept for content reports (issue #33).
   signature?: string | null;
+  // The sender-stamped send time (epoch ms) covered by `signature`; null when
+  // the sender didn't sign (e.g. a message this client sent).
+  signedSentTime?: number | null;
   algoAddress?: string | null;
   cipherSuite?: string | null;
   // null when the route is not known (e.g. a pending send).
@@ -851,6 +855,7 @@ class JsiBingleClient implements BingleClient {
           sentAt: new Date(sentTime(m)).toISOString(),
           deliveredAt: toIso(deliveredTime(m, isSentMessage)),
           signature: m.signature ?? null,
+          signedSentTime: m.sent_time ?? null,
           algoAddress: peerId,
           cipherSuite: resolveCipherSuite(m),
           deliveryRoute: resolveDeliveryRoute(m, isSentMessage),
@@ -919,6 +924,14 @@ class JsiBingleClient implements BingleClient {
     contactByNormalizedHandle.forEach((_contact, normalizedHandle) => {
       allNormalizedHandles.add(normalizedHandle);
     });
+
+    // Content reports (issue #33) are sent as messages to the report handle;
+    // keep that exchange out of the conversation list.
+    const { reportHandle } = await loadApplicationBuildConfig();
+    const normalizedReportHandle = normalizeHandleForKey(reportHandle);
+    if (normalizedReportHandle) {
+      allNormalizedHandles.delete(normalizedReportHandle);
+    }
 
     return Array.from(allNormalizedHandles)
       .map(normalizedHandle => {

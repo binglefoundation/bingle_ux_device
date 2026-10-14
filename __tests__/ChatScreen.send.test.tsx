@@ -4,6 +4,7 @@ import { Alert, TextInput, TouchableOpacity } from 'react-native';
 import ChatScreen from '../src/screens/ChatScreen';
 import { SendIcon } from '../src/components/Icons';
 import { client } from '../src/api/client';
+import * as report from '../src/api/report';
 import * as contentFilter from '../src/api/contentFilter';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -29,6 +30,9 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     jest.spyOn(client, 'queueMessage').mockResolvedValue(undefined);
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
+    jest
+      .spyOn(report, 'getReportingConfig')
+      .mockResolvedValue({ enabled: false, reportHandle: null });
     jest
       .spyOn(contentFilter, 'loadContentFilter')
       .mockResolvedValue(contentFilter.createContentFilter(true));

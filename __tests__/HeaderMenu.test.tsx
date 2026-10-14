@@ -6,6 +6,7 @@ import ConversationListScreen from '../src/screens/ConversationListScreen';
 import ChatScreen from '../src/screens/ChatScreen';
 import { AccountContext } from '../src/context/AccountContext';
 import { client } from '../src/api/client';
+import * as report from '../src/api/report';
 
 // The screens read handle + ACTIVE state from AccountContext; provide an active
 // account so the menu (Restart / Export Key) is enabled.
@@ -53,6 +54,9 @@ describe('Header menu actions', () => {
     });
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
+    jest
+      .spyOn(report, 'getReportingConfig')
+      .mockResolvedValue({ enabled: false, reportHandle: null });
     jest.spyOn(client, 'getExportedKey').mockResolvedValue({
       id: 'EXPORT_ADDR',
       passphrase: 'alpha bravo charlie delta',

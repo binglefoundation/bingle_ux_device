@@ -63,6 +63,12 @@ export interface ApplicationBuildConfig {
   // Build-time policy for the outbound content filter (issue #32, App Store
   // guideline 1.2). Off for builds that don't need it (e.g. EU-notarized).
   contentFilterPolicy: MessagingPolicy;
+  // Build-time policy for content reporting (issue #33, guideline 1.2). Read
+  // as on/off only: On/DefaultOn enable it, Off/DefaultOff disable it; there is
+  // no user toggle.
+  reportingPolicy: MessagingPolicy;
+  // The handle reports are sent to; null hides reporting.
+  reportHandle: string | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -79,6 +85,8 @@ const DORMANT: ApplicationBuildConfig = {
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
   contentFilterPolicy: 'On',
+  reportingPolicy: 'On',
+  reportHandle: null,
 };
 
 function parsePolicy(
@@ -134,6 +142,8 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       sidewinder_token?: unknown;
       store_and_forward_poll_interval_secs?: unknown;
       content_filter_policy?: unknown;
+      reporting_policy?: unknown;
+      report_handle?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -157,6 +167,8 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
           ? parsed.store_and_forward_poll_interval_secs
           : null,
       contentFilterPolicy: parsePolicy(parsed.content_filter_policy, 'On'),
+      reportingPolicy: parsePolicy(parsed.reporting_policy, 'On'),
+      reportHandle: parseNullableString(parsed.report_handle),
     };
   } catch (e) {
     console.warn(

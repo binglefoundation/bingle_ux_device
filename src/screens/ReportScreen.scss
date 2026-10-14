@@ -1,0 +1,195 @@
+@use '../styles/variables' as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+}
+
+.header {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-horizontal: 8px;
+  padding-bottom: 2px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.backButton {
+  flex-direction: row;
+  align-items: center;
+  width: 96px;
+}
+
+.backText {
+  color: $ios-blue;
+  font-size: 17px;
+  margin-left: -2px;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.headerSpacer {
+  width: 96px;
+}
+
+.loading {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.body {
+  flex: 1;
+}
+
+.bodyContent {
+  padding-horizontal: 20px;
+}
+
+.error {
+  margin-top: 16px;
+  font-size: 14px;
+  color: $ios-red;
+}
+
+.section {
+  margin-top: 24px;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: $ios-gray;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.sectionIntro {
+  font-size: 13px;
+  color: $ios-gray;
+  line-height: 18px;
+  margin-bottom: 10px;
+}
+
+.optionRow {
+  flex-direction: row;
+  align-items: center;
+  padding-vertical: 11px;
+  border-top-width: 0.5px;
+  border-top-color: $ios-separator;
+}
+
+.optionRadio {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  border-width: 2px;
+  border-color: $ios-blue;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+.optionRadioDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background-color: $ios-blue;
+}
+
+.rowLabel {
+  flex: 1;
+  font-size: 16px;
+  color: $ios-black;
+}
+
+.detailsInput {
+  min-height: 88px;
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 15px;
+  color: $ios-black;
+  text-align-vertical: top;
+}
+
+.toggleRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-vertical: 10px;
+  border-top-width: 0.5px;
+  border-top-color: $ios-separator;
+}
+
+.toggleLabelColumn {
+  flex: 1;
+  margin-right: 12px;
+}
+
+.rowDescription {
+  font-size: 13px;
+  color: $ios-gray;
+  line-height: 18px;
+  margin-top: 3px;
+}
+
+.reviewBox {
+  background-color: $ios-secondary-background;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.reviewText {
+  font-size: 14px;
+  line-height: 20px;
+  color: $ios-black;
+}
+
+.warning {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: $ios-red;
+}
+
+.actions {
+  margin-top: 24px;
+  align-items: center;
+}
+
+.button {
+  background-color: $ios-blue;
+  padding-horizontal: 32px;
+  padding-vertical: 14px;
+  border-radius: 12px;
+  min-width: 200px;
+  align-items: center;
+}
+
+.buttonDisabled {
+  opacity: 0.45;
+}
+
+.buttonText {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.linkButton {
+  margin-top: 12px;
+  padding: 8px;
+}
+
+.linkButtonText {
+  color: $ios-blue;
+  font-size: 17px;
+}
