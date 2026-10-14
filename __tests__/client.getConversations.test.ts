@@ -46,7 +46,7 @@ describe('client getConversations handle normalization', () => {
     jest.resetModules();
     jest.doMock('../src/api/applicationBuildConfig', () => ({
       loadApplicationBuildConfig: jest.fn(async () => ({
-        reportHandle: 'Bingle_Reports',
+        reportHandle: '@@admin_report',
       })),
     }));
     const { BingleJsi } = require('react-native-bingle-jsi');
@@ -60,9 +60,15 @@ describe('client getConversations handle normalization', () => {
     BingleJsi.getMessages.mockResolvedValue([
       {
         sender_handle: 'my-handle',
-        recipient_handles: ['bingle_reports'],
+        recipient_handles: ['@@admin_report'],
         timestamp: 1_717_540_000_000,
         text: '{"type":"bingle_report"}',
+      },
+      {
+        sender_handle: 'AdminReport',
+        recipient_handles: ['my-handle'],
+        timestamp: 1_717_540_050_000,
+        text: 'auto-reply',
       },
       {
         sender_handle: 'bob',

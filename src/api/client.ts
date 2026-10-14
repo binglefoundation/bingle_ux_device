@@ -379,6 +379,13 @@ function normalizeHandleForKey(handle: string | null | undefined): string {
   return handle.trim().toLowerCase();
 }
 
+// The engine's handle comparison key (bingle_core `normalize_handle`).
+function engineHandleKey(handle: string | null | undefined): string {
+  return typeof handle === 'string'
+    ? handle.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+    : '';
+}
+
 async function ensureInitialized() {
   if (!initPromise) {
     initPromise = _initialize();
@@ -926,11 +933,17 @@ class JsiBingleClient implements BingleClient {
     });
 
     // Content reports (issue #33) are sent as messages to the report handle;
-    // keep that exchange out of the conversation list.
+    // keep that exchange out of the conversation list. Matched the way the
+    // engine resolves handles (alphanumerics only, lowercased), so
+    // "@@admin_report" also hides "adminreport".
     const { reportHandle } = await loadApplicationBuildConfig();
-    const normalizedReportHandle = normalizeHandleForKey(reportHandle);
-    if (normalizedReportHandle) {
-      allNormalizedHandles.delete(normalizedReportHandle);
+    const reportKey = engineHandleKey(reportHandle);
+    if (reportKey) {
+      allNormalizedHandles.forEach(normalizedHandle => {
+        if (engineHandleKey(normalizedHandle) === reportKey) {
+          allNormalizedHandles.delete(normalizedHandle);
+        }
+      });
     }
 
     return Array.from(allNormalizedHandles)

@@ -9,5 +9,5 @@
   "store_and_forward_poll_interval_secs": null,
   "content_filter_policy": "On",
   "reporting_policy": "On",
-  "report_handle": null
+  "report_handle": "@@admin_report"
 }
