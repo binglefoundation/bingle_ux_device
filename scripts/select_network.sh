@@ -14,19 +14,20 @@ select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
   local source_file
-  local alerts_source
+  local build_config_source
 
-  # The alert (notify gateway) config is keyed by deployment environment, not
-  # network: testnet builds ship the staging stack, mainnet builds the deployed
-  # stack. Kept parallel to the node config so both are materialised together.
+  # The application build config (notify gateway etc.) is keyed by deployment
+  # environment, not network: testnet builds ship the staging stack, mainnet
+  # builds the deployed stack. Kept parallel to the node config so both are
+  # materialised together.
   case "$network" in
     testnet)
       source_file="nodely_staging_testnet_node.json"
-      alerts_source="alerts_staging.json"
+      build_config_source="application_build_config_staging.json"
       ;;
     mainnet)
       source_file="nodely_deployed_mainnet_node.json"
-      alerts_source="alerts_deployed.json"
+      build_config_source="application_build_config_deployed.json"
       ;;
     *)
       echo "Error: unknown network '$network' (expected 'mainnet' or 'testnet')." >&2
@@ -40,24 +41,25 @@ select_network() {
     return 1
   fi
 
-  local alerts_path="$project_dir/$alerts_source"
-  if [[ ! -f "$alerts_path" ]]; then
-    echo "Error: alerts config source not found: $alerts_path" >&2
+  local build_config_path="$project_dir/$build_config_source"
+  if [[ ! -f "$build_config_path" ]]; then
+    echo "Error: application build config source not found: $build_config_path" >&2
     return 1
   fi
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
   # iOS: bundled from the project root (see project.pbxproj -> ../nodely_node.json
-  # and ../alerts.json).
+  # and ../application_build_config.json).
   cp "$source_path" "$project_dir/nodely_node.json"
-  cp "$alerts_path" "$project_dir/alerts.json"
+  cp "$build_config_path" "$project_dir/application_build_config.json"
 
-  # Android: copied from assets at runtime (see client.ts / alertsConfig.ts).
+  # Android: copied from assets at runtime (see client.ts /
+  # applicationBuildConfig.ts).
   if [[ -d "$android_assets" ]]; then
     cp "$source_path" "$android_assets/nodely_node.json"
-    cp "$alerts_path" "$android_assets/alerts.json"
+    cp "$build_config_path" "$android_assets/application_build_config.json"
   fi
 
-  echo "Selected '$network' network (node: $source_file, alerts: $alerts_source)."
+  echo "Selected '$network' network (node: $source_file, build config: $build_config_source)."
 }

@@ -1,12 +1,16 @@
-// Alerts (notify gateway) configuration, bundled into the build per deployment
-// environment. Like the node config (nodely_node.json), a canonical `alerts.json`
-// is materialised at build time by scripts/select_network.sh from the tracked
-// alerts_staging.json / alerts_deployed.json sources (testnet -> staging,
-// mainnet -> deployed) and shipped in the app bundle (iOS) / assets (Android).
+// Application build configuration, bundled into the build per deployment
+// environment. Like the node config (nodely_node.json), a canonical
+// `application_build_config.json` is materialised at build time by
+// scripts/select_network.sh from the tracked
+// application_build_config_staging.json /
+// application_build_config_deployed.json sources (testnet -> staging, mainnet
+// -> deployed) and shipped in the app bundle (iOS) / assets (Android).
 //
-// This is the single source for both notify paths: the gateway URL + give-up
-// flag threaded into the native core at init (bingle_local's /alert, #11/#17)
-// and the gateway URL + APNs environment used by the RN /register call (#10).
+// It carries build-time policy for the notify, store-and-forward and content
+// filter settings, plus deployment endpoints. For notify it is the single
+// source for both paths: the gateway URL + give-up flag threaded into the
+// native core at init (bingle_local's /alert, #11/#17) and the gateway URL +
+// APNs environment used by the RN /register call (#10).
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 
@@ -39,7 +43,7 @@ const VALID_POLICIES: ReadonlySet<string> = new Set([
  */
 export type ControlVisibility = 'show' | 'hide';
 
-export interface AlertsConfig {
+export interface ApplicationBuildConfig {
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
   // APNs environment for /register (and the gateway's push target).
@@ -56,12 +60,16 @@ export interface AlertsConfig {
   sidewinderToken: string | null;
   // Foreground Mailbox poll cadence in seconds; null uses the jsi default.
   storeAndForwardPollIntervalSecs: number | null;
+  // Build-time policy for the outbound content filter (issue #32, App Store
+  // guideline 1.2). Off for builds that don't need it (e.g. EU-notarized).
+  contentFilterPolicy: MessagingPolicy;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
 // dormant (no gateway URL), store-and-forward off, so a config problem never
-// crashes the app or sends production traffic.
-const DORMANT: AlertsConfig = {
+// crashes the app or sends production traffic. The content filter fails closed
+// (On) so a config problem can't ship an App Store build without it.
+const DORMANT: ApplicationBuildConfig = {
   notifyGatewayUrl: null,
   env: 'sandbox',
   notifyPolicy: 'DefaultOn',
@@ -70,6 +78,7 @@ const DORMANT: AlertsConfig = {
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
+  contentFilterPolicy: 'On',
 };
 
 function parsePolicy(
@@ -87,28 +96,33 @@ function parseNullableString(value: unknown): string | null {
     : null;
 }
 
-let cached: AlertsConfig | null = null;
+let cached: ApplicationBuildConfig | null = null;
 
-// Read the canonical alerts.json from the platform's bundle. iOS bundles it at
-// the app root; Android ships it as an asset that must be copied out before it
-// can be read (mirrors how client.ts handles nodely_node.json).
-async function readAlertsJson(): Promise<string> {
+// Read the canonical application_build_config.json from the platform's bundle.
+// iOS bundles it at the app root; Android ships it as an asset that must be
+// copied out before it can be read (mirrors how client.ts handles
+// nodely_node.json).
+async function readBuildConfigJson(): Promise<string> {
   if (Platform.OS === 'ios') {
-    return RNFS.readFile(`${RNFS.MainBundlePath}/alerts.json`, 'utf8');
+    return RNFS.readFile(
+      `${RNFS.MainBundlePath}/application_build_config.json`,
+      'utf8',
+    );
   }
-  const dest = `${RNFS.DocumentDirectoryPath}/alerts.json`;
-  await RNFS.copyFileAssets('alerts.json', dest);
+  const dest = `${RNFS.DocumentDirectoryPath}/application_build_config.json`;
+  await RNFS.copyFileAssets('application_build_config.json', dest);
   return RNFS.readFile(dest, 'utf8');
 }
 
-// Load, validate, and cache the bundled alerts config. Cached because it is read
-// on both the init path and every /register; the bundle cannot change at runtime.
-export async function loadAlertsConfig(): Promise<AlertsConfig> {
+// Load, validate, and cache the bundled application build config. Cached
+// because it is read on both the init path and every /register; the bundle
+// cannot change at runtime.
+export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConfig> {
   if (cached) {
     return cached;
   }
   try {
-    const raw = await readAlertsJson();
+    const raw = await readBuildConfigJson();
     const parsed = JSON.parse(raw) as {
       notify_gateway_url?: unknown;
       env?: unknown;
@@ -119,6 +133,7 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
       sidewinder_node_url?: unknown;
       sidewinder_token?: unknown;
       store_and_forward_poll_interval_secs?: unknown;
+      content_filter_policy?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -141,9 +156,13 @@ export async function loadAlertsConfig(): Promise<AlertsConfig> {
         typeof parsed.store_and_forward_poll_interval_secs === 'number'
           ? parsed.store_and_forward_poll_interval_secs
           : null,
+      contentFilterPolicy: parsePolicy(parsed.content_filter_policy, 'On'),
     };
   } catch (e) {
-    console.warn('Failed to read alerts config; notify stays dormant:', e);
+    console.warn(
+      'Failed to read application build config; notify stays dormant:',
+      e,
+    );
     cached = DORMANT;
   }
   return cached;

@@ -1,10 +1,10 @@
-// Loading + validating the bundled alerts (notify gateway) config. Verifies the
+// Loading + validating the bundled buildConfig (notify gateway) config. Verifies the
 // iOS bundle read path, snake_case -> camelCase mapping, the notify/store-and-
 // forward policy parsing (#52), the legacy notify_on_giveup fallback, and the
 // dormant fallback when the config is missing/unreadable. See
-// src/api/alertsConfig.ts.
+// src/api/applicationBuildConfig.ts.
 
-describe('alerts config loader', () => {
+describe('application build config loader', () => {
   const setup = (opts: { readFile: (p: string) => Promise<string> }) => {
     jest.resetModules();
     jest.doMock('react-native', () => ({ Platform: { OS: 'ios' } }));
@@ -14,13 +14,13 @@ describe('alerts config loader', () => {
       readFile: jest.fn(opts.readFile),
       copyFileAssets: jest.fn(async () => undefined),
     }));
-    return require('../src/api/alertsConfig');
+    return require('../src/api/applicationBuildConfig');
   };
 
-  it('parses the bundled alerts.json into a typed config', async () => {
-    const { loadAlertsConfig } = setup({
+  it('parses the bundled application_build_config.json into a typed config', async () => {
+    const { loadApplicationBuildConfig } = setup({
       readFile: async (p: string) => {
-        expect(p).toBe('/bundle/alerts.json');
+        expect(p).toBe('/bundle/application_build_config.json');
         return JSON.stringify({
           notify_gateway_url: 'https://gw.example/dev',
           env: 'production',
@@ -29,11 +29,12 @@ describe('alerts config loader', () => {
           sidewinder_node_url: 'http://sw:9101',
           sidewinder_token: 'tok',
           store_and_forward_poll_interval_secs: 600,
+          content_filter_policy: 'DefaultOff',
         });
       },
     });
 
-    await expect(loadAlertsConfig()).resolves.toEqual({
+    await expect(loadApplicationBuildConfig()).resolves.toEqual({
       notifyGatewayUrl: 'https://gw.example/dev',
       env: 'production',
       notifyPolicy: 'DefaultOn',
@@ -42,6 +43,7 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: 'http://sw:9101',
       sidewinderToken: 'tok',
       storeAndForwardPollIntervalSecs: 600,
+      contentFilterPolicy: 'DefaultOff',
     });
   });
 
@@ -49,20 +51,20 @@ describe('alerts config loader', () => {
     const off = setup({
       readFile: async () => JSON.stringify({ notify_on_giveup: false }),
     });
-    await expect(off.loadAlertsConfig()).resolves.toMatchObject({
+    await expect(off.loadApplicationBuildConfig()).resolves.toMatchObject({
       notifyPolicy: 'DefaultOff',
     });
 
     const on = setup({
       readFile: async () => JSON.stringify({ notify_on_giveup: true }),
     });
-    await expect(on.loadAlertsConfig()).resolves.toMatchObject({
+    await expect(on.loadApplicationBuildConfig()).resolves.toMatchObject({
       notifyPolicy: 'DefaultOn',
     });
   });
 
   it('rejects an invalid policy value and defaults store-and-forward off', async () => {
-    const { loadAlertsConfig } = setup({
+    const { loadApplicationBuildConfig } = setup({
       readFile: async () =>
         JSON.stringify({
           notify_gateway_url: 'https://gw.example/dev',
@@ -70,10 +72,11 @@ describe('alerts config loader', () => {
         }),
     });
 
-    await expect(loadAlertsConfig()).resolves.toMatchObject({
+    await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
       storeAndForwardPolicy: 'DefaultOff',
       sidewinderNodeUrl: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 
@@ -82,7 +85,7 @@ describe('alerts config loader', () => {
       readFile: async () =>
         JSON.stringify({ store_and_forward_control: 'hide' }),
     });
-    await expect(hidden.loadAlertsConfig()).resolves.toMatchObject({
+    await expect(hidden.loadApplicationBuildConfig()).resolves.toMatchObject({
       storeAndForwardControl: 'hide',
     });
 
@@ -90,18 +93,39 @@ describe('alerts config loader', () => {
       readFile: async () =>
         JSON.stringify({ store_and_forward_control: 'bogus' }),
     });
-    await expect(bogus.loadAlertsConfig()).resolves.toMatchObject({
+    await expect(bogus.loadApplicationBuildConfig()).resolves.toMatchObject({
       storeAndForwardControl: 'show',
     });
   });
 
+  it('defaults the content filter policy to On when absent or invalid', async () => {
+    const absent = setup({ readFile: async () => JSON.stringify({}) });
+    await expect(absent.loadApplicationBuildConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'On',
+    });
+
+    const bogus = setup({
+      readFile: async () => JSON.stringify({ content_filter_policy: 'bogus' }),
+    });
+    await expect(bogus.loadApplicationBuildConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'On',
+    });
+
+    const off = setup({
+      readFile: async () => JSON.stringify({ content_filter_policy: 'Off' }),
+    });
+    await expect(off.loadApplicationBuildConfig()).resolves.toMatchObject({
+      contentFilterPolicy: 'Off',
+    });
+  });
+
   it('treats a blank url as dormant and defaults env to sandbox', async () => {
-    const { loadAlertsConfig } = setup({
+    const { loadApplicationBuildConfig } = setup({
       readFile: async () =>
         JSON.stringify({ notify_gateway_url: '   ', env: 'weird' }),
     });
 
-    await expect(loadAlertsConfig()).resolves.toEqual({
+    await expect(loadApplicationBuildConfig()).resolves.toEqual({
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
@@ -110,17 +134,18 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 
   it('falls back to a dormant sandbox config when the file is unreadable', async () => {
-    const { loadAlertsConfig } = setup({
+    const { loadApplicationBuildConfig } = setup({
       readFile: async () => {
         throw new Error('missing');
       },
     });
 
-    await expect(loadAlertsConfig()).resolves.toEqual({
+    await expect(loadApplicationBuildConfig()).resolves.toEqual({
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
@@ -129,6 +154,7 @@ describe('alerts config loader', () => {
       sidewinderNodeUrl: null,
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
     });
   });
 });

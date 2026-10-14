@@ -1,11 +1,12 @@
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
 
-// The gateway URL + APNs env now come from the bundled alerts config; mock it so
-// these tests don't depend on RNFS reading a bundled alerts.json.
+// The gateway URL + APNs env now come from the bundled application build
+// config; mock it so these tests don't depend on RNFS reading a bundled
+// application_build_config.json.
 const GATEWAY_URL = 'https://gw.test.example';
-jest.mock('../src/api/alertsConfig', () => ({
-  loadAlertsConfig: jest.fn(async () => ({
+jest.mock('../src/api/applicationBuildConfig', () => ({
+  loadApplicationBuildConfig: jest.fn(async () => ({
     notifyGatewayUrl: 'https://gw.test.example',
     env: 'sandbox',
     notifyOnGiveup: true,

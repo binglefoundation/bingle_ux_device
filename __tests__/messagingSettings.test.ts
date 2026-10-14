@@ -1,6 +1,6 @@
 import RNFS from 'react-native-fs';
-import * as alertsConfig from '../src/api/alertsConfig';
-import { AlertsConfig } from '../src/api/alertsConfig';
+import * as applicationBuildConfig from '../src/api/applicationBuildConfig';
+import { ApplicationBuildConfig } from '../src/api/applicationBuildConfig';
 import {
   applyBoolPolicy,
   applySfPolicy,
@@ -10,7 +10,9 @@ import {
   resolveStoreAndForward,
 } from '../src/api/messagingSettings';
 
-const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
+const buildConfig = (
+  over: Partial<ApplicationBuildConfig>,
+): ApplicationBuildConfig => ({
   notifyGatewayUrl: 'https://gw.example',
   env: 'sandbox',
   notifyPolicy: 'DefaultOff',
@@ -19,6 +21,7 @@ const alerts = (over: Partial<AlertsConfig>): AlertsConfig => ({
   sidewinderNodeUrl: null,
   sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
+  contentFilterPolicy: 'On',
   ...over,
 });
 
@@ -144,12 +147,14 @@ describe('messaging policy engine', () => {
     });
 
     it('falls back to the policy defaults when no prefs are stored', async () => {
-      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
-        alerts({
-          notifyPolicy: 'DefaultOff',
-          storeAndForwardPolicy: 'DefaultOff',
-        }),
-      );
+      jest
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(
+          buildConfig({
+            notifyPolicy: 'DefaultOff',
+            storeAndForwardPolicy: 'DefaultOff',
+          }),
+        );
       (RNFS.exists as jest.Mock).mockResolvedValue(false);
 
       const eff = await getEffectiveMessaging('testnet');
@@ -163,14 +168,16 @@ describe('messaging policy engine', () => {
     });
 
     it('layers persisted prefs over the policy default', async () => {
-      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
-        alerts({
-          notifyPolicy: 'DefaultOff',
-          storeAndForwardPolicy: 'DefaultOff',
-          sidewinderNodeUrl: 'http://sw:9101',
-          storeAndForwardPollIntervalSecs: 600,
-        }),
-      );
+      jest
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(
+          buildConfig({
+            notifyPolicy: 'DefaultOff',
+            storeAndForwardPolicy: 'DefaultOff',
+            sidewinderNodeUrl: 'http://sw:9101',
+            storeAndForwardPollIntervalSecs: 600,
+          }),
+        );
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (RNFS.readFile as jest.Mock).mockResolvedValue(
         JSON.stringify({ notify: true, storeAndForward: 'send' }),
@@ -185,9 +192,9 @@ describe('messaging policy engine', () => {
 
     it('lets an On/Off policy override any persisted pref', async () => {
       jest
-        .spyOn(alertsConfig, 'loadAlertsConfig')
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
         .mockResolvedValue(
-          alerts({ notifyPolicy: 'On', storeAndForwardPolicy: 'Off' }),
+          buildConfig({ notifyPolicy: 'On', storeAndForwardPolicy: 'Off' }),
         );
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (RNFS.readFile as jest.Mock).mockResolvedValue(
@@ -204,12 +211,14 @@ describe('messaging policy engine', () => {
     });
 
     it('ignores a persisted store-and-forward pref when the control is hidden', async () => {
-      jest.spyOn(alertsConfig, 'loadAlertsConfig').mockResolvedValue(
-        alerts({
-          storeAndForwardPolicy: 'DefaultOff',
-          storeAndForwardControl: 'hide',
-        }),
-      );
+      jest
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(
+          buildConfig({
+            storeAndForwardPolicy: 'DefaultOff',
+            storeAndForwardControl: 'hide',
+          }),
+        );
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (RNFS.readFile as jest.Mock).mockResolvedValue(
         JSON.stringify({ notify: true, storeAndForward: 'both' }),
@@ -224,10 +233,39 @@ describe('messaging policy engine', () => {
       });
     });
 
+    it('applies the content filter policy over the persisted pref', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ contentFilter: false }),
+      );
+
+      const spy = jest.spyOn(
+        applicationBuildConfig,
+        'loadApplicationBuildConfig',
+      );
+      spy.mockResolvedValue(buildConfig({ contentFilterPolicy: 'On' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: true,
+        editable: false,
+      });
+
+      spy.mockResolvedValue(buildConfig({ contentFilterPolicy: 'DefaultOn' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: false,
+        editable: true,
+      });
+
+      spy.mockResolvedValue(buildConfig({ contentFilterPolicy: 'Off' }));
+      expect((await getEffectiveMessaging('mainnet')).contentFilter).toEqual({
+        value: false,
+        editable: false,
+      });
+    });
+
     it('ignores junk values in a corrupt prefs file', async () => {
       jest
-        .spyOn(alertsConfig, 'loadAlertsConfig')
-        .mockResolvedValue(alerts({}));
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(buildConfig({}));
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (RNFS.readFile as jest.Mock).mockResolvedValue(
         JSON.stringify({ notify: 'yes', storeAndForward: 'sideways' }),

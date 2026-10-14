@@ -29,6 +29,7 @@
     "@react-navigation/native": "^7.2.0",
     "@react-navigation/native-stack": "^7.14.7",
     "lucide-react-native": "^1.8.0",
+    "obscenity": "^0.4.6",
     "react": "19.2.8",
     "react-error-boundary": "^6.1.1",
     "react-native": "0.87.1",

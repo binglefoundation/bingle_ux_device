@@ -13,6 +13,7 @@ jest.mock('react-native-safe-area-context', () => ({
 const editableEffective: EffectiveMessaging = {
   notify: { value: false, editable: true },
   storeAndForward: { mode: 'none', editable: true, visible: true },
+  contentFilter: { value: true, editable: true },
   notifyGatewayUrl: 'https://gw.example',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
@@ -22,6 +23,7 @@ const editableEffective: EffectiveMessaging = {
 const lockedEffective: EffectiveMessaging = {
   notify: { value: true, editable: false },
   storeAndForward: { mode: 'both', editable: false, visible: true },
+  contentFilter: { value: true, editable: false },
   notifyGatewayUrl: 'https://gw.example',
   sidewinderNodeUrl: null,
   sidewinderToken: null,
@@ -190,6 +192,59 @@ describe('SettingsScreen', () => {
     expect(
       renderer.root.findByProps({ testID: 'settings-error' }).props.children,
     ).toBe('Could not apply that change. Please try again.');
+  });
+
+  it('persists a content filter toggle without touching the engine', async () => {
+    (messaging.loadUserPrefs as jest.Mock).mockResolvedValue({
+      notify: true,
+      storeAndForward: 'send',
+    });
+    const { renderer } = await render(editableEffective);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-content-filter-switch' })
+        .props.onValueChange(false);
+    });
+    await flush();
+
+    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+      notify: true,
+      storeAndForward: 'send',
+      contentFilter: false,
+    });
+    expect(client.setNotify).not.toHaveBeenCalled();
+    expect(client.setStoreAndForward).not.toHaveBeenCalled();
+  });
+
+  it('keeps the saved content filter choice when another setting changes', async () => {
+    (messaging.loadUserPrefs as jest.Mock).mockResolvedValue({
+      contentFilter: false,
+    });
+    const { renderer } = await render(editableEffective);
+
+    await ReactTestRenderer.act(async () => {
+      renderer.root
+        .findByProps({ testID: 'settings-notify-switch' })
+        .props.onValueChange(true);
+    });
+    await flush();
+
+    expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+      notify: true,
+      storeAndForward: 'none',
+      contentFilter: false,
+    });
+  });
+
+  it('omits the content filter toggle when the build locks it', async () => {
+    const { renderer } = await render(lockedEffective);
+
+    expect(
+      renderer.root.findAllByProps({
+        testID: 'settings-content-filter-switch',
+      }),
+    ).toHaveLength(0);
   });
 
   it('closes via the back button', async () => {
