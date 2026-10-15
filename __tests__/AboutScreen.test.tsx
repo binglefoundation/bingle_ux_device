@@ -4,6 +4,7 @@ import { Linking, Text } from 'react-native';
 import AboutScreen from '../src/screens/AboutScreen';
 import { client } from '../src/api/client';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';
+import * as terms from '../src/api/terms';
 import { APP_VERSION, REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -43,6 +44,9 @@ describe('AboutScreen', () => {
       buildNumber: '42',
     });
     withGuidelinesUrl(GUIDELINES_URL);
+    jest
+      .spyOn(terms, 'loadTermsAcceptance')
+      .mockResolvedValue({ version: 1, acceptedAt: Date.UTC(2026, 9, 15) });
   });
 
   afterEach(() => {
@@ -124,6 +128,17 @@ describe('AboutScreen', () => {
 
     expect(navigation.navigate).toHaveBeenCalledWith('Terms');
     expect(openSpy).toHaveBeenCalledWith(GUIDELINES_URL);
+  });
+
+  it('shows which Terms of Use version was accepted, and when', async () => {
+    const { renderer } = await render();
+    const status = renderer.root.findByProps({
+      testID: 'about-terms-status',
+    }).props.children;
+    expect(status).toContain('Version 1 · accepted ');
+    expect(status).toContain(
+      new Date(Date.UTC(2026, 9, 15)).toLocaleDateString(),
+    );
   });
 
   it('hides the Community Guidelines link when no URL is configured', async () => {

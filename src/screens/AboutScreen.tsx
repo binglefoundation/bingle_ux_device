@@ -10,6 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, BingleIcon } from '../components/Icons';
 import { client, VersionInfo } from '../api/client';
 import { loadApplicationBuildConfig } from '../api/applicationBuildConfig';
+import { loadTermsAcceptance, TermsAcceptance } from '../api/terms';
+import { TERMS_VERSION } from '../legal/terms';
 import {
   APP_VERSION,
   LICENSE_LINE,
@@ -24,21 +26,25 @@ const AboutScreen = ({ navigation }: any) => {
   const [network, setNetwork] = useState<string | null>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
   const [guidelinesUrl, setGuidelinesUrl] = useState<string | null>(null);
+  const [acceptance, setAcceptance] = useState<TermsAcceptance | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       // The About screen is informational; a failed core version() call should
       // degrade to "unavailable" rather than tear down the screen.
-      const [networkData, versionData, buildConfig] = await Promise.all([
-        client.getNetwork().catch(() => null),
-        client.getVersion().catch(() => null),
-        loadApplicationBuildConfig(),
-      ]);
+      const [networkData, versionData, buildConfig, accepted] =
+        await Promise.all([
+          client.getNetwork().catch(() => null),
+          client.getVersion().catch(() => null),
+          loadApplicationBuildConfig(),
+          loadTermsAcceptance(),
+        ]);
       if (!cancelled) {
         setNetwork(networkData);
         setVersion(versionData);
         setGuidelinesUrl(buildConfig.communityGuidelinesUrl);
+        setAcceptance(accepted);
       }
     };
     load();
@@ -120,6 +126,13 @@ const AboutScreen = ({ navigation }: any) => {
             testID="about-terms"
           >
             <Text style={styles.linkText}>Terms of Use</Text>
+            <Text style={styles.linkUrl} testID="about-terms-status">
+              {acceptance
+                ? `Version ${acceptance.version} · accepted ${new Date(
+                    acceptance.acceptedAt,
+                  ).toLocaleDateString()}`
+                : `Version ${TERMS_VERSION}`}
+            </Text>
           </TouchableOpacity>
           {guidelinesUrl ? (
             <TouchableOpacity
