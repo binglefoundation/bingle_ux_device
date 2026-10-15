@@ -3,8 +3,9 @@
 # Shared helper: materialise the canonical node config the app bundles.
 #
 # The app always loads a network-agnostic `nodely_node.json`; this helper copies
-# the selected mainnet/testnet source onto that name for both the iOS bundle
-# (project root) and the Android assets dir. Source it and call:
+# the selected mainnet/testnet source onto that name at the project root, which
+# both the iOS bundle and the Android generated assets are built from. Source it
+# and call:
 #
 #   select_network <mainnet|testnet> <project_dir>
 #
@@ -49,17 +50,15 @@ select_network() {
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
-  # iOS: bundled from the project root (see project.pbxproj -> ../nodely_node.json
-  # and ../application_build_config.json).
+  # Both platforms bundle from the project root: iOS via project.pbxproj
+  # (../nodely_node.json, ../application_build_config.json), Android via the
+  # copyNodeConfigToGeneratedAssets task in android/app/build.gradle.
   cp "$source_path" "$project_dir/nodely_node.json"
   cp "$build_config_path" "$project_dir/application_build_config.json"
 
-  # Android: copied from assets at runtime (see client.ts /
-  # applicationBuildConfig.ts).
-  if [[ -d "$android_assets" ]]; then
-    cp "$source_path" "$android_assets/nodely_node.json"
-    cp "$build_config_path" "$android_assets/application_build_config.json"
-  fi
+  # Remove copies older versions of this helper wrote into the Android source
+  # assets, which would clash with the generated assets.
+  rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
   echo "Selected '$network' network (node: $source_file, build config: $build_config_source)."
 }
