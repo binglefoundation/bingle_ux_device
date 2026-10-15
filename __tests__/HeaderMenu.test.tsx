@@ -6,6 +6,7 @@ import ConversationListScreen from '../src/screens/ConversationListScreen';
 import ChatScreen from '../src/screens/ChatScreen';
 import { AccountContext } from '../src/context/AccountContext';
 import { client } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 // The screens read handle + ACTIVE state from AccountContext; provide an active
@@ -34,6 +35,7 @@ const createDeferred = <T,>() => {
 
 describe('Header menu actions', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
 
     jest.spyOn(DeviceEventEmitter, 'addListener').mockReturnValue({

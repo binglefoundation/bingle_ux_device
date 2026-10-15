@@ -26,6 +26,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       ...over,
     });

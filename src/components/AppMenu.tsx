@@ -20,6 +20,10 @@ interface AppMenuProps {
   onSettings: () => void;
   /** Opens the About screen; the menu closes itself first. */
   onAbout: () => void;
+  /** Blocks the conversation's user (issue #34); omit to hide the item. */
+  onBlock?: () => void;
+  /** Label for the block item, e.g. "Block bob". */
+  blockLabel?: string;
 }
 
 /**
@@ -33,6 +37,8 @@ const AppMenu: React.FC<AppMenuProps> = ({
   testIDPrefix,
   onSettings,
   onAbout,
+  onBlock,
+  blockLabel,
 }) => {
   const {
     isMenuVisible,
@@ -134,6 +140,28 @@ const AppMenu: React.FC<AppMenuProps> = ({
             >
               <Text style={styles.menuItemText}>About</Text>
             </TouchableOpacity>
+            {onBlock ? (
+              <>
+                <View style={styles.menuDivider} />
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    if (isRestarting || isExportingKey) {
+                      return;
+                    }
+                    setIsMenuVisible(false);
+                    onBlock();
+                  }}
+                  testID={`${testIDPrefix}-menu-option-block`}
+                >
+                  <Text
+                    style={[styles.menuItemText, styles.menuItemDestructive]}
+                  >
+                    {blockLabel ?? 'Block'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
           </View>
         </>
       )}

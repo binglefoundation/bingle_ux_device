@@ -21,7 +21,7 @@ import {
   GestureResponderEvent,
   Pressable,
 } from 'react-native';
-import type { TextInputInstance } from 'react-native';
+import type { AlertButton, TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BackIcon,
@@ -43,6 +43,7 @@ import CheckingForMessages from '../components/CheckingForMessages';
 import { client, Message } from '../api/client';
 import { loadContentFilter } from '../api/contentFilter';
 import { getReportingConfig } from '../api/report';
+import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -121,6 +122,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
   const [reportingEnabled, setReportingEnabled] = useState(false);
+  const [blockEnabled, setBlockEnabled] = useState(false);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInputInstance>(null);
@@ -258,10 +260,31 @@ const ChatScreen = ({ route, navigation }: any) => {
         }
       })
       .catch(e => console.warn('Failed to read reporting config:', e));
+    isLocalBlockEnabled()
+      .then(enabled => {
+        if (!cancelled) {
+          setBlockEnabled(enabled);
+        }
+      })
+      .catch(e => console.warn('Failed to read blocking config:', e));
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Block this conversation's user (issue #34), then leave the conversation.
+  // Every message carries the peer's address, so any one identifies them.
+  const handleBlock = useCallback(async () => {
+    const address = messages.find(m => m.algoAddress)?.algoAddress ?? null;
+    try {
+      if (await confirmAndBlock(handle, address)) {
+        navigation.goBack();
+      }
+    } catch (e) {
+      console.warn('Failed to block user:', e);
+      Alert.alert('Could not block', 'Please try again.');
+    }
+  }, [handle, messages, navigation]);
 
   const openInfo = useCallback(
     (item: Message, anchorX: number, anchorY: number) => {
@@ -298,27 +321,43 @@ const ChatScreen = ({ route, navigation }: any) => {
     [openInfo],
   );
 
-  // Long-press a received message (issue #33): Info, plus Report when this
-  // build has reporting enabled.
+  // Long-press a received message: Info, plus Report (issue #33) and Block
+  // (issue #34) when this build enables them.
   const handleMessageLongPress = useCallback(
     (item: Message, event: GestureResponderEvent) => {
       const { pageX, pageY } = event.nativeEvent;
-      if (!reportingEnabled) {
+      if (!reportingEnabled && !blockEnabled) {
         openInfo(item, pageX, pageY);
         return;
       }
-      Alert.alert('Message', undefined, [
+      const buttons: AlertButton[] = [
         { text: 'Info', onPress: () => openInfo(item, pageX, pageY) },
-        {
+      ];
+      if (reportingEnabled) {
+        buttons.push({
           text: 'Report',
           style: 'destructive',
           onPress: () =>
             navigation.navigate('Report', { handle, messageId: item.id }),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+        });
+      }
+      if (blockEnabled) {
+        buttons.push({
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            handleBlock();
+          },
+        });
+      }
+      // Android alerts show at most three buttons; there the alert is also
+      // dismissed by tapping outside it.
+      if (Platform.OS === 'ios' || buttons.length < 3) {
+        buttons.push({ text: 'Cancel', style: 'cancel' });
+      }
+      Alert.alert('Message', undefined, buttons, { cancelable: true });
     },
-    [handle, navigation, openInfo, reportingEnabled],
+    [blockEnabled, handle, handleBlock, navigation, openInfo, reportingEnabled],
   );
 
   // Derive rows from the live message list so the popup reflects status
@@ -652,6 +691,8 @@ const ChatScreen = ({ route, navigation }: any) => {
         testIDPrefix="chat"
         onSettings={() => navigation.navigate('Settings')}
         onAbout={() => navigation.navigate('About')}
+        onBlock={blockEnabled ? handleBlock : undefined}
+        blockLabel={`Block ${handle}`}
       />
     </View>
   );

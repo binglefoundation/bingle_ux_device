@@ -4,6 +4,7 @@ import { Alert, TextInput, TouchableOpacity } from 'react-native';
 import ChatScreen from '../src/screens/ChatScreen';
 import { SendIcon } from '../src/components/Icons';
 import { client } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 import * as contentFilter from '../src/api/contentFilter';
 
@@ -18,6 +19,7 @@ jest.mock('react-error-boundary', () => ({
 
 describe('ChatScreen send decision (offline queue vs live send)', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({

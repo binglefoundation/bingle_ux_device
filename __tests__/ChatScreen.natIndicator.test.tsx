@@ -3,6 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import ChatScreen from '../src/screens/ChatScreen';
 import { NatIndicator } from '../src/components/NatIndicator';
 import { client } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -20,6 +21,7 @@ jest.mock('react-error-boundary', () => ({
 // ambiguous startup "Unknown" state.
 describe('ChatScreen NAT indicator during an outage', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({

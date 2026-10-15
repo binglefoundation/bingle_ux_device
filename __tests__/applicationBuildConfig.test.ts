@@ -33,6 +33,7 @@ describe('application build config loader', () => {
           reporting_policy: 'Off',
           report_handle: ' bingle_reports ',
           eula_policy: 'Off',
+          local_block_policy: 'Off',
           community_guidelines_url: 'https://example.org/guidelines',
         });
       },
@@ -51,6 +52,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'Off',
       reportHandle: 'bingle_reports',
       eulaPolicy: 'Off',
+      localBlockPolicy: 'Off',
       communityGuidelinesUrl: 'https://example.org/guidelines',
     });
   });
@@ -88,6 +90,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
     });
   });
@@ -117,6 +120,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
     });
 
@@ -128,6 +132,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
     });
 
@@ -158,6 +163,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
     });
   });
@@ -182,6 +188,7 @@ describe('application build config loader', () => {
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
     });
   });

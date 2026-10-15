@@ -5,6 +5,7 @@ import ChatScreen from '../src/screens/ChatScreen';
 import CheckingForMessages from '../src/components/CheckingForMessages';
 import { NudgeContext, type Nudge } from '../src/context/NudgeContext';
 import { client, Message } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -19,6 +20,7 @@ jest.mock('react-error-boundary', () => ({
 // below its header and cleared when a new inbound message lands (issue #12).
 describe('ChatScreen nudge affordance', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
     jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');

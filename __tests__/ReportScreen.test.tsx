@@ -5,6 +5,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Text } from 'react-native';
 import ReportScreen from '../src/screens/ReportScreen';
 import { client, Message } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -36,6 +37,7 @@ const MESSAGES: Message[] = [
 
 describe('ReportScreen', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
@@ -58,7 +60,7 @@ describe('ReportScreen', () => {
   });
 
   const render = async () => {
-    const navigation = { goBack: jest.fn() };
+    const navigation = { goBack: jest.fn(), popToTop: jest.fn() };
     const route = { params: { handle: 'bob', messageId: 'bad' } };
     let renderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
@@ -172,6 +174,29 @@ describe('ReportScreen', () => {
     expect((Alert.alert as jest.Mock).mock.calls[0][0]).toBe('Report sent');
     buttons[0].onPress();
     expect(navigation.goBack).toHaveBeenCalled();
+  });
+
+  it('offers to block the sender after the report is sent', async () => {
+    (blocking.isLocalBlockEnabled as jest.Mock).mockResolvedValue(true);
+    jest.spyOn(blocking, 'confirmAndBlock').mockResolvedValue(true);
+    const { renderer, navigation } = await render();
+    await press(renderer, 'report-category-spam');
+    await press(renderer, 'report-review-button');
+    await press(renderer, 'report-send-button');
+
+    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2];
+    expect(buttons.map((b: { text: string }) => b.text)).toEqual([
+      'Block bob',
+      'OK',
+    ]);
+    await ReactTestRenderer.act(async () => {
+      buttons[0].onPress();
+      await Promise.resolve();
+    });
+
+    expect(blocking.confirmAndBlock).toHaveBeenCalledWith('bob', 'BOB_ADDR');
+    // Blocking leaves the conversation as well as the report.
+    expect(navigation.popToTop).toHaveBeenCalled();
   });
 
   it('lets the reporter go back from review without sending', async () => {

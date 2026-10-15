@@ -190,6 +190,7 @@ describe('report', () => {
           reportingPolicy: 'On',
           reportHandle: 'bingle_reports',
           eulaPolicy: 'On',
+          localBlockPolicy: 'On',
           communityGuidelinesUrl: null,
           ...over,
         });

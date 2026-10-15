@@ -1,8 +1,9 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Alert, AlertButton, Text } from 'react-native';
 import SettingsScreen from '../src/screens/SettingsScreen';
 import { client } from '../src/api/client';
+import * as blocking from '../src/api/blocking';
 import * as messaging from '../src/api/messagingSettings';
 import { EffectiveMessaging } from '../src/api/messagingSettings';
 
@@ -37,6 +38,7 @@ const hiddenEffective: EffectiveMessaging = {
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
     jest.spyOn(client, 'setNotify').mockResolvedValue(undefined);
@@ -244,6 +246,49 @@ describe('SettingsScreen', () => {
       renderer.root.findAllByProps({
         testID: 'settings-content-filter-switch',
       }),
+    ).toHaveLength(0);
+  });
+
+  it('lists blocked users and unblocks after confirmation', async () => {
+    (blocking.isLocalBlockEnabled as jest.Mock).mockResolvedValue(true);
+    jest
+      .spyOn(client, 'getBlockedContacts')
+      .mockResolvedValue([{ id: 'BOB_ADDR', name: 'bob', handle: 'bob' }]);
+    jest.spyOn(client, 'unblockUser').mockResolvedValue(undefined);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { renderer } = await render(editableEffective);
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'settings-blocked-BOB_ADDR' }),
+    ).not.toHaveLength(0);
+
+    ReactTestRenderer.act(() => {
+      renderer.root
+        .findByProps({ testID: 'settings-unblock-BOB_ADDR' })
+        .props.onPress();
+    });
+    expect((Alert.alert as jest.Mock).mock.calls[0][0]).toBe('Unblock bob?');
+    expect(client.unblockUser).not.toHaveBeenCalled();
+
+    const buttons = (Alert.alert as jest.Mock).mock
+      .calls[0][2] as AlertButton[];
+    await ReactTestRenderer.act(async () => {
+      await buttons.find(b => b.text === 'Unblock')?.onPress?.();
+    });
+
+    expect(client.unblockUser).toHaveBeenCalledWith('BOB_ADDR');
+    expect(
+      renderer.root.findAllByProps({ testID: 'settings-blocked-BOB_ADDR' }),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'settings-blocked-empty' }),
+    ).not.toHaveLength(0);
+  });
+
+  it('omits the blocked users section when the build disables blocking', async () => {
+    const { renderer } = await render(editableEffective);
+    expect(
+      renderer.root.findAllByProps({ testID: 'settings-blocked-empty' }),
     ).toHaveLength(0);
   });
 

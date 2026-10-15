@@ -30,6 +30,7 @@ const withGuidelinesUrl = (url: string | null) =>
       reportingPolicy: 'On',
       reportHandle: null,
       eulaPolicy: 'On',
+      localBlockPolicy: 'On',
       communityGuidelinesUrl: url,
     });
 
