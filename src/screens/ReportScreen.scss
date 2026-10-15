@@ -50,6 +50,7 @@
 
 .bodyContent {
   padding-horizontal: 20px;
+  padding-bottom: 24px;
 }
 
 .error {
@@ -160,9 +161,19 @@
   color: $ios-red;
 }
 
-.actions {
-  margin-top: 24px;
+.footer {
+  padding-horizontal: 20px;
+  padding-top: 12px;
+  border-top-width: 0.5px;
+  border-top-color: $ios-separator;
+  background-color: $ios-background;
   align-items: center;
+}
+
+.footerHint {
+  font-size: 13px;
+  color: $ios-gray;
+  margin-bottom: 10px;
 }
 
 .button {

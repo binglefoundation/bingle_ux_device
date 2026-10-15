@@ -88,12 +88,15 @@ describe('ReportScreen', () => {
       .flat()
       .join(' ');
 
-  it('needs a reason before the report can be reviewed', async () => {
+  it('needs a reason before the report can be reviewed, and says so', async () => {
     const { renderer } = await render();
     expect(
       renderer.root.findByProps({ testID: 'report-review-button' }).props
         .disabled,
     ).toBe(true);
+    expect(
+      renderer.root.findByProps({ testID: 'report-hint' }).props.children,
+    ).toBe('Choose a reason to continue.');
 
     await press(renderer, 'report-category-spam');
 
@@ -101,6 +104,9 @@ describe('ReportScreen', () => {
       renderer.root.findByProps({ testID: 'report-review-button' }).props
         .disabled,
     ).toBe(false);
+    expect(
+      renderer.root.findAllByProps({ testID: 'report-hint' }),
+    ).toHaveLength(0);
   });
 
   it('requires details for "Something else"', async () => {
@@ -110,6 +116,9 @@ describe('ReportScreen', () => {
       renderer.root.findByProps({ testID: 'report-review-button' }).props
         .disabled,
     ).toBe(true);
+    expect(
+      renderer.root.findByProps({ testID: 'report-hint' }).props.children,
+    ).toBe('Add details to continue.');
 
     await ReactTestRenderer.act(async () => {
       renderer.root

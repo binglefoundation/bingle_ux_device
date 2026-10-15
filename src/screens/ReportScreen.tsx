@@ -8,6 +8,8 @@ import {
   Switch,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
@@ -216,17 +218,6 @@ const ReportScreen = ({ route, navigation }: any) => {
           />
         </View>
       </View>
-
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={[styles.button, !canReview && styles.buttonDisabled]}
-          disabled={!canReview}
-          onPress={() => setStep('review')}
-          testID="report-review-button"
-        >
-          <Text style={styles.buttonText}>Review report</Text>
-        </TouchableOpacity>
-      </View>
     </>
   );
 
@@ -241,27 +232,62 @@ const ReportScreen = ({ route, navigation }: any) => {
         </View>
         <Text style={styles.warning}>{EULA_WARNING}</Text>
       </View>
-
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={[styles.button, sending && styles.buttonDisabled]}
-          disabled={sending}
-          onPress={onSend}
-          testID="report-send-button"
-        >
-          <Text style={styles.buttonText}>Send report</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.linkButton}
-          disabled={sending}
-          onPress={() => setStep('compose')}
-          testID="report-edit-button"
-        >
-          <Text style={styles.linkButtonText}>Edit</Text>
-        </TouchableOpacity>
-      </View>
     </>
   );
+
+  // What still blocks moving on from the compose step, shown above the button.
+  const composeHint =
+    category === null
+      ? 'Choose a reason to continue.'
+      : detailsRequired && details.trim().length === 0
+        ? 'Add details to continue.'
+        : null;
+
+  // The step's action, pinned below the scrolling form so it is always visible.
+  const renderFooter = () => (
+    <View style={[styles.footer, footerPadding]}>
+      {step === 'compose' ? (
+        <>
+          {composeHint ? (
+            <Text style={styles.footerHint} testID="report-hint">
+              {composeHint}
+            </Text>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.button, !canReview && styles.buttonDisabled]}
+            disabled={!canReview}
+            onPress={() => setStep('review')}
+            testID="report-review-button"
+          >
+            <Text style={styles.buttonText}>Next: review report</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <>
+          <TouchableOpacity
+            style={[styles.button, sending && styles.buttonDisabled]}
+            disabled={sending}
+            onPress={onSend}
+            testID="report-send-button"
+          >
+            <Text style={styles.buttonText}>Send report</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkButton}
+            disabled={sending}
+            onPress={() => setStep('compose')}
+            testID="report-edit-button"
+          >
+            <Text style={styles.linkButtonText}>Edit</Text>
+          </TouchableOpacity>
+        </>
+      )}
+    </View>
+  );
+
+  // Computed outside JSX: the padding depends on the safe-area inset, so it
+  // cannot live in the .scss module.
+  const footerPadding = { paddingBottom: insets.bottom + 12 };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -283,29 +309,32 @@ const ReportScreen = ({ route, navigation }: any) => {
           <ActivityIndicator size="large" color="#32a87d" />
         </View>
       ) : (
-        <ScrollView
+        <KeyboardAvoidingView
           style={styles.body}
-          contentContainerStyle={[
-            styles.bodyContent,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-          keyboardShouldPersistTaps="handled"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {blocked ? (
-            <Text style={styles.error} testID="report-blocked">
-              {blocked}
-            </Text>
-          ) : (
-            <>
-              {error ? (
-                <Text style={styles.error} testID="report-error">
-                  {error}
-                </Text>
-              ) : null}
-              {step === 'compose' ? renderCompose() : renderReview()}
-            </>
-          )}
-        </ScrollView>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {blocked ? (
+              <Text style={styles.error} testID="report-blocked">
+                {blocked}
+              </Text>
+            ) : (
+              <>
+                {error ? (
+                  <Text style={styles.error} testID="report-error">
+                    {error}
+                  </Text>
+                ) : null}
+                {step === 'compose' ? renderCompose() : renderReview()}
+              </>
+            )}
+          </ScrollView>
+          {blocked ? null : renderFooter()}
+        </KeyboardAvoidingView>
       )}
     </View>
   );
