@@ -6,10 +6,12 @@ import {
   ScrollView,
   Switch,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
-import { client } from '../api/client';
+import { client, Contact } from '../api/client';
+import { isLocalBlockEnabled } from '../api/blocking';
 import {
   getEffectiveMessaging,
   loadUserPrefs,
@@ -63,6 +65,9 @@ const SettingsScreen = ({ navigation }: any) => {
   const [contentFilterOn, setContentFilterOn] = useState(true);
   const [contentFilterEditable, setContentFilterEditable] = useState(false);
 
+  // Self-service block list (issue #34); null when the build disables it.
+  const [blocked, setBlocked] = useState<Contact[] | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +90,14 @@ const SettingsScreen = ({ navigation }: any) => {
       setSfVisible(effective.storeAndForward.visible);
       setContentFilterOn(effective.contentFilter.value);
       setContentFilterEditable(effective.contentFilter.editable);
+      // A failed read of the block list hides the section rather than the screen.
+      const blockList = (await isLocalBlockEnabled().catch(() => false))
+        ? await client.getBlockedContacts().catch(() => null)
+        : null;
+      if (cancelled) {
+        return;
+      }
+      setBlocked(blockList);
       setLoading(false);
     };
     load();
@@ -172,6 +185,32 @@ const SettingsScreen = ({ navigation }: any) => {
     }
   };
 
+  const onUnblock = (contact: Contact) => {
+    Alert.alert(
+      `Unblock ${contact.handle}?`,
+      'You will receive their messages again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unblock',
+          onPress: async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              await client.unblockUser(contact.id);
+              setBlocked(prev => (prev ?? []).filter(c => c.id !== contact.id));
+            } catch (e) {
+              console.warn('Failed to unblock user:', e);
+              setError('Could not unblock that user. Please try again.');
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -228,6 +267,38 @@ const SettingsScreen = ({ navigation }: any) => {
               />
             </View>
           </View>
+
+          {blocked ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Blocked users</Text>
+              {blocked.length === 0 ? (
+                <Text
+                  style={styles.sectionIntro}
+                  testID="settings-blocked-empty"
+                >
+                  You haven't blocked anyone. To block someone, use the menu in
+                  your conversation with them.
+                </Text>
+              ) : (
+                blocked.map(contact => (
+                  <View
+                    key={contact.id}
+                    style={styles.toggleRow}
+                    testID={`settings-blocked-${contact.id}`}
+                  >
+                    <Text style={styles.rowLabel}>{contact.handle}</Text>
+                    <TouchableOpacity
+                      onPress={() => onUnblock(contact)}
+                      disabled={busy}
+                      testID={`settings-unblock-${contact.id}`}
+                    >
+                      <Text style={styles.unblockText}>Unblock</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))
+              )}
+            </View>
+          ) : null}
 
           {contentFilterEditable ? (
             <View style={styles.section}>

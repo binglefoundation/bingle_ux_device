@@ -72,6 +72,9 @@ export interface ApplicationBuildConfig {
   // Build-time policy for requiring acceptance of the Terms of Use (issue #35).
   // On/off only, like reportingPolicy.
   eulaPolicy: MessagingPolicy;
+  // Build-time policy for self-service blocking (issue #34). On/off only, like
+  // reportingPolicy.
+  localBlockPolicy: MessagingPolicy;
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)
   communityGuidelinesUrl: string | null;
@@ -94,6 +97,7 @@ const DORMANT: ApplicationBuildConfig = {
   reportingPolicy: 'On',
   reportHandle: null,
   eulaPolicy: 'On',
+  localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
 };
 
@@ -153,6 +157,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       reporting_policy?: unknown;
       report_handle?: unknown;
       eula_policy?: unknown;
+      local_block_policy?: unknown;
       community_guidelines_url?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
@@ -180,6 +185,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       reportingPolicy: parsePolicy(parsed.reporting_policy, 'On'),
       reportHandle: parseNullableString(parsed.report_handle),
       eulaPolicy: parsePolicy(parsed.eula_policy, 'On'),
+      localBlockPolicy: parsePolicy(parsed.local_block_policy, 'On'),
       communityGuidelinesUrl: parseNullableString(
         parsed.community_guidelines_url,
       ),

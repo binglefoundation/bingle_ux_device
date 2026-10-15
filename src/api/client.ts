@@ -128,6 +128,11 @@ export interface BingleClient {
   getVersion(): Promise<VersionInfo>;
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
+  // Self-service block (issue #34): the engine drops a blocked user's live and
+  // Mailbox messages; the app also hides what was stored before the block.
+  blockUser(handle: string, address: string | null): Promise<void>;
+  unblockUser(id: string): Promise<void>;
+  getBlockedContacts(): Promise<Contact[]>;
   getMessages(handle: string): Promise<Message[]>;
   getConversations(): Promise<Conversation[]>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
@@ -308,15 +313,23 @@ async function getMessagesSnapshot() {
 
       let snapshotVersion = messageEventVersion;
       while (true) {
-        const [all, status, contacts] = await Promise.all([
+        const [all, status, contacts, blocked] = await Promise.all([
           BingleJsi.getMessages(),
           BingleJsi.keypairStatus(),
           BingleJsi.getContacts(),
+          BingleJsi.getBlockedContacts(),
         ]);
 
         if (snapshotVersion === messageEventVersion) {
+          // Messages stored before a block (issue #34) stay on disk; hide them.
+          const blockedKeys = new Set(
+            blocked.map(c => engineHandleKey(c.handle)),
+          );
+          const fromBlocked = (m: NativeStoredMessage) =>
+            blockedKeys.has(engineHandleKey(m.sender_handle)) ||
+            m.recipient_handles.some(h => blockedKeys.has(engineHandleKey(h)));
           return {
-            all: all as NativeStoredMessage[],
+            all: (all as NativeStoredMessage[]).filter(m => !fromBlocked(m)),
             status,
             contacts,
           };
@@ -829,6 +842,34 @@ class JsiBingleClient implements BingleClient {
     }
     await BingleJsi.addContact(contact.handle, remote.id, ContactSource.Manual);
     return { ...contact, id: remote.id };
+  }
+
+  async blockUser(handle: string, address: string | null) {
+    await ensureInitialized();
+    const id = address ?? (await this.handleLookup(handle))?.id;
+    if (!id) {
+      throw new Error(`Could not find handle: ${handle}`);
+    }
+    // The engine can only block a contact, so record the sender first.
+    const known = await BingleJsi.getContacts();
+    if (!known.some(c => c.id === id)) {
+      await BingleJsi.addContact(handle, id, ContactSource.Received);
+    }
+    await BingleJsi.blockContact(id);
+    // Invalidate any in-flight message snapshot taken before the block.
+    messageEventVersion += 1;
+  }
+
+  async unblockUser(id: string) {
+    await ensureInitialized();
+    await BingleJsi.unblockContact(id);
+    messageEventVersion += 1;
+  }
+
+  async getBlockedContacts() {
+    await ensureInitialized();
+    const contacts = await BingleJsi.getBlockedContacts();
+    return contacts.map(c => ({ id: c.id, name: c.handle, handle: c.handle }));
   }
 
   async getMessages(handle: string) {

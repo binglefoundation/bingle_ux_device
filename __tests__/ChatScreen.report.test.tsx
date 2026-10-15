@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import ChatScreen from '../src/screens/ChatScreen';
 import { client, Message } from '../src/api/client';
 import * as report from '../src/api/report';
+import * as blocking from '../src/api/blocking';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -45,6 +46,7 @@ describe('ChatScreen message long-press', () => {
       handle: 'alice',
     });
     jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
   });
 
   afterEach(() => {

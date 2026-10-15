@@ -27,6 +27,7 @@ import {
   Reporter,
   sendReport,
 } from '../api/report';
+import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
 import styles from './ReportScreen.scss';
 
 // Wording aligned with the Terms of Use (src/legal/terms.ts, issue #35).
@@ -58,6 +59,7 @@ const ReportScreen = ({ route, navigation }: any) => {
   const [reporter, setReporter] = useState<Reporter | null>(null);
   const [conversation, setConversation] = useState<Message[]>([]);
   const [blocked, setBlocked] = useState<string | null>(null);
+  const [blockEnabled, setBlockEnabled] = useState(false);
 
   const [step, setStep] = useState<Step>('compose');
   const [category, setCategory] = useState<ReportCategory | null>(null);
@@ -70,11 +72,12 @@ const ReportScreen = ({ route, navigation }: any) => {
     let cancelled = false;
     const load = async () => {
       try {
-        const [config, net, status, messages] = await Promise.all([
+        const [config, net, status, messages, canBlock] = await Promise.all([
           getReportingConfig(),
           client.getNetwork().catch(() => null),
           client.getKeypairStatus(),
           client.getMessages(handle),
+          isLocalBlockEnabled().catch(() => false),
         ]);
         if (cancelled) {
           return;
@@ -82,6 +85,7 @@ const ReportScreen = ({ route, navigation }: any) => {
         const log = await loadReportLog(net);
         const block = checkReportAllowed(log, messageId);
         setNetwork(net);
+        setBlockEnabled(canBlock);
         setReportHandle(config.reportHandle);
         setReporter({
           handle: status.handle ?? '',
@@ -153,9 +157,32 @@ const ReportScreen = ({ route, navigation }: any) => {
     setError(null);
     try {
       await sendReport(network, reportHandle, payload);
-      Alert.alert(ACK_TITLE, ACK_BODY, [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      // Offer to block the sender too (issue #34). Blocking leaves their
+      // conversation, so it returns to the conversation list.
+      const done = { text: 'OK', onPress: () => navigation.goBack() };
+      Alert.alert(
+        ACK_TITLE,
+        ACK_BODY,
+        blockEnabled
+          ? [
+              {
+                text: `Block ${handle}`,
+                style: 'destructive',
+                onPress: () => {
+                  confirmAndBlock(handle, message?.algoAddress ?? null)
+                    .then(didBlock =>
+                      didBlock ? navigation.popToTop() : navigation.goBack(),
+                    )
+                    .catch(blockError => {
+                      console.warn('Failed to block user:', blockError);
+                      navigation.goBack();
+                    });
+                },
+              },
+              done,
+            ]
+          : [done],
+      );
     } catch (e) {
       if (e instanceof ReportBlockedError) {
         setBlocked(e.message);

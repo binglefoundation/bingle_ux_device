@@ -25,6 +25,7 @@ const buildConfig = (
   reportingPolicy: 'On',
   reportHandle: null,
   eulaPolicy: 'On',
+  localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
   ...over,
 });

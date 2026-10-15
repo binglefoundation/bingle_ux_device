@@ -11,5 +11,6 @@
   "reporting_policy": "On",
   "report_handle": "@@admin_report",
   "eula_policy": "On",
+  "local_block_policy": "On",
   "community_guidelines_url": "https://binglefoundation.github.io/bingle_rust/community-guidelines/"
 }

@@ -1,0 +1,105 @@
+// Self-service blocking in the client (issue #34): blockUser records an
+// unknown sender as a contact before blocking, and messages stored before a
+// block are hidden from conversations and chats.
+describe('client blocking', () => {
+  const loadClient = () => {
+    jest.resetModules();
+    const { BingleJsi } = require('react-native-bingle-jsi');
+    const { client } = require('../src/api/client');
+    BingleJsi.keypairStatus.mockResolvedValue({
+      status: 'ACTIVE',
+      id: 'MY_ID',
+      handle: 'me',
+    });
+    return { client, BingleJsi };
+  };
+
+  it('adds an unknown sender as a contact, then blocks their address', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+
+    await client.blockUser('bob', 'BOB_ADDR');
+
+    expect(BingleJsi.addContact).toHaveBeenCalledWith(
+      'bob',
+      'BOB_ADDR',
+      'Received',
+    );
+    expect(BingleJsi.blockContact).toHaveBeenCalledWith('BOB_ADDR');
+  });
+
+  it('blocks a known contact without re-adding it', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+
+    await client.blockUser('bob', 'BOB_ADDR');
+
+    expect(BingleJsi.addContact).not.toHaveBeenCalled();
+    expect(BingleJsi.blockContact).toHaveBeenCalledWith('BOB_ADDR');
+  });
+
+  it('looks up the address when the caller has none', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.handleLookup.mockResolvedValue('LOOKED_UP_ADDR');
+
+    await client.blockUser('bob', null);
+
+    expect(BingleJsi.handleLookup).toHaveBeenCalledWith('bob');
+    expect(BingleJsi.blockContact).toHaveBeenCalledWith('LOOKED_UP_ADDR');
+  });
+
+  it('unblocks and lists blocked contacts', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+
+    await expect(client.getBlockedContacts()).resolves.toEqual([
+      { id: 'BOB_ADDR', name: 'bob', handle: 'bob' },
+    ]);
+    await client.unblockUser('BOB_ADDR');
+    expect(BingleJsi.unblockContact).toHaveBeenCalledWith('BOB_ADDR');
+  });
+
+  it('hides conversations and messages stored before a block', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: '@@Bob_X', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([
+      {
+        id: 'b1',
+        sender_handle: 'bobx',
+        recipient_handles: ['me'],
+        timestamp: 1_000,
+        text: 'from blocked bob',
+      },
+      {
+        id: 'b2',
+        sender_handle: 'me',
+        recipient_handles: ['bobx'],
+        timestamp: 2_000,
+        text: 'to blocked bob',
+      },
+      {
+        id: 'c1',
+        sender_handle: 'carol',
+        recipient_handles: ['me'],
+        timestamp: 3_000,
+        text: 'hi from carol',
+      },
+    ]);
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+    await expect(client.getMessages('bobx')).resolves.toEqual([]);
+  });
+});

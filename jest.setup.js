@@ -17,6 +17,7 @@ class MockBingleJsiError extends Error {
 jest.mock('react-native-bingle-jsi', () => ({
   initBingleJsi: jest.fn(async () => undefined),
   stopListening: jest.fn(async () => undefined),
+  ContactSource: { Manual: 'Manual', Received: 'Received' },
   JsiKeypairStatus: {
     Active: 'ACTIVE',
     None: 'None',
@@ -54,6 +55,9 @@ jest.mock('react-native-bingle-jsi', () => ({
     })),
     getContacts: jest.fn(async () => []),
     addContact: jest.fn(async () => undefined),
+    blockContact: jest.fn(async () => undefined),
+    unblockContact: jest.fn(async () => undefined),
+    getBlockedContacts: jest.fn(async () => []),
     getMessages: jest.fn(async () => []),
     sendMessageToId: jest.fn(async () => undefined),
     sendMessageToHandle: jest.fn(async () => undefined),
