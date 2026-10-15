@@ -30,6 +30,8 @@ describe('application build config loader', () => {
           sidewinder_token: 'tok',
           store_and_forward_poll_interval_secs: 600,
           content_filter_policy: 'DefaultOff',
+          reporting_policy: 'Off',
+          report_handle: ' bingle_reports ',
         });
       },
     });
@@ -44,6 +46,8 @@ describe('application build config loader', () => {
       sidewinderToken: 'tok',
       storeAndForwardPollIntervalSecs: 600,
       contentFilterPolicy: 'DefaultOff',
+      reportingPolicy: 'Off',
+      reportHandle: 'bingle_reports',
     });
   });
 
@@ -77,6 +81,8 @@ describe('application build config loader', () => {
       sidewinderNodeUrl: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
     });
   });
 
@@ -102,6 +108,8 @@ describe('application build config loader', () => {
     const absent = setup({ readFile: async () => JSON.stringify({}) });
     await expect(absent.loadApplicationBuildConfig()).resolves.toMatchObject({
       contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
     });
 
     const bogus = setup({
@@ -109,6 +117,8 @@ describe('application build config loader', () => {
     });
     await expect(bogus.loadApplicationBuildConfig()).resolves.toMatchObject({
       contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
     });
 
     const off = setup({
@@ -135,6 +145,8 @@ describe('application build config loader', () => {
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
     });
   });
 
@@ -155,6 +167,8 @@ describe('application build config loader', () => {
       sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
     });
   });
 });

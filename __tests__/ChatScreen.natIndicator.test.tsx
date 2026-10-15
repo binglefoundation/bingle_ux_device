@@ -3,6 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import ChatScreen from '../src/screens/ChatScreen';
 import { NatIndicator } from '../src/components/NatIndicator';
 import { client } from '../src/api/client';
+import * as report from '../src/api/report';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -29,6 +30,9 @@ describe('ChatScreen NAT indicator during an outage', () => {
     });
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
+    jest
+      .spyOn(report, 'getReportingConfig')
+      .mockResolvedValue({ enabled: false, reportHandle: null });
   });
 
   afterEach(() => {
