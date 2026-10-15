@@ -11,6 +11,10 @@ import { Alert } from 'react-native';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
 import { client } from './client';
 
+/** What a block does, shown wherever the user chooses to block someone. */
+export const BLOCK_DESCRIPTION =
+  "You won't receive their messages on this device. You can unblock them in Settings.";
+
 export async function isLocalBlockEnabled(): Promise<boolean> {
   const config = await loadApplicationBuildConfig();
   return (
@@ -29,7 +33,7 @@ export function confirmAndBlock(
   return new Promise((resolve, reject) => {
     Alert.alert(
       `Block ${handle}?`,
-      "You won't receive their messages on this device. You can unblock them in Settings.",
+      BLOCK_DESCRIPTION,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         {

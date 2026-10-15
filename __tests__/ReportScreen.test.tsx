@@ -1,5 +1,6 @@
 // The report flow (issue #33): reason + details + context consent, a review
-// step that must be confirmed before anything is sent, and the blocked states.
+// step that must be confirmed before anything is sent, the blocked states, and
+// blocking the sender by default (issue #82).
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Text } from 'react-native';
@@ -176,27 +177,122 @@ describe('ReportScreen', () => {
     expect(navigation.goBack).toHaveBeenCalled();
   });
 
-  it('offers to block the sender after the report is sent', async () => {
-    (blocking.isLocalBlockEnabled as jest.Mock).mockResolvedValue(true);
-    jest.spyOn(blocking, 'confirmAndBlock').mockResolvedValue(true);
-    const { renderer, navigation } = await render();
-    await press(renderer, 'report-category-spam');
-    await press(renderer, 'report-review-button');
-    await press(renderer, 'report-send-button');
-
-    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2];
-    expect(buttons.map((b: { text: string }) => b.text)).toEqual([
-      'Block bob',
-      'OK',
-    ]);
-    await ReactTestRenderer.act(async () => {
-      buttons[0].onPress();
-      await Promise.resolve();
+  describe('blocking the sender (issue #82)', () => {
+    beforeEach(() => {
+      (blocking.isLocalBlockEnabled as jest.Mock).mockResolvedValue(true);
+      jest.spyOn(client, 'blockUser').mockResolvedValue(undefined);
     });
 
-    expect(blocking.confirmAndBlock).toHaveBeenCalledWith('bob', 'BOB_ADDR');
-    // Blocking leaves the conversation as well as the report.
-    expect(navigation.popToTop).toHaveBeenCalled();
+    const sendSpam = async (renderer: ReactTestRenderer.ReactTestRenderer) => {
+      await press(renderer, 'report-category-spam');
+      await press(renderer, 'report-review-button');
+      await press(renderer, 'report-send-button');
+    };
+
+    it('blocks the sender by default once the report is sent', async () => {
+      const { renderer, navigation } = await render();
+      expect(
+        renderer.root.findByProps({ testID: 'report-block-switch' }).props
+          .value,
+      ).toBe(true);
+      await press(renderer, 'report-category-spam');
+      await press(renderer, 'report-review-button');
+      expect(
+        renderer.root.findByProps({ testID: 'report-block-summary' }).props
+          .children,
+      ).toBe('bob will be blocked on this device.');
+      expect(client.blockUser).not.toHaveBeenCalled();
+
+      await press(renderer, 'report-send-button');
+
+      expect(report.sendReport).toHaveBeenCalledTimes(1);
+      expect(client.blockUser).toHaveBeenCalledWith('bob', 'BOB_ADDR');
+      const [title, body, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
+      expect(title).toBe('Report sent');
+      expect(body).toContain('bob is blocked.');
+      expect(buttons.map((b: { text: string }) => b.text)).toEqual(['OK']);
+      buttons[0].onPress();
+      // The blocked conversation is hidden, so it returns to the list.
+      expect(navigation.popToTop).toHaveBeenCalled();
+      // The block choice stays on the device.
+      const payload = (report.sendReport as jest.Mock).mock.calls[0][2];
+      expect(JSON.stringify(payload)).not.toContain('block');
+    });
+
+    it('only reports when the reporter unchecks block', async () => {
+      const { renderer, navigation } = await render();
+      await ReactTestRenderer.act(async () => {
+        renderer.root
+          .findByProps({ testID: 'report-block-switch' })
+          .props.onValueChange(false);
+      });
+      await press(renderer, 'report-category-spam');
+      await press(renderer, 'report-review-button');
+      expect(
+        renderer.root.findByProps({ testID: 'report-block-summary' }).props
+          .children,
+      ).toBe('bob will not be blocked.');
+      await press(renderer, 'report-send-button');
+
+      expect(report.sendReport).toHaveBeenCalledTimes(1);
+      expect(client.blockUser).not.toHaveBeenCalled();
+      const buttons = (Alert.alert as jest.Mock).mock.calls[0][2];
+      buttons[0].onPress();
+      expect(navigation.goBack).toHaveBeenCalled();
+      expect(navigation.popToTop).not.toHaveBeenCalled();
+    });
+
+    it('blocks nobody when the report fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      (report.sendReport as jest.Mock).mockRejectedValue(new Error('offline'));
+      const { renderer } = await render();
+      await sendSpam(renderer);
+
+      expect(client.blockUser).not.toHaveBeenCalled();
+      expect(
+        renderer.root.findByProps({ testID: 'report-error' }).props.children,
+      ).toBe('Could not send the report. Please try again.');
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('says so when the report is sent but the block fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      (client.blockUser as jest.Mock).mockRejectedValue(new Error('engine'));
+      const { renderer, navigation } = await render();
+      await sendSpam(renderer);
+
+      expect(report.sendReport).toHaveBeenCalledTimes(1);
+      const [title, body, buttons] = (Alert.alert as jest.Mock).mock.calls[0];
+      expect(title).toBe('Report sent');
+      expect(body).toContain('bob could not be blocked');
+      buttons[0].onPress();
+      expect(navigation.goBack).toHaveBeenCalled();
+      // The report is not sent again.
+      expect(
+        renderer.root.findByProps({ testID: 'report-send-button' }).props
+          .disabled,
+      ).toBe(true);
+    });
+  });
+
+  it('has no block option when local blocking is disabled', async () => {
+    jest.spyOn(client, 'blockUser').mockResolvedValue(undefined);
+    const { renderer, navigation } = await render();
+    expect(
+      renderer.root.findAllByProps({ testID: 'report-block-switch' }),
+    ).toHaveLength(0);
+    await press(renderer, 'report-category-spam');
+    await press(renderer, 'report-review-button');
+    expect(
+      renderer.root.findAllByProps({ testID: 'report-block-summary' }),
+    ).toHaveLength(0);
+    await press(renderer, 'report-send-button');
+
+    expect(client.blockUser).not.toHaveBeenCalled();
+    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2];
+    expect(buttons).toHaveLength(1);
+    buttons[0].onPress();
+    expect(navigation.goBack).toHaveBeenCalled();
   });
 
   it('lets the reporter go back from review without sending', async () => {

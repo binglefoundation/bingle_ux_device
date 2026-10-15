@@ -27,7 +27,7 @@ import {
   Reporter,
   sendReport,
 } from '../api/report';
-import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
+import { BLOCK_DESCRIPTION, isLocalBlockEnabled } from '../api/blocking';
 import styles from './ReportScreen.scss';
 
 // Wording aligned with the Terms of Use (src/legal/terms.ts, issue #35).
@@ -44,7 +44,8 @@ type Step = 'compose' | 'review';
 /**
  * Report a received message (issue #33): choose a reason, optionally describe
  * it and include conversation context, then review the full report before it is
- * sent to the build's report handle.
+ * sent to the build's report handle. When local blocking is enabled the sender
+ * is also blocked, unless the reporter opts out (issue #82).
  */
 const ReportScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -65,6 +66,7 @@ const ReportScreen = ({ route, navigation }: any) => {
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [details, setDetails] = useState('');
   const [includeContext, setIncludeContext] = useState(false);
+  const [blockSender, setBlockSender] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,32 +159,6 @@ const ReportScreen = ({ route, navigation }: any) => {
     setError(null);
     try {
       await sendReport(network, reportHandle, payload);
-      // Offer to block the sender too (issue #34). Blocking leaves their
-      // conversation, so it returns to the conversation list.
-      const done = { text: 'OK', onPress: () => navigation.goBack() };
-      Alert.alert(
-        ACK_TITLE,
-        ACK_BODY,
-        blockEnabled
-          ? [
-              {
-                text: `Block ${handle}`,
-                style: 'destructive',
-                onPress: () => {
-                  confirmAndBlock(handle, message?.algoAddress ?? null)
-                    .then(didBlock =>
-                      didBlock ? navigation.popToTop() : navigation.goBack(),
-                    )
-                    .catch(blockError => {
-                      console.warn('Failed to block user:', blockError);
-                      navigation.goBack();
-                    });
-                },
-              },
-              done,
-            ]
-          : [done],
-      );
     } catch (e) {
       if (e instanceof ReportBlockedError) {
         setBlocked(e.message);
@@ -190,9 +166,35 @@ const ReportScreen = ({ route, navigation }: any) => {
         console.warn('Failed to send report:', e);
         setError('Could not send the report. Please try again.');
       }
-    } finally {
       setSending(false);
+      return;
     }
+
+    // The report is queued, so Send stays disabled from here on. The block is
+    // local-only and runs after the report, so a failed report blocks nobody
+    // and a failed block never re-sends the report.
+    if (blockEnabled && blockSender) {
+      try {
+        await client.blockUser(handle, message?.algoAddress ?? null);
+      } catch (blockError) {
+        console.warn('Failed to block user:', blockError);
+        Alert.alert(
+          ACK_TITLE,
+          `Your report was sent, but ${handle} could not be blocked. You can block them from the chat menu.`,
+          [{ text: 'OK', onPress: () => navigation.goBack() }],
+        );
+        return;
+      }
+      // The blocked conversation is hidden, so return to the conversation list.
+      Alert.alert(ACK_TITLE, `${ACK_BODY} ${handle} is blocked.`, [
+        { text: 'OK', onPress: () => navigation.popToTop() },
+      ]);
+      return;
+    }
+
+    Alert.alert(ACK_TITLE, ACK_BODY, [
+      { text: 'OK', onPress: () => navigation.goBack() },
+    ]);
   };
 
   const renderCompose = () => (
@@ -245,6 +247,23 @@ const ReportScreen = ({ route, navigation }: any) => {
           />
         </View>
       </View>
+
+      {blockEnabled ? (
+        <View style={styles.section}>
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleLabelColumn}>
+              <Text style={styles.rowLabel}>{`Block ${handle}`}</Text>
+              <Text style={styles.rowDescription}>{BLOCK_DESCRIPTION}</Text>
+            </View>
+            <Switch
+              value={blockSender}
+              onValueChange={setBlockSender}
+              trackColor={{ true: '#32a87d' }}
+              testID="report-block-switch"
+            />
+          </View>
+        </View>
+      ) : null}
     </>
   );
 
@@ -257,6 +276,13 @@ const ReportScreen = ({ route, navigation }: any) => {
             {payload ? describeReport(payload) : ''}
           </Text>
         </View>
+        {blockEnabled ? (
+          <Text style={styles.rowDescription} testID="report-block-summary">
+            {blockSender
+              ? `${handle} will be blocked on this device.`
+              : `${handle} will not be blocked.`}
+          </Text>
+        ) : null}
         <Text style={styles.warning}>{EULA_WARNING}</Text>
       </View>
     </>
