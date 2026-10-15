@@ -3,11 +3,35 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Linking, Text } from 'react-native';
 import AboutScreen from '../src/screens/AboutScreen';
 import { client } from '../src/api/client';
+import * as buildConfigModule from '../src/api/applicationBuildConfig';
+import * as terms from '../src/api/terms';
 import { APP_VERSION, REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+
+const GUIDELINES_URL =
+  'https://binglefoundation.github.io/bingle_rust/community-guidelines/';
+
+const withGuidelinesUrl = (url: string | null) =>
+  jest
+    .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
+    .mockResolvedValue({
+      notifyGatewayUrl: null,
+      env: 'sandbox',
+      notifyPolicy: 'DefaultOn',
+      storeAndForwardPolicy: 'DefaultOff',
+      storeAndForwardControl: 'show',
+      sidewinderNodeUrl: null,
+      sidewinderToken: null,
+      storeAndForwardPollIntervalSecs: null,
+      contentFilterPolicy: 'On',
+      reportingPolicy: 'On',
+      reportHandle: null,
+      eulaPolicy: 'On',
+      communityGuidelinesUrl: url,
+    });
 
 describe('AboutScreen', () => {
   beforeEach(() => {
@@ -19,6 +43,10 @@ describe('AboutScreen', () => {
       buildTimestamp: '2026-07-27T00:00:00Z',
       buildNumber: '42',
     });
+    withGuidelinesUrl(GUIDELINES_URL);
+    jest
+      .spyOn(terms, 'loadTermsAcceptance')
+      .mockResolvedValue({ version: 1, acceptedAt: Date.UTC(2026, 9, 15) });
   });
 
   afterEach(() => {
@@ -26,7 +54,7 @@ describe('AboutScreen', () => {
   });
 
   const render = async () => {
-    const navigation = { goBack: jest.fn() };
+    const navigation = { goBack: jest.fn(), navigate: jest.fn() };
     let renderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       renderer = ReactTestRenderer.create(
@@ -83,6 +111,46 @@ describe('AboutScreen', () => {
 
     expect(openSpy).toHaveBeenCalledWith(REPO_URL_APP);
     expect(openSpy).toHaveBeenCalledWith(REPO_URL_CORE);
+  });
+
+  it('opens the Terms of Use in-app and the Community Guidelines page', async () => {
+    const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const { renderer, navigation } = await render();
+
+    ReactTestRenderer.act(() => {
+      renderer.root.findByProps({ testID: 'about-terms' }).props.onPress();
+    });
+    ReactTestRenderer.act(() => {
+      renderer.root
+        .findByProps({ testID: 'about-community-guidelines' })
+        .props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Terms');
+    expect(openSpy).toHaveBeenCalledWith(GUIDELINES_URL);
+  });
+
+  it('shows which Terms of Use version was accepted, and when', async () => {
+    const { renderer } = await render();
+    const status = renderer.root.findByProps({
+      testID: 'about-terms-status',
+    }).props.children;
+    expect(status).toContain('Version 1 · accepted ');
+    expect(status).toContain(
+      new Date(Date.UTC(2026, 9, 15)).toLocaleDateString(),
+    );
+  });
+
+  it('hides the Community Guidelines link when no URL is configured', async () => {
+    withGuidelinesUrl(null);
+    const { renderer } = await render();
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'about-community-guidelines' }),
+    ).toHaveLength(0);
+    expect(() =>
+      renderer.root.findByProps({ testID: 'about-terms' }),
+    ).not.toThrow();
   });
 
   it('closes via the back button', async () => {

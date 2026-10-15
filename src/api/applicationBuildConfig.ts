@@ -69,6 +69,12 @@ export interface ApplicationBuildConfig {
   reportingPolicy: MessagingPolicy;
   // The handle reports are sent to; null hides reporting.
   reportHandle: string | null;
+  // Build-time policy for requiring acceptance of the Terms of Use (issue #35).
+  // On/off only, like reportingPolicy.
+  eulaPolicy: MessagingPolicy;
+  // The public Community Guidelines page, linked from About; null hides the
+  // link. (The Terms of Use are bundled and shown in-app.)
+  communityGuidelinesUrl: string | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -87,6 +93,8 @@ const DORMANT: ApplicationBuildConfig = {
   contentFilterPolicy: 'On',
   reportingPolicy: 'On',
   reportHandle: null,
+  eulaPolicy: 'On',
+  communityGuidelinesUrl: null,
 };
 
 function parsePolicy(
@@ -144,6 +152,8 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       content_filter_policy?: unknown;
       reporting_policy?: unknown;
       report_handle?: unknown;
+      eula_policy?: unknown;
+      community_guidelines_url?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -169,6 +179,10 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       contentFilterPolicy: parsePolicy(parsed.content_filter_policy, 'On'),
       reportingPolicy: parsePolicy(parsed.reporting_policy, 'On'),
       reportHandle: parseNullableString(parsed.report_handle),
+      eulaPolicy: parsePolicy(parsed.eula_policy, 'On'),
+      communityGuidelinesUrl: parseNullableString(
+        parsed.community_guidelines_url,
+      ),
     };
   } catch (e) {
     console.warn(

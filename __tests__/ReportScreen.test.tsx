@@ -151,7 +151,7 @@ describe('ReportScreen', () => {
     expect(review).toContain('Reason: Harassment or bullying');
     expect(review).toContain('something nasty');
     expect(review).toContain('Conversation context (1):');
-    expect(allText(renderer)).toContain('breach of the Bingle EULA');
+    expect(allText(renderer)).toContain('breach of the Bingle Terms of Use');
 
     await press(renderer, 'report-send-button');
 

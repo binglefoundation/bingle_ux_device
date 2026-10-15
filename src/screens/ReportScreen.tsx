@@ -29,14 +29,14 @@ import {
 } from '../api/report';
 import styles from './ReportScreen.scss';
 
-// Provisional copy (issue #33 open decision 1): final wording depends on the
-// EULA's zero-tolerance clause.
+// Wording aligned with the Terms of Use (src/legal/terms.ts, issue #35).
 const CONTEXT_NOTICE =
   'Include the messages just before this one (at least the last 5, or the last 5 minutes). This shares more of your conversation, including your own messages, with Bingle moderators.';
 const EULA_WARNING =
-  'Filing a report you know to be false or malicious is a breach of the Bingle EULA.';
+  'Filing a report you know to be false, or filing reports maliciously or to harass another user, is a breach of the Bingle Terms of Use.';
 const ACK_TITLE = 'Report sent';
-const ACK_BODY = 'Thank you. Bingle moderators will review your report.';
+const ACK_BODY =
+  'Thank you. Bingle moderators will review your report against the Community Guidelines.';
 
 type Step = 'compose' | 'review';
 
