@@ -74,8 +74,24 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 def generatedNodeConfigAssetsDir = layout.buildDirectory.dir("generated/assets/nodeConfig")
 
+// Bundle the network-selected config the app reads from assets (client.ts,
+// applicationBuildConfig.ts). scripts/select_network.sh materialises
+// nodely_node.json and application_build_config.json at the project root for
+// the chosen network, as for iOS; run_android.sh and setup.sh call it.
+def bundledConfigFiles = ["nodely_node.json", "application_build_config.json", "stunservers.txt"]
+
 tasks.register("copyNodeConfigToGeneratedAssets", Copy) {
-    from("${rootDir}/../nodely_staging_testnet_node.json")
+    def projectDir = file("${rootDir}/..")
+    doFirst {
+        bundledConfigFiles.each { name ->
+            if (!new File(projectDir, name).exists()) {
+                throw new GradleException("${name} not found in ${projectDir}: run scripts/select_network.sh via scripts/run_android.sh --network mainnet|testnet (or scripts/setup.sh) first.")
+            }
+        }
+    }
+    from(projectDir) {
+        include(bundledConfigFiles)
+    }
     into(generatedNodeConfigAssetsDir)
 }
 
