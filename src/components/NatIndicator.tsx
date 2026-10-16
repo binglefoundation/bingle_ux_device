@@ -11,6 +11,7 @@ import {
   type MetadataRow,
 } from './InfoBox';
 import styles from './NatIndicator.scss';
+import { APP_NAME } from '../branding';
 
 export interface NatIndicatorProps {
   natType: string;
@@ -33,23 +34,20 @@ export const NatIndicator = ({ natType, size = 24 }: NatIndicatorProps) => {
       Icon = ZapIcon;
       color = '#34C759'; // iOS Green
       title = 'Full Cone NAT or Direct connection';
-      message =
-        'Your network allows direct peer-to-peer connections. Bingle will work optimally for fast, secure messaging.';
+      message = `Your network allows direct peer-to-peer connections. ${APP_NAME} will work optimally for fast, secure messaging.`;
       break;
     case 'Restricted':
     case 'Moderate':
       Icon = ShieldIcon;
       color = '#FF9500'; // iOS Orange
       title = 'Restricted Cone NAT';
-      message =
-        'An external host can send a packet to your device only if another device has previously sent a packet to that IP address. Bingle will still work using relayed operation';
+      message = `An external host can send a packet to your device only if another device has previously sent a packet to that IP address. ${APP_NAME} will still work using relayed operation`;
       break;
     case 'Symmetric':
       Icon = WifiOffIcon;
       color = '#FF3B30'; // iOS Red
       title = 'Symmetric NAT';
-      message =
-        'Unique mappings are created for each unique destination IP/Port. If your device sends a packet to a different destination, a different mapping is used.  Bingle will still work using relayed operation';
+      message = `Unique mappings are created for each unique destination IP/Port. If your device sends a packet to a different destination, a different mapping is used.  ${APP_NAME} will still work using relayed operation`;
       break;
     case 'NoConnection':
       Icon = WifiOffIcon;

@@ -15,6 +15,11 @@ module.exports = {
     // sibling checkout (e.g. in CI). jest.setup.js mocks its behaviour.
     '^react-native-bingle-jsi$':
       '<rootDir>/__mocks__/react-native-bingle-jsi.js',
+    // The build-time application_build_config.json (src/branding.ts) is
+    // gitignored and materialised per network by select_network.sh; tests use
+    // the tracked staging source.
+    '(^|/)application_build_config\\.json$':
+      '<rootDir>/application_build_config_staging.json',
   },
   transformIgnorePatterns: [
     // Allow-list packages that ship ESM (.mjs) so Babel transforms them instead

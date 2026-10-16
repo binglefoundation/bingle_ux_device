@@ -24,6 +24,7 @@ import { BLOCKCHAIN_RETRY_INTERVAL } from '../constants';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
+import { APP_NAME } from '../branding';
 
 // Monospaced font for the wallet address. Resolved once at module load; kept out
 // of the .scss module because the transformer has no platform awareness.
@@ -271,12 +272,12 @@ const ActivationScreen = ({
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <BingleIcon size={60} />
-        <Text style={styles.title}>Activate Bingle</Text>
+        <Text style={styles.title}>Activate {APP_NAME}</Text>
 
         {status === 'None' && (
           <View style={styles.section}>
             <Text style={styles.description}>
-              You need to generate a new Algorand keypair to use Bingle.
+              You need to generate a new Algorand keypair to use {APP_NAME}.
             </Text>
             <TouchableOpacity
               style={styles.button}
@@ -307,7 +308,7 @@ const ActivationScreen = ({
           <View style={styles.section}>
             <Text style={styles.subtitle}>Activation Required</Text>
             <Text style={styles.description}>
-              To activate Bingle, top up this Algorand address with{' '}
+              To activate {APP_NAME}, top up this Algorand address with{' '}
               {fundAmountDisplay} Algo to reach the required balance
             </Text>
 

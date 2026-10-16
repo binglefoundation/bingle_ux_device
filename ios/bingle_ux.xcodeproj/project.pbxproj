@@ -125,6 +125,7 @@
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
+				AE0000010000000000AA0003 /* Apply app branding */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
 			);
@@ -217,6 +218,23 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-bingle_ux/Pods-bingle_ux-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		AE0000010000000000AA0003 /* Apply app branding */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../application_build_config.json",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Apply app branding";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Set the home-screen name from app_name in the materialised build config (issue #46).\nCONFIG=\"${SRCROOT}/../application_build_config.json\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nNAME=\"$(/usr/bin/plutil -extract app_name raw -o - \"$CONFIG\" 2>/dev/null || true)\"\nif [ -z \"$NAME\" ]; then\n  NAME=\"Bingle\"\nfi\n/usr/bin/plutil -replace CFBundleDisplayName -string \"$NAME\" \"$PLIST\"\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;

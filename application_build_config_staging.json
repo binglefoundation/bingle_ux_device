@@ -1,4 +1,5 @@
 {
+  "app_name": "Bingle",
   "notify_gateway_url": "https://3dr4s7ww1h.execute-api.us-east-1.amazonaws.com/dev",
   "env": "sandbox",
   "notify_policy": "DefaultOn",

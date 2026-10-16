@@ -51,6 +51,7 @@ import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
 import AppMenu from '../components/AppMenu';
+import { APP_NAME } from '../branding';
 
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -572,7 +573,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         >
           <BackIcon size={24} />
           <BingleIcon size={18} />
-          <Text style={styles.backText}> Bingle</Text>
+          <Text style={styles.backText}> {APP_NAME}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
@@ -644,7 +645,7 @@ const ChatScreen = ({ route, navigation }: any) => {
               style={styles.inputField}
               value={inputText}
               onChangeText={setInputText}
-              placeholder="Bingle message"
+              placeholder={`${APP_NAME} message`}
               multiline
               autoFocus={true}
               editable={!isSending}

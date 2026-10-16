@@ -25,6 +25,7 @@ import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
+import { APP_NAME } from '../branding';
 
 export const normalizeHandleForMatch = (handle: string): string =>
   handle.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -301,7 +302,8 @@ const ConversationListScreen = ({ navigation }: any) => {
               ellipsizeMode="tail"
             >
               {' '}
-              Bingle{myHandle ? ` (${myHandle})` : ''}
+              {APP_NAME}
+              {myHandle ? ` (${myHandle})` : ''}
             </Text>
             {network ? (
               <View style={styles.networkRow}>

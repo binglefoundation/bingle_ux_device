@@ -168,6 +168,22 @@ How it works:
 To switch networks, re-run with the desired flag (a rebuild is required so the newly selected
 config is bundled).
 
+### Branding (app name)
+
+The app's name is set at build time by the `app_name` key of the application build config
+(`application_build_config_staging.json` for testnet, `application_build_config_deployed.json` for
+mainnet), which `scripts/select_network.sh` copies onto the gitignored
+`application_build_config.json`. It defaults to `"Bingle"`; a missing or blank value falls back to
+that. To ship a rebranded build (e.g. `"Bingle Client"` or `"Bingler"`), change `app_name` and
+rebuild. It sets:
+
+- the home-screen name — on iOS via the "Apply app branding" build phase (`CFBundleDisplayName`),
+  on Android via the generated `app_name` string resource in `android/app/build.gradle`;
+- the in-app strings that name the app, via `APP_NAME` in `src/branding.ts`.
+
+References to the protocol or its operator ("Bingle account", "Bingle network", "Bingle
+Foundation", the Terms of Use) are not rebranded.
+
 ## Step 3: Modify the app
 
 Now that you have successfully run the app, let's make changes!

@@ -20,6 +20,7 @@ import {
   formatNetworkVersion,
 } from '../constants';
 import styles from './AboutScreen.scss';
+import { APP_NAME } from '../branding';
 
 const AboutScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
@@ -90,7 +91,7 @@ const AboutScreen = ({ navigation }: any) => {
       >
         <View style={styles.brand}>
           <BingleIcon size={56} />
-          <Text style={styles.brandName}>Bingle</Text>
+          <Text style={styles.brandName}>{APP_NAME}</Text>
           <Text style={styles.brandVersion} testID="about-app-version">
             {formatNetworkVersion(network)}
           </Text>
