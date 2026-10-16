@@ -5,6 +5,7 @@ import { BackIcon } from '../components/Icons';
 import { saveTermsAcceptance } from '../api/terms';
 import { TERMS_SECTIONS, TERMS_TITLE, TERMS_VERSION } from '../legal/terms';
 import styles from './TermsScreen.scss';
+import { APP_NAME } from '../branding';
 
 interface TermsScreenProps {
   /** Present on the first-run gate: the screen shows Agree and no way out. */
@@ -70,7 +71,8 @@ const TermsScreen = ({ onAccepted, navigation }: TermsScreenProps) => {
       >
         {isGate ? (
           <Text style={styles.intro}>
-            Before you use Bingle, please read and agree to the {TERMS_TITLE}.
+            Before you use {APP_NAME}, please read and agree to the{' '}
+            {TERMS_TITLE}.
           </Text>
         ) : null}
         {TERMS_SECTIONS.map((section, index) => (
