@@ -104,10 +104,23 @@ To run the app on a physical iPhone:
 Once signing is configured, you can also use the CLI:
 
 ```sh
-npx react-native run-ios --device "Your Device Name"
+npx react-native run-ios --udid <UDID>
 ```
 
-(To find devices use `xcrun xctrace list devices`.) Use the name without the version, e.g. "Brians iPhone".
+`--device "Your Device Name"` also works, using the name without the version, e.g. "Brians iPhone".
+
+**Finding devices: use `xcrun devicectl`** (Xcode 15+), which is what Xcode and the React Native CLI use to install and launch apps. To list each device's name, connection state and UDID (unique device identifier):
+
+```sh
+xcrun devicectl list devices --hide-default-columns --columns Name --columns State --columns udid
+```
+
+- **State** `connected` (or `available (paired)` in the default listing) means the device can take an install. The device can be on USB or the same Wi-Fi as the Mac; wireless works once it has been paired.
+- **State** `unavailable` means the Mac can't reach it right now. Unlock it, check it's on the same Wi-Fi, or plug it in by USB.
+- Use the **UDID** column (e.g. `00008120-…`) for `--udid`, `devicectl --device`, and registering the device in the Apple Developer portal. Plain `xcrun devicectl list devices` shows the CoreDevice **Identifier** instead, which `devicectl` accepts but the portal doesn't.
+- Detail for one device, including Developer Mode and the connection: `xcrun devicectl device info details --device <UDID>`.
+
+Don't rely on `xcrun xctrace list devices`. It's the Instruments tool's view, and it can list a device as "Offline" even when it's connected and installable, especially when the iPhone runs a newer iOS than your Xcode.
 
 To build a **standalone, signed `.ipa`** you can hand to one or more devices (without tethering
 to Metro), use `npm run build:ipa` — see **[IOS_DEPLOY.md](IOS_DEPLOY.md)**.
