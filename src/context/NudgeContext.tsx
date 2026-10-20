@@ -3,15 +3,14 @@ import { createContext, useContext } from 'react';
 /**
  * Nudge-tap affordance state (issue #12), lifted to App.tsx so the tap — which
  * arrives at the app level — can drive a "checking for messages…" banner
- * rendered inside a screen (currently the Chat screen, below its header row).
- * The banner stays up until a new message arrives or the user dismisses it, so
- * both the setter side (the tap) and the clear side (a screen observing new
- * messages, or a tap on the banner) share this state.
+ * rendered inside a screen (the Chat screen and the conversation list). The
+ * state is raised and cleared app-wide by `useNudgeTap` (issue #100); a screen
+ * only renders it and lets a tap on the banner dismiss it.
  */
 export type Nudge = {
-  /** True from a nudge tap until a new message arrives or the user dismisses. */
+  /** True from a nudge tap until cleared (see `useNudgeTap`) or dismissed. */
   checkingForMessages: boolean;
-  /** Clear the affordance (a new message appeared, or the banner was tapped). */
+  /** Clear the affordance (the banner was tapped). */
   dismissCheckingForMessages: () => void;
 };
 

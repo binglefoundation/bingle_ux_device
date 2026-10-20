@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { DeviceEventEmitter, TouchableOpacity } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 import ConversationListScreen from '../src/screens/ConversationListScreen';
 import CheckingForMessages from '../src/components/CheckingForMessages';
 import { NudgeContext, type Nudge } from '../src/context/NudgeContext';
-import { client, Conversation } from '../src/api/client';
+import { client } from '../src/api/client';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -15,7 +15,8 @@ jest.mock('react-error-boundary', () => ({
 }));
 
 // The nudge-tap "checking for messages…" banner also appears on the conversation
-// list, below its header, and clears when a new inbound message lands (#12).
+// list, below its header (#12). The screen only renders the shared nudge state;
+// clearing it is app-wide (useNudgeTap, #100).
 describe('ConversationListScreen nudge affordance', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -48,16 +49,6 @@ describe('ConversationListScreen nudge affordance', () => {
   const banner = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
     testRenderer.root.findByType(CheckingForMessages).props.visible;
 
-  const inboundConversation = (): Conversation => ({
-    contact: { id: 'c1', name: 'Bob', handle: 'bob' },
-    lastMessage: {
-      id: 'm1',
-      text: 'hi',
-      sender: 'bob',
-      sentAt: new Date().toISOString(),
-    },
-  });
-
   it('shows the banner while checking, hides it otherwise', async () => {
     const idle = await renderScreen({
       checkingForMessages: false,
@@ -72,28 +63,6 @@ describe('ConversationListScreen nudge affordance', () => {
     });
     expect(banner(checking)).toBe(true);
     ReactTestRenderer.act(() => checking.unmount());
-  });
-
-  it('dismisses when a new inbound message arrives after the tap', async () => {
-    const dismiss = jest.fn();
-    const testRenderer = await renderScreen({
-      checkingForMessages: true,
-      dismissCheckingForMessages: dismiss,
-    });
-
-    expect(dismiss).not.toHaveBeenCalled();
-
-    // A new inbound message advances a conversation's inbound lastMessage.
-    (client.getConversations as jest.Mock).mockResolvedValue([
-      inboundConversation(),
-    ]);
-    await ReactTestRenderer.act(async () => {
-      DeviceEventEmitter.emit('bingle:onMessage');
-      await Promise.resolve();
-    });
-
-    expect(dismiss).toHaveBeenCalled();
-    ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
   it('dismisses when the banner is tapped', async () => {

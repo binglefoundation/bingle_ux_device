@@ -49,7 +49,7 @@ import styles from './ChatScreen.scss';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
-import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
+import { useNudge } from '../context/NudgeContext';
 import AppMenu from '../components/AppMenu';
 import { APP_NAME } from '../branding';
 
@@ -384,14 +384,9 @@ const ChatScreen = ({ route, navigation }: any) => {
   }, [hasPendingMessages, fetchData]);
 
   // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
-  // app level. Render it below the header; the shared hook clears it once a new
-  // inbound message lands (its inbound count grows) or the banner is tapped.
-  const receivedCount = useMemo(
-    () => messages.filter(m => m.sender !== 'me').length,
-    [messages],
-  );
-  const { checkingForMessages, dismissCheckingForMessages } =
-    useNudgeAffordance(receivedCount);
+  // app level and rendered below the header. The app-wide nudge state clears it
+  // (issue #100); a tap on the banner dismisses it.
+  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
 
   const handleSend = async () => {
     if (!inputText.trim() || isSending) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,7 @@ import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
-import { useNudgeAffordance } from '../hooks/useNudgeAffordance';
+import { useNudge } from '../context/NudgeContext';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
@@ -80,26 +80,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   // re-runs instead of staying stuck on a stale "offline" hint.
   const transportNonce = useTransportNonce();
 
-  // The nudge-tap "checking for messages…" affordance (issue #12). Clears once a
-  // new inbound message lands — here the newest inbound lastMessage arrival time
-  // advancing past the value captured when checking began — or the banner is
-  // tapped. Arrival, not send time: a store-and-forward message fetched now can
-  // carry a send time from before checking began.
-  const latestInboundTimestamp = useMemo(() => {
-    let latest = 0;
-    for (const conversation of conversations) {
-      const message = conversation.lastMessage;
-      if (message && message.sender !== 'me') {
-        latest = Math.max(
-          latest,
-          new Date(message.deliveredAt ?? message.sentAt).getTime(),
-        );
-      }
-    }
-    return latest;
-  }, [conversations]);
-  const { checkingForMessages, dismissCheckingForMessages } =
-    useNudgeAffordance(latestInboundTimestamp);
+  // The nudge-tap "checking for messages…" affordance (issue #12). The app-wide
+  // nudge state clears it (issue #100); a tap on the banner dismisses it.
+  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
 
   useEffect(() => {
     const fetchData = async () => {
