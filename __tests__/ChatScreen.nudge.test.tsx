@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { DeviceEventEmitter, TouchableOpacity } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 import ChatScreen from '../src/screens/ChatScreen';
 import CheckingForMessages from '../src/components/CheckingForMessages';
 import { NudgeContext, type Nudge } from '../src/context/NudgeContext';
-import { client, Message } from '../src/api/client';
+import { client } from '../src/api/client';
 import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
@@ -17,7 +17,8 @@ jest.mock('react-error-boundary', () => ({
 }));
 
 // The nudge-tap "checking for messages…" banner is rendered by the Chat screen
-// below its header and cleared when a new inbound message lands (issue #12).
+// below its header (issue #12). The screen only renders the shared nudge state;
+// clearing it is app-wide (useNudgeTap, issue #100).
 describe('ChatScreen nudge affordance', () => {
   beforeEach(() => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
@@ -69,57 +70,6 @@ describe('ChatScreen nudge affordance', () => {
     });
     expect(banner(checking)).toBe(true);
     ReactTestRenderer.act(() => checking.unmount());
-  });
-
-  it('dismisses when a new inbound message arrives after the tap', async () => {
-    const dismiss = jest.fn();
-    const testRenderer = await renderChat({
-      checkingForMessages: true,
-      dismissCheckingForMessages: dismiss,
-    });
-
-    // Baseline snapshotted at 0 inbound; nothing to dismiss yet.
-    expect(dismiss).not.toHaveBeenCalled();
-
-    // A new inbound message lands: onMessage triggers a refetch that now returns
-    // one received message, so the affordance clears.
-    const inbound: Message = {
-      id: 'm1',
-      text: 'hi',
-      sender: 'bob',
-      sentAt: new Date().toISOString(),
-    };
-    (client.getMessages as jest.Mock).mockResolvedValue([inbound]);
-    await ReactTestRenderer.act(async () => {
-      DeviceEventEmitter.emit('bingle:onMessage');
-      await Promise.resolve();
-    });
-
-    expect(dismiss).toHaveBeenCalled();
-    ReactTestRenderer.act(() => testRenderer.unmount());
-  });
-
-  it('does not dismiss when only an outbound (own) message is added', async () => {
-    const dismiss = jest.fn();
-    const testRenderer = await renderChat({
-      checkingForMessages: true,
-      dismissCheckingForMessages: dismiss,
-    });
-
-    const outbound: Message = {
-      id: 'm1',
-      text: 'mine',
-      sender: 'me',
-      sentAt: new Date().toISOString(),
-    };
-    (client.getMessages as jest.Mock).mockResolvedValue([outbound]);
-    await ReactTestRenderer.act(async () => {
-      DeviceEventEmitter.emit('bingle:onMessage');
-      await Promise.resolve();
-    });
-
-    expect(dismiss).not.toHaveBeenCalled();
-    ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
   it('dismisses when the banner is tapped', async () => {

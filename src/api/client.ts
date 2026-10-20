@@ -246,6 +246,7 @@ type BingleJsiEvents = {
   onLog: [NativeLogEvent];
   onMessage: [any];
   onListening: [{ listening: boolean; nat_type: string }];
+  onMailboxChecked: [{ read: number }];
 };
 
 type NativeLogEvent = {
@@ -609,6 +610,13 @@ async function _initialize() {
       },
     );
 
+    // A Mailbox check that reached the node finished, with the number of
+    // messages it read (0 included), so the nudge banner can clear (issue #100).
+    emitter.addListener('onMailboxChecked', (event: { read: number }) => {
+      console.log('[Bingle/MailboxChecked]', event);
+      DeviceEventEmitter.emit('bingle:onMailboxChecked', event);
+    });
+
     // Android might not have setLogCallback implemented yet
     if (typeof BingleJsi.setLogCallback === 'function') {
       await BingleJsi.setLogCallback('INFO');
@@ -630,6 +638,11 @@ async function _initialize() {
   if (typeof BingleJsi.setMessageCallback === 'function') {
     await BingleJsi.setMessageCallback();
     console.log('Message callback registered.');
+  }
+
+  if (typeof BingleJsi.setMailboxCheckCallback === 'function') {
+    await BingleJsi.setMailboxCheckCallback();
+    console.log('Mailbox check callback registered.');
   }
 }
 
