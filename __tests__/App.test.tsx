@@ -11,6 +11,7 @@ import ActivationScreen from '../src/screens/ActivationScreen';
 import BlockchainErrorScreen from '../src/screens/BlockchainErrorScreen';
 import { client } from '../src/api/client';
 import * as terms from '../src/api/terms';
+import * as buildConfig from '../src/api/applicationBuildConfig';
 import TermsScreen from '../src/screens/TermsScreen';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../src/constants';
 
@@ -83,8 +84,33 @@ const flush = async () => {
 const textValues = (testRenderer: ReactTestRenderer.ReactTestRenderer) =>
   testRenderer.root.findAllByType(Text).map(node => node.props.children);
 
+// The bundled build config, as a development (self-funded) build has it.
+const developmentBuildConfig = (
+  over: Partial<buildConfig.ApplicationBuildConfig> = {},
+): buildConfig.ApplicationBuildConfig => ({
+  fundingMode: 'selfFunded',
+  notifyGatewayUrl: null,
+  env: 'sandbox',
+  notifyPolicy: 'DefaultOn',
+  storeAndForwardPolicy: 'DefaultOff',
+  storeAndForwardControl: 'show',
+  sidewinderNodeUrl: null,
+  sidewinderToken: null,
+  storeAndForwardPollIntervalSecs: null,
+  contentFilterPolicy: 'DefaultOn',
+  reportingPolicy: 'DefaultOn',
+  reportHandle: null,
+  eulaPolicy: 'DefaultOn',
+  localBlockPolicy: 'DefaultOn',
+  communityGuidelinesUrl: null,
+  ...over,
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
+  jest
+    .spyOn(buildConfig, 'loadApplicationBuildConfig')
+    .mockResolvedValue(developmentBuildConfig());
   (terms.termsAcceptanceRequired as jest.Mock).mockResolvedValue(false);
   (terms.saveTermsAcceptance as jest.Mock).mockResolvedValue(undefined);
 });
@@ -396,6 +422,31 @@ test('recovers from the spinner: keeps re-checking activation until status resol
   ReactTestRenderer.act(() => {
     testRenderer!.unmount();
   });
+});
+
+test("passes the build's funding mode to the activation screen (issue #106)", async () => {
+  jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'None',
+    requiredAlgo: 1.5,
+  });
+  for (const fundingMode of ['prepaid', 'selfFunded'] as const) {
+    jest
+      .spyOn(buildConfig, 'loadApplicationBuildConfig')
+      .mockResolvedValue(developmentBuildConfig({ fundingMode }));
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+    expect(
+      testRenderer!.root.findByType(ActivationScreen).props.fundingMode,
+    ).toBe(fundingMode);
+    ReactTestRenderer.act(() => {
+      testRenderer!.unmount();
+    });
+  }
 });
 
 describe('Terms of Use gate (issue #35)', () => {

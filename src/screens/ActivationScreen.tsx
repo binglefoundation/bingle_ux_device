@@ -25,6 +25,7 @@ import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 import { APP_NAME } from '../branding';
+import type { FundingMode } from '../api/applicationBuildConfig';
 
 // Monospaced font for the wallet address. Resolved once at module load; kept out
 // of the .scss module because the transformer has no platform awareness.
@@ -33,13 +34,19 @@ const monospaceFontFamily = Platform.select({
   default: 'monospace',
 });
 
+// In a prepaid build (issue #106) nothing here mentions Algo or funding: an
+// existing account is restored from its recovery phrase, and new accounts come
+// from the app-store onboarding flow (#89), which replaces this screen for them.
 const ActivationScreen = ({
   onActivated,
   onBlockchainError,
+  fundingMode,
 }: {
   onActivated: () => void;
   onBlockchainError: () => void;
+  fundingMode: FundingMode;
 }) => {
+  const prepaid = fundingMode === 'prepaid';
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<KeypairStatus>('None');
   const [requiredAlgo, setRequiredAlgo] = useState<number | undefined>();
@@ -274,7 +281,37 @@ const ActivationScreen = ({
         <BingleIcon size={60} />
         <Text style={styles.title}>Activate {APP_NAME}</Text>
 
-        {status === 'None' && (
+        {status === 'None' && prepaid && (
+          <View style={styles.section} testID="activation-prepaid-none">
+            <Text style={styles.description}>
+              Restore your {APP_NAME} account with its recovery phrase.
+            </Text>
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => {
+                setImportError(null);
+                setImporting(true);
+              }}
+              testID="import-passphrase-toggle"
+            >
+              <Text style={styles.buttonText}>Restore account</Text>
+            </TouchableOpacity>
+            <Text style={styles.description}>
+              Creating a new account isn't available in this build yet.
+            </Text>
+          </View>
+        )}
+
+        {status === 'UNFUNDED' && prepaid && (
+          <View style={styles.section} testID="activation-prepaid-inactive">
+            <Text style={styles.description}>
+              This account hasn't been set up yet, and setting up new accounts
+              isn't available in this build yet.
+            </Text>
+          </View>
+        )}
+
+        {status === 'None' && !prepaid && (
           <View style={styles.section}>
             <Text style={styles.description}>
               You need to generate a new Algorand keypair to use {APP_NAME}.
@@ -304,7 +341,7 @@ const ActivationScreen = ({
           </View>
         )}
 
-        {status === 'UNFUNDED' && address && (
+        {status === 'UNFUNDED' && !prepaid && address && (
           <View style={styles.section}>
             <Text style={styles.subtitle}>Activation Required</Text>
             <Text style={styles.description}>
@@ -374,7 +411,9 @@ const ActivationScreen = ({
         {status === 'FUNDED' && (
           <View style={styles.section}>
             <Text style={styles.description}>
-              Account funded! Now register your handle to start messaging.
+              {prepaid
+                ? 'Choose your handle to start messaging.'
+                : 'Account funded! Now register your handle to start messaging.'}
             </Text>
             <TextInput
               style={styles.input}

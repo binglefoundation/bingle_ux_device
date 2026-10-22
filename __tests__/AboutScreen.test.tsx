@@ -18,6 +18,7 @@ const withGuidelinesUrl = (url: string | null) =>
   jest
     .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
     .mockResolvedValue({
+      fundingMode: 'selfFunded',
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
