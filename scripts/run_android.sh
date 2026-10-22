@@ -7,9 +7,12 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/run_android.sh [--rebuild] [--network mainnet|testnet]
+#                               [--flavour appstore|development] [--funding prepaid|self_funded]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
-# --mainnet / --testnet are accepted as shorthands.
+# --mainnet / --testnet are accepted as shorthands. --flavour appstore|development
+# (default development) and --funding prepaid|self_funded pick the build flavour
+# and funding mode (issue #106; see scripts/select_network.sh).
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -18,6 +21,8 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 REBUILD=false
 NETWORK="mainnet"
+FLAVOUR="development"
+FUNDING=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rebuild) REBUILD=true ;;
@@ -25,6 +30,10 @@ while [[ $# -gt 0 ]]; do
     --testnet) NETWORK="testnet" ;;
     --network) shift; NETWORK="${1:-}" ;;
     --network=*) NETWORK="${1#*=}" ;;
+    --flavour) shift; FLAVOUR="${1:-}" ;;
+    --flavour=*) FLAVOUR="${1#*=}" ;;
+    --funding) shift; FUNDING="${1:-}" ;;
+    --funding=*) FUNDING="${1#*=}" ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
   esac
   shift
@@ -32,7 +41,7 @@ done
 
 # Materialise the canonical node config for the selected network before building.
 source "$SCRIPT_DIR/select_network.sh"
-select_network "$NETWORK" "$PROJECT_DIR"
+select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$FUNDING"
 
 # Force a writable project-local temp dir for Metro/Jest cache files.
 # This avoids EACCES errors from system TMPDIR paths with bad ownership/ACLs.

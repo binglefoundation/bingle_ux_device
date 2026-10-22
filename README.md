@@ -181,11 +181,35 @@ How it works:
 To switch networks, re-run with the desired flag (a rebuild is required so the newly selected
 config is bundled).
 
+### Build flavours (App Store / development)
+
+Next to the network, each build has a **flavour** (issue #106), chosen with `--flavour` on
+`run:ios`, `run:android` and `build:ipa` (default `development`):
+
+- **`development`:** new accounts are self-funded (the Algo funding screen) and every setting is
+  open. `--funding prepaid` switches a development build to app-store registration, e.g. to test
+  it against staging on testnet.
+- **`appstore`:** mainnet only, always prepaid (app-store registration, no Algo funding shown),
+  and every setting locked ("Set by this build"), with the safety features (content filter,
+  reporting, Terms, blocking) on.
+
+The bundled `application_build_config.json` is two tracked files merged by
+`scripts/select_network.sh`:
+
+- `application_build_config_<staging|deployed>.json`: the deployment environment's endpoints
+  and values (testnet builds use staging, mainnet builds deployed);
+- `application_build_flavour_<appstore|development>.json`: `funding_mode`, the APNs environment
+  (`env`) and every messaging and safety policy.
+
+A key may be in only one of the two files; the merge refuses a duplicate. If the bundled config
+can't be read, the app treats the build as prepaid, so it can never show Algo funding by
+mistake.
+
 ### Branding (app name)
 
 The app's name is set at build time by the `app_name` key of the application build config
 (`application_build_config_staging.json` for testnet, `application_build_config_deployed.json` for
-mainnet), which `scripts/select_network.sh` copies onto the gitignored
+mainnet), which `scripts/select_network.sh` merges into the gitignored
 `application_build_config.json`. It defaults to `"Bingle"`; a missing or blank value falls back to
 that. To ship a rebranded build (e.g. `"Bingle Client"` or `"Bingler"`), change `app_name` and
 rebuild. It sets:

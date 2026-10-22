@@ -1,26 +1,35 @@
 #!/usr/bin/env bash
 #
-# Shared helper: materialise the canonical node config the app bundles.
+# Shared helper: materialise the canonical configs the app bundles.
 #
-# The app always loads a network-agnostic `nodely_node.json`; this helper copies
-# the selected mainnet/testnet source onto that name at the project root, which
-# both the iOS bundle and the Android generated assets are built from. Source it
-# and call:
+# The app always loads a network-agnostic `nodely_node.json` and
+# `application_build_config.json`; this helper writes both at the project root,
+# which both the iOS bundle and the Android generated assets are built from.
+# Source it and call:
 #
-#   select_network <mainnet|testnet> <project_dir>
+#   select_network <mainnet|testnet> <project_dir> [appstore|development] [prepaid|self_funded]
 #
-# Defaults to mainnet when the network is empty/unset.
+# The network defaults to mainnet and the flavour to development (issue #106).
+#
+# The application build config is two files merged:
+#   - application_build_config_<staging|deployed>.json: the deployment
+#     environment's endpoints and values (testnet builds ship the staging stack,
+#     mainnet builds the deployed stack);
+#   - application_build_flavour_<appstore|development>.json: the funding mode
+#     (prepaid or self-funded), the APNs environment, and every messaging and
+#     safety policy. A key may be in only one of the two files.
+# The App Store flavour is MainNet-only and always prepaid. A development build
+# may override its funding mode (e.g. prepaid on TestNet, to test app-store
+# registration against staging).
 
 select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
+  local flavour="${3:-development}"
+  local funding="${4:-}"
   local source_file
   local build_config_source
 
-  # The application build config (notify gateway etc.) is keyed by deployment
-  # environment, not network: testnet builds ship the staging stack, mainnet
-  # builds the deployed stack. Kept parallel to the node config so both are
-  # materialised together.
   case "$network" in
     testnet)
       source_file="nodely_staging_testnet_node.json"
@@ -36,6 +45,32 @@ select_network() {
       ;;
   esac
 
+  case "$flavour" in
+    appstore)
+      if [[ "$network" != "mainnet" ]]; then
+        echo "Error: the App Store flavour is MainNet only (got '$network')." >&2
+        return 1
+      fi
+      if [[ -n "$funding" ]]; then
+        echo "Error: the App Store flavour is always prepaid; --funding applies to development builds only." >&2
+        return 1
+      fi
+      ;;
+    development) ;;
+    *)
+      echo "Error: unknown flavour '$flavour' (expected 'appstore' or 'development')." >&2
+      return 1
+      ;;
+  esac
+
+  case "$funding" in
+    ''|prepaid|self_funded) ;;
+    *)
+      echo "Error: unknown funding mode '$funding' (expected 'prepaid' or 'self_funded')." >&2
+      return 1
+      ;;
+  esac
+
   local source_path="$project_dir/$source_file"
   if [[ ! -f "$source_path" ]]; then
     echo "Error: node config source not found: $source_path" >&2
@@ -43,10 +78,32 @@ select_network() {
   fi
 
   local build_config_path="$project_dir/$build_config_source"
-  if [[ ! -f "$build_config_path" ]]; then
-    echo "Error: application build config source not found: $build_config_path" >&2
-    return 1
-  fi
+  local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
+  local path
+  for path in "$build_config_path" "$flavour_path"; do
+    if [[ ! -f "$path" ]]; then
+      echo "Error: application build config source not found: $path" >&2
+      return 1
+    fi
+  done
+
+  # Merge before copying anything, so a bad merge leaves the previous configs in place.
+  node -e '
+    const fs = require("fs");
+    const [environmentPath, flavourPath, outPath, funding] = process.argv.slice(1);
+    const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
+    const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
+    const both = Object.keys(flavour).filter(key => key in environment);
+    if (both.length > 0) {
+      console.error(`Error: ${both.join(", ")} set in both ${environmentPath} and ${flavourPath}.`);
+      process.exit(1);
+    }
+    const merged = { ...environment, ...flavour };
+    if (funding) {
+      merged.funding_mode = funding;
+    }
+    fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
@@ -54,11 +111,10 @@ select_network() {
   # (../nodely_node.json, ../application_build_config.json), Android via the
   # copyNodeConfigToGeneratedAssets task in android/app/build.gradle.
   cp "$source_path" "$project_dir/nodely_node.json"
-  cp "$build_config_path" "$project_dir/application_build_config.json"
 
   # Remove copies older versions of this helper wrote into the Android source
   # assets, which would clash with the generated assets.
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
-  echo "Selected '$network' network (node: $source_file, build config: $build_config_source)."
+  echo "Selected '$network' network, '$flavour' flavour, funding: ${funding:-flavour default} (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
 }

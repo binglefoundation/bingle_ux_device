@@ -40,6 +40,7 @@ describe('application build config loader', () => {
     });
 
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
+      fundingMode: 'prepaid',
       notifyGatewayUrl: 'https://gw.example/dev',
       env: 'production',
       notifyPolicy: 'DefaultOn',
@@ -151,6 +152,7 @@ describe('application build config loader', () => {
     });
 
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
+      fundingMode: 'prepaid',
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
@@ -176,6 +178,7 @@ describe('application build config loader', () => {
     });
 
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
+      fundingMode: 'prepaid',
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
@@ -190,6 +193,28 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+    });
+  });
+  it('reads the funding mode, failing closed to prepaid', async () => {
+    const selfFunded = setup({
+      readFile: async () => JSON.stringify({ funding_mode: 'self_funded' }),
+    });
+    await expect(
+      selfFunded.loadApplicationBuildConfig(),
+    ).resolves.toMatchObject({ fundingMode: 'selfFunded' });
+
+    const prepaid = setup({
+      readFile: async () => JSON.stringify({ funding_mode: 'prepaid' }),
+    });
+    await expect(prepaid.loadApplicationBuildConfig()).resolves.toMatchObject({
+      fundingMode: 'prepaid',
+    });
+
+    const unknown = setup({
+      readFile: async () => JSON.stringify({ funding_mode: 'free' }),
+    });
+    await expect(unknown.loadApplicationBuildConfig()).resolves.toMatchObject({
+      fundingMode: 'prepaid',
     });
   });
 });

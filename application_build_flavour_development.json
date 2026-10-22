@@ -1,0 +1,11 @@
+{
+  "funding_mode": "self_funded",
+  "env": "sandbox",
+  "notify_policy": "DefaultOn",
+  "store_and_forward_policy": "DefaultOff",
+  "store_and_forward_control": "show",
+  "content_filter_policy": "DefaultOn",
+  "reporting_policy": "DefaultOn",
+  "eula_policy": "DefaultOn",
+  "local_block_policy": "DefaultOn"
+}
