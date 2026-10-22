@@ -7,6 +7,7 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/run_ios.sh [--rebuild] [--no-build] [--network mainnet|testnet]
+#                           [--flavour appstore|development] [--funding prepaid|self_funded]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands. --flavour appstore|development
