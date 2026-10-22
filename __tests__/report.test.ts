@@ -178,6 +178,7 @@ describe('report', () => {
       jest
         .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
         .mockResolvedValue({
+          fundingMode: 'selfFunded',
           notifyGatewayUrl: null,
           env: 'sandbox',
           notifyPolicy: 'DefaultOn',

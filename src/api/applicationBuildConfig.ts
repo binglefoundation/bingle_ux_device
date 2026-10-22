@@ -43,7 +43,16 @@ const VALID_POLICIES: ReadonlySet<string> = new Set([
  */
 export type ControlVisibility = 'show' | 'hide';
 
+/**
+ * How a new account is funded (issue #106): `prepaid` through app-store
+ * registration (no Algo funding shown; the App Store flavour), or `selfFunded`
+ * by the user topping up their own address (development builds).
+ */
+export type FundingMode = 'prepaid' | 'selfFunded';
+
 export interface ApplicationBuildConfig {
+  // Build-time funding mode (#106), from the flavour overlay.
+  fundingMode: FundingMode;
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
   // APNs environment for /register (and the gateway's push target).
@@ -83,8 +92,10 @@ export interface ApplicationBuildConfig {
 // Safe fallback when the bundled config is missing or unreadable: notify on but
 // dormant (no gateway URL), store-and-forward off, so a config problem never
 // crashes the app or sends production traffic. The content filter fails closed
-// (On) so a config problem can't ship an App Store build without it.
+// (On) so a config problem can't ship an App Store build without it, and so does
+// the funding mode (prepaid), so it can't show Algo funding in one either.
 const DORMANT: ApplicationBuildConfig = {
+  fundingMode: 'prepaid',
   notifyGatewayUrl: null,
   env: 'sandbox',
   notifyPolicy: 'DefaultOn',
@@ -144,6 +155,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
   try {
     const raw = await readBuildConfigJson();
     const parsed = JSON.parse(raw) as {
+      funding_mode?: unknown;
       notify_gateway_url?: unknown;
       env?: unknown;
       notify_on_giveup?: unknown;
@@ -166,6 +178,9 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
     const legacyNotifyDefault: MessagingPolicy =
       parsed.notify_on_giveup === false ? 'DefaultOff' : 'DefaultOn';
     cached = {
+      // Anything but an explicit self_funded is prepaid (fail closed).
+      fundingMode:
+        parsed.funding_mode === 'self_funded' ? 'selfFunded' : 'prepaid',
       notifyGatewayUrl: parseNullableString(parsed.notify_gateway_url),
       env: parsed.env === 'production' ? 'production' : 'sandbox',
       notifyPolicy: parsePolicy(parsed.notify_policy, legacyNotifyDefault),

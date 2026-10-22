@@ -19,6 +19,10 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import ReportScreen from './src/screens/ReportScreen';
 import TermsScreen from './src/screens/TermsScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
+import {
+  type FundingMode,
+  loadApplicationBuildConfig,
+} from './src/api/applicationBuildConfig';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
@@ -47,6 +51,9 @@ function App() {
   // Whether the Terms of Use must be accepted before the app can be used
   // (issue #35); null until resolved.
   const [termsRequired, setTermsRequired] = useState<boolean | null>(null);
+  // The build's funding mode (#106), which decides what activation shows. The
+  // loader never rejects; a config it can't read is prepaid (fail closed).
+  const [fundingMode, setFundingMode] = useState<FundingMode | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
   // foreground/background transition from the transient 'inactive' flickers iOS
@@ -215,6 +222,18 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
+    loadApplicationBuildConfig().then(config => {
+      if (!cancelled) {
+        setFundingMode(config.fundingMode);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
     termsAcceptanceRequired()
       .then(required => {
         if (!cancelled) {
@@ -276,7 +295,9 @@ function App() {
           <TermsScreen onAccepted={() => setTermsRequired(false)} />
         ) : blockchainError ? (
           <BlockchainErrorScreen onRecovered={checkActivation} />
-        ) : isActivated === null || termsRequired === null ? (
+        ) : isActivated === null ||
+          termsRequired === null ||
+          fundingMode === null ? (
           <SafeAreaView
             style={[
               styles.loadingContainer,
@@ -297,6 +318,7 @@ function App() {
             <ActivationScreen
               onActivated={handleActivated}
               onBlockchainError={() => setBlockchainError(true)}
+              fundingMode={fundingMode}
             />
           </NavigationContainer>
         ) : (
