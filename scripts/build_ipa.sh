@@ -189,5 +189,9 @@ if [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; then
 fi
 
 echo ""
-echo "Done. To install later on a registered device:"
-echo "  xcrun devicectl device install app --device <UDID> \"$IPA_PATH\""
+if [[ "$FLAVOUR" == "appstore" ]]; then
+  echo "Done. Upload it to App Store Connect with Transporter (or Xcode Organizer), then distribute it with TestFlight."
+else
+  echo "Done. To install later on a registered device:"
+  echo "  xcrun devicectl device install app --device <UDID> \"$IPA_PATH\""
+fi
