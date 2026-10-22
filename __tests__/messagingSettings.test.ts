@@ -13,6 +13,7 @@ import {
 const buildConfig = (
   over: Partial<ApplicationBuildConfig>,
 ): ApplicationBuildConfig => ({
+  fundingMode: 'selfFunded',
   notifyGatewayUrl: 'https://gw.example',
   env: 'sandbox',
   notifyPolicy: 'DefaultOff',

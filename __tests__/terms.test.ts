@@ -14,6 +14,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
   jest
     .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
     .mockResolvedValue({
+      fundingMode: 'selfFunded',
       notifyGatewayUrl: null,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',

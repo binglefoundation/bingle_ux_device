@@ -6,23 +6,38 @@ device being tethered to your Metro dev server.
 
 The build is driven by **`scripts/build_ipa.sh`** (`npm run build:ipa`). It archives a
 **Release** build (so the JS bundle and the selected network config are baked in) and exports
-a **development**-signed `.ipa` to `deliverables/`.
+a signed `.ipa` to `deliverables/`, in one of two **flavours** (issue #106):
 
-Development signing (rather than Ad Hoc) is deliberate: it gives the app the
-`aps-environment: development` entitlement, so it registers for **sandbox** Apple Push
-Notification service (APNs) tokens, which is what the notify gateway targets. An Ad Hoc or
-distribution build gets production tokens, which the gateway rejects as `BadDeviceToken`.
+| | `development` (default) | `appstore` |
+|---|---|---|
+| For | testing on registered devices | TestFlight and the App Store |
+| Network | mainnet or testnet | mainnet only |
+| New accounts | self-funded (the Algo funding screen); `--funding prepaid` for app-store registration | prepaid (app-store registration), fixed |
+| Settings | every option open (user-adjustable) | every option locked ("Set by this build") |
+| Signing | development | App Store Connect |
+| Apple Push Notification service (APNs) | sandbox tokens | production tokens |
+
+Development signing gives the app the `aps-environment: development` entitlement, so it
+registers for **sandbox** APNs tokens, which is what the notify gateway targets. An App Store
+Connect build gets production tokens, which the gateway rejects as `BadDeviceToken` until it
+targets production APNs.
+
+The flavour's settings live in `application_build_flavour_<appstore|development>.json`, merged
+with the network's `application_build_config_<staging|deployed>.json` by
+`scripts/select_network.sh` (see the README).
 
 > **iOS only.** Android is in development and unsupported (see the README).
 
 ## What you get
 
 ```
-deliverables/bingle_ios_<version>_<network>.ipa
+deliverables/bingle_ios_<version>_<network>[_<funding>].ipa    # development
+deliverables/bingle_ios_<version>_appstore.ipa                 # appstore
 ```
 
-e.g. `deliverables/bingle_ios_0.3.21_mainnet.ipa`. `<version>` comes from `package.json`, and
-`<network>` is whichever network was bundled (mainnet by default). `deliverables/` is
+e.g. `deliverables/bingle_ios_0.3.21_mainnet.ipa`, `bingle_ios_0.3.21_testnet_prepaid.ipa` or
+`bingle_ios_0.3.21_appstore.ipa`. `<version>` comes from `package.json`, and `<network>` is
+whichever network was bundled (mainnet by default). `deliverables/` is
 gitignored — `.ipa`s are build artifacts and should not be committed.
 
 ## Prerequisites
@@ -45,7 +60,18 @@ npm run build:ipa
 
 # Testnet
 npm run build:ipa -- --testnet          # or: -- --network testnet
+
+# Testnet, with app-store registration instead of the funding screen
+npm run build:ipa -- --testnet --funding prepaid
+
+# App Store (mainnet, prepaid, locked)
+npm run build:ipa -- --flavour appstore
 ```
+
+The App Store flavour refuses `--testnet`, `--funding` and `--install`. Upload its `.ipa` with
+Apple's Transporter app (or archive and upload from Xcode Organizer), then distribute it with
+TestFlight; see `APP_STORE_CONNECT.md` (#92). Its first export needs an Apple Distribution
+certificate, which automatic signing creates.
 
 The network is baked in at archive time, so **one `.ipa` = one network** — build separately if
 you need both. Signing uses **automatic** signing with `-allowProvisioningUpdates`, so Xcode
@@ -104,9 +130,8 @@ connect the device, and drag the `.ipa` onto it. Handy for non-developers doing 
 ### Option C — wider distribution
 
 For more than a handful of testers, or to avoid UDID management, prefer **TestFlight**
-instead: re-export with the App Store method and upload to App Store Connect, and
-testers install over the air via the TestFlight app. That's a different signing/distribution
-path than this script (which uses development signing) — see Apple's TestFlight docs.
+instead: build the App Store flavour (`npm run build:ipa -- --flavour appstore`), upload it to
+App Store Connect, and testers install over the air via the TestFlight app.
 
 ## Troubleshooting
 

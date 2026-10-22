@@ -61,6 +61,7 @@ describe('ActivationScreen', () => {
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
         <ActivationScreen
+          fundingMode="selfFunded"
           onActivated={onActivated}
           onBlockchainError={onBlockchainError}
         />,
@@ -161,6 +162,7 @@ describe('ActivationScreen', () => {
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
         <ActivationScreen
+          fundingMode="selfFunded"
           onActivated={onActivated}
           onBlockchainError={onBlockchainError}
         />,
@@ -228,6 +230,7 @@ describe('ActivationScreen', () => {
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
         <ActivationScreen
+          fundingMode="selfFunded"
           onActivated={onActivated}
           onBlockchainError={onBlockchainError}
         />,
@@ -294,6 +297,7 @@ describe('ActivationScreen', () => {
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
         <ActivationScreen
+          fundingMode="selfFunded"
           onActivated={onActivated}
           onBlockchainError={onBlockchainError}
         />,
@@ -355,6 +359,7 @@ describe('ActivationScreen', () => {
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
         <ActivationScreen
+          fundingMode="selfFunded"
           onActivated={onActivated}
           onBlockchainError={onBlockchainError}
         />,
