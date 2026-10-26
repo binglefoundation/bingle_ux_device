@@ -14,7 +14,7 @@ a signed `.ipa` to `deliverables/`, in one of two **flavours** (issue #106):
 | Network | mainnet or testnet | mainnet only |
 | New accounts | self-funded (the Algo funding screen); `--funding prepaid` for app-store registration | prepaid (app-store registration), fixed |
 | Settings | every option open (user-adjustable) | every option locked ("Set by this build") |
-| Bundle ID | `com.bingle.bingle-ux.ios` | `com.creatotronik.bingler` |
+| Bundle ID | `com.bingle.bingle-ux.ios`; `com.creatotronik.bingler` with `--funding prepaid` | `com.creatotronik.bingler` |
 | Signing | development | App Store Connect |
 | Apple Push Notification service (APNs) | sandbox tokens | production tokens |
 

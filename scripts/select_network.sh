@@ -20,7 +20,9 @@
 #     self-funded), the APNs environment, and every messaging and safety
 #     policy. A key may be in only one of the two files.
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
-# which the Xcode project includes (issue #111).
+# which the Xcode project includes (issue #111). A prepaid build always takes the
+# App Store flavour's app IDs: the registration product belongs to that App Store
+# Connect app, and the registration service accepts only that bundle ID.
 # The App Store flavour is MainNet-only and always prepaid. A development build
 # may override its funding mode (e.g. prepaid on TestNet, to test app-store
 # registration against staging).
@@ -94,7 +96,7 @@ select_network() {
   node -e '
     const fs = require("fs");
     const path = require("path");
-    const [environmentPath, flavourPath, outPath, funding, xcconfigPath] = process.argv.slice(1);
+    const [environmentPath, flavourPath, outPath, funding, xcconfigPath, appstorePath] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
     const both = Object.keys(flavour).filter(key => key in environment);
@@ -105,6 +107,11 @@ select_network() {
     const merged = { ...environment, ...flavour };
     if (funding) {
       merged.funding_mode = funding;
+    }
+    if (merged.funding_mode === "prepaid" && flavourPath !== appstorePath) {
+      const appstore = JSON.parse(fs.readFileSync(appstorePath, "utf8"));
+      merged.ios_bundle_id = appstore.ios_bundle_id;
+      merged.android_application_id = appstore.android_application_id;
     }
     const ids = {
       ios_bundle_id: /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/,
@@ -119,7 +126,7 @@ select_network() {
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
     fs.writeFileSync(xcconfigPath, `// Written by scripts/select_network.sh from ${path.basename(flavourPath)}; do not edit.\nBINGLE_BUNDLE_ID = ${merged.ios_bundle_id}\n`);
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" "$project_dir/ios/BuildFlavour.generated.xcconfig" || return 1
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/application_build_flavour_appstore.json" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 

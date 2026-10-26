@@ -187,12 +187,26 @@ describe('select_network', () => {
     },
   );
 
-  it('lets a development build be prepaid', () => {
+  it('lets a development build be prepaid, with the App Store app IDs', () => {
     const dir = scratch();
     select(dir, 'testnet', 'development', 'prepaid');
     expect(merged(dir)).toMatchObject({
       funding_mode: 'prepaid',
       env: 'sandbox',
+      ios_bundle_id: 'com.creatotronik.bingler',
+      android_application_id: 'com.creatotronik.bingler',
+    });
+    expect(xcconfig(dir)).toContain(
+      'BINGLE_BUNDLE_ID = com.creatotronik.bingler\n',
+    );
+  });
+
+  it('keeps the development app IDs for a self-funded development build', () => {
+    const dir = scratch();
+    select(dir, 'testnet', 'development', 'self_funded');
+    expect(merged(dir)).toMatchObject({
+      ios_bundle_id: 'com.bingle.bingle-ux.ios',
+      android_application_id: 'com.bingle_ux',
     });
   });
 
