@@ -21,10 +21,9 @@
 const { execFileSync } = require('child_process');
 
 // GHSA id -> justification. See binglefoundation/bingle_ux_rn#54.
-const ALLOWLIST = {
-  'GHSA-vfj7-8cjw-p6xm':
-    'braces stack-exhaustion DoS on deeply nested patterns; via micromatch in metro-file-map and the React Native CLI (build-time only). No fixed release: 3.0.3 is the latest and is affected. Tracked in #54 and #60.',
-};
+// Currently empty: the braces advisory (GHSA-vfj7-8cjw-p6xm) is no longer
+// reported against braces 3.0.3, so its entry was pruned.
+const ALLOWLIST = {};
 
 const BLOCKING = new Set(['high', 'critical']);
 
