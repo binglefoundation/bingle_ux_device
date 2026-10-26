@@ -74,6 +74,24 @@ describe('build flavour files', () => {
     }
     expect(development.store_and_forward_control).toBe('show');
   });
+
+  it('give each flavour its own app IDs (issue #111)', () => {
+    expect(appstore.ios_bundle_id).toBe('com.creatotronik.bingler');
+    expect(appstore.android_application_id).toBe('com.creatotronik.bingler');
+    expect(development.ios_bundle_id).toBe('com.bingle.bingle-ux.ios');
+    expect(development.android_application_id).toBe('com.bingle_ux');
+  });
+
+  it('default the Xcode bundle ID to the development flavour', () => {
+    const xcconfig = readFileSync(
+      join(ROOT, 'ios/BuildFlavour.xcconfig'),
+      'utf8',
+    );
+    expect(xcconfig).toContain(
+      `BINGLE_BUNDLE_ID = ${development.ios_bundle_id}\n`,
+    );
+    expect(xcconfig).toContain('#include? "BuildFlavour.generated.xcconfig"');
+  });
 });
 
 describe('select_network', () => {
@@ -137,6 +155,37 @@ describe('select_network', () => {
       notify_policy: 'On',
     });
   });
+
+  const xcconfig = dir =>
+    readFileSync(join(dir, 'ios/BuildFlavour.generated.xcconfig'), 'utf8');
+
+  it.each([
+    ['development', ['testnet'], 'com.bingle.bingle-ux.ios'],
+    ['appstore', ['mainnet', 'appstore'], 'com.creatotronik.bingler'],
+  ])('writes the %s bundle ID for Xcode', (_flavour, args, bundleId) => {
+    const dir = scratch();
+    select(dir, ...args);
+    expect(xcconfig(dir)).toContain(`BINGLE_BUNDLE_ID = ${bundleId}\n`);
+    expect(merged(dir).ios_bundle_id).toBe(bundleId);
+  });
+
+  it.each([['ios_bundle_id'], ['android_application_id']])(
+    'refuses a flavour without a valid %s',
+    key => {
+      const dir = scratch();
+      const path = join(dir, 'application_build_flavour_development.json');
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...read('application_build_flavour_development.json'),
+          [key]: 'not an id',
+        }),
+      );
+      expect(() => select(dir, 'testnet')).toThrow(
+        new RegExp(`${key} .* not a valid app ID`),
+      );
+    },
+  );
 
   it('lets a development build be prepaid', () => {
     const dir = scratch();

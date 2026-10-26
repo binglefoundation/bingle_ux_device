@@ -110,6 +110,20 @@ def brandedAppName = {
     return "Bingle"
 }()
 
+// The application ID (issue #111), from the build flavour's
+// `android_application_id` key in the materialised application_build_config.json.
+// Falls back to the development flavour's ID when the file or key is absent.
+def flavourApplicationId = {
+    def configFile = new File("${rootDir}/..", "application_build_config.json")
+    if (configFile.exists()) {
+        def id = new groovy.json.JsonSlurper().parse(configFile).android_application_id
+        if (id instanceof String && !id.trim().isEmpty()) {
+            return id.trim()
+        }
+    }
+    return "com.bingle_ux"
+}()
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -117,7 +131,7 @@ android {
 
     namespace "com.bingle_ux"
     defaultConfig {
-        applicationId "com.bingle_ux"
+        applicationId flavourApplicationId
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

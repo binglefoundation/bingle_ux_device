@@ -15,9 +15,12 @@
 #   - application_build_config_<staging|deployed>.json: the deployment
 #     environment's endpoints and values (testnet builds ship the staging stack,
 #     mainnet builds the deployed stack);
-#   - application_build_flavour_<appstore|development>.json: the funding mode
-#     (prepaid or self-funded), the APNs environment, and every messaging and
-#     safety policy. A key may be in only one of the two files.
+#   - application_build_flavour_<appstore|development>.json: the app IDs (iOS
+#     bundle ID and Android application ID), the funding mode (prepaid or
+#     self-funded), the APNs environment, and every messaging and safety
+#     policy. A key may be in only one of the two files.
+# The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
+# which the Xcode project includes (issue #111).
 # The App Store flavour is MainNet-only and always prepaid. A development build
 # may override its funding mode (e.g. prepaid on TestNet, to test app-store
 # registration against staging).
@@ -90,7 +93,8 @@ select_network() {
   # Merge before copying anything, so a bad merge leaves the previous configs in place.
   node -e '
     const fs = require("fs");
-    const [environmentPath, flavourPath, outPath, funding] = process.argv.slice(1);
+    const path = require("path");
+    const [environmentPath, flavourPath, outPath, funding, xcconfigPath] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
     const both = Object.keys(flavour).filter(key => key in environment);
@@ -102,8 +106,20 @@ select_network() {
     if (funding) {
       merged.funding_mode = funding;
     }
+    const ids = {
+      ios_bundle_id: /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/,
+      android_application_id: /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/,
+    };
+    for (const [key, pattern] of Object.entries(ids)) {
+      if (typeof merged[key] !== "string" || !pattern.test(merged[key])) {
+        console.error(`Error: ${key} in ${flavourPath} is missing or not a valid app ID.`);
+        process.exit(1);
+      }
+    }
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" || return 1
+    fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
+    fs.writeFileSync(xcconfigPath, `// Written by scripts/select_network.sh from ${path.basename(flavourPath)}; do not edit.\nBINGLE_BUNDLE_ID = ${merged.ios_bundle_id}\n`);
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" "$project_dir/ios/BuildFlavour.generated.xcconfig" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 

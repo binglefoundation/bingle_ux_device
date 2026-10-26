@@ -54,7 +54,6 @@ done
 
 source "$SCRIPT_DIR/metro_status.sh"
 METRO_PORT=8081
-APP_BUNDLE_ID="com.bingle.bingle-ux.ios"
 
 # A Metro already on the port decides two things. If it serves a different
 # checkout (e.g. the repo root rather than this worktree), the app would load
@@ -79,6 +78,8 @@ fi
 # Materialise the canonical node config for the selected network before building.
 source "$SCRIPT_DIR/select_network.sh"
 select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$FUNDING"
+# The selected flavour's bundle ID (issue #111).
+APP_BUNDLE_ID="$(node -p "require('$PROJECT_DIR/application_build_config.json').ios_bundle_id")"
 
 # Force the bundled network config to be re-copied on the next build. Xcode's
 # "Copy Bundle Resources" phase does not reliably notice that nodely_node.json /

@@ -198,8 +198,16 @@ The bundled `application_build_config.json` is two tracked files merged by
 
 - `application_build_config_<staging|deployed>.json`: the deployment environment's endpoints
   and values (testnet builds use staging, mainnet builds deployed);
-- `application_build_flavour_<appstore|development>.json`: `funding_mode`, the APNs environment
-  (`env`) and every messaging and safety policy.
+- `application_build_flavour_<appstore|development>.json`: the app IDs (`ios_bundle_id`,
+  `android_application_id`), `funding_mode`, the APNs environment (`env`) and every messaging
+  and safety policy.
+
+The app ID follows the flavour (issue #111): the App Store flavour builds as
+`com.creatotronik.bingler`, the development flavour as `com.bingle.bingle-ux.ios` on iOS and
+`com.bingle_ux` on Android. `select_network.sh` writes the iOS bundle ID to
+`ios/BuildFlavour.generated.xcconfig` (gitignored), which the Xcode project includes through
+`ios/BuildFlavour.xcconfig`, so Xcode builds use the last selected flavour too; with no
+generated file they use the development ID. Gradle reads the Android ID from the merged config.
 
 A key may be in only one of the two files; the merge refuses a duplicate. If the bundled config
 can't be read, the app treats the build as prepaid, so it can never show Algo funding by
