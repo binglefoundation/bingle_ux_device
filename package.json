@@ -24,6 +24,8 @@
     "test:ci": "jest --ci --runInBand"
   },
   "dependencies": {
+    "@noble/hashes": "^1.8.0",
+    "@pagopa/io-react-native-integrity": "^0.3.2",
     "@react-native-clipboard/clipboard": "^1.16.3",
     "@react-native/new-app-screen": "0.87.1",
     "@react-navigation/native": "^7.2.0",
@@ -35,6 +37,8 @@
     "react-native": "0.87.1",
     "react-native-bingle-jsi": "^0.3.25",
     "react-native-fs": "^2.20.0",
+    "react-native-iap": "^17.1.0",
+    "react-native-nitro-modules": "^0.37.1",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.28.0",
     "react-native-svg": "^15.15.4"
