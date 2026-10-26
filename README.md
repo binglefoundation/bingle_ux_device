@@ -205,8 +205,8 @@ The bundled `application_build_config.json` is two tracked files merged by
 The app ID follows the flavour (issue #111): the App Store flavour builds as
 `com.creatotronik.bingler`, the development flavour as `com.bingle.bingle-ux.ios` on iOS and
 `com.bingle_ux` on Android. A prepaid build (`--funding prepaid`) always uses the App Store IDs,
-because the registration product belongs to that App Store Connect app and the registration
-service accepts only that bundle ID. `select_network.sh` writes the iOS bundle ID to
+because its App Attest key and `AppTransaction` carry the bundle ID and the registration service
+accepts only the App Store one. `select_network.sh` writes the iOS bundle ID to
 `ios/BuildFlavour.generated.xcconfig` (gitignored), which the Xcode project includes through
 `ios/BuildFlavour.xcconfig`, so Xcode builds use the last selected flavour too; with no
 generated file they use the development ID. Gradle reads the Android ID from the merged config.

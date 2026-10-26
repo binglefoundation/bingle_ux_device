@@ -21,8 +21,8 @@
 #     policy. A key may be in only one of the two files.
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes (issue #111). A prepaid build always takes the
-# App Store flavour's app IDs: the registration product belongs to that App Store
-# Connect app, and the registration service accepts only that bundle ID.
+# App Store flavour's app IDs: its App Attest key and AppTransaction carry the
+# bundle ID, and the registration service accepts only the App Store one.
 # The App Store flavour is MainNet-only and always prepaid. A development build
 # may override its funding mode (e.g. prepaid on TestNet, to test app-store
 # registration against staging).
