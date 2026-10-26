@@ -101,18 +101,7 @@ jest.mock('@react-native-clipboard/clipboard', () => ({
 // The registration native modules (issue #90). Tests of src/registration/ios inject fakes into the
 // classes; these keep the native packages from loading under jest.
 jest.mock('react-native-iap', () => ({
-  ErrorCode: {
-    UserCancelled: 'user-cancelled',
-    Pending: 'pending',
-    DeferredPayment: 'deferred-payment',
-  },
   initConnection: jest.fn(async () => true),
-  fetchProducts: jest.fn(async () => []),
-  requestPurchase: jest.fn(async () => null),
-  purchaseUpdatedListener: jest.fn(() => ({ remove: jest.fn() })),
-  purchaseErrorListener: jest.fn(() => ({ remove: jest.fn() })),
-  finishTransaction: jest.fn(async () => undefined),
-  getPendingTransactionsIOS: jest.fn(async () => []),
   verifyAppOwnership: jest.fn(async () => ({
     status: 'unknown',
     storeId: 'apple',
