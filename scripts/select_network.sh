@@ -84,10 +84,10 @@ select_network() {
 
   local build_config_path="$project_dir/$build_config_source"
   local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
-  local path
-  for path in "$build_config_path" "$flavour_path"; do
-    if [[ ! -f "$path" ]]; then
-      echo "Error: application build config source not found: $path" >&2
+  local config_file
+  for config_file in "$build_config_path" "$flavour_path"; do
+    if [[ ! -f "$config_file" ]]; then
+      echo "Error: application build config source not found: $config_file" >&2
       return 1
     fi
   done
