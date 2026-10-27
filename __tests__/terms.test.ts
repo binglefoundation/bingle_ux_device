@@ -29,6 +29,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
       ...over,
     });
 

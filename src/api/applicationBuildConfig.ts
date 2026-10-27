@@ -89,6 +89,9 @@ export interface ApplicationBuildConfig {
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)
   communityGuidelinesUrl: string | null;
+  // The flavour's iOS bundle ID (#111), sent as the APNs topic in /register so
+  // the gateway pushes to this app; null when the bundle has none.
+  iosBundleId: string | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -112,6 +115,7 @@ const DORMANT: ApplicationBuildConfig = {
   eulaPolicy: 'On',
   localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
+  iosBundleId: null,
 };
 
 function parsePolicy(
@@ -173,6 +177,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       eula_policy?: unknown;
       local_block_policy?: unknown;
       community_guidelines_url?: unknown;
+      ios_bundle_id?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -206,6 +211,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       communityGuidelinesUrl: parseNullableString(
         parsed.community_guidelines_url,
       ),
+      iosBundleId: parseNullableString(parsed.ios_bundle_id),
     };
   } catch (e) {
     console.warn(

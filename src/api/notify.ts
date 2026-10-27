@@ -20,15 +20,19 @@ export interface RegisterEnvelope {
   iss: string;
   token: string;
   env: ApnsEnv;
+  // The APNs topic (the app's bundle ID, #111); omitted when there is none, so
+  // the gateway uses its default.
+  topic?: string;
   nonce: string;
   exp: number;
   sig: string;
 }
 
 // `bingle_jsi` (Rust, PR #52) surface used here. `signNotifyEnvelope` builds the
-// canonical `bingle-notify:v1` message (bodyHash = sha256(token + "\n" + env)
-// for register) from these fields and signs it with the active key using
-// Algorand's "MX" byte-signing prefix, returning the base64 signature.
+// canonical `bingle-notify:v1` message (for register, bodyHash =
+// sha256(token + "\n" + env), plus "\n" + topic when there is one) from these
+// fields and signs it with the active key using Algorand's "MX" byte-signing
+// prefix, returning the base64 signature.
 interface NotifyBridge {
   signNotifyEnvelope(
     route: string,
@@ -36,6 +40,7 @@ interface NotifyBridge {
     audience: string,
     token: string,
     env: string,
+    topic: string | null,
     nonce: string,
     exp: number,
   ): Promise<string>;
@@ -111,6 +116,8 @@ export async function registerPushToken(
     return;
   }
   const resolvedEnv = env ?? buildConfig.env;
+  // APNs is iOS-only, so only an iOS build has a topic to send.
+  const topic = Platform.OS === 'ios' ? buildConfig.iosBundleId : null;
 
   const { handle } = await bridge.keypairStatus();
   if (!handle) {
@@ -125,6 +132,7 @@ export async function registerPushToken(
     '', // audience: empty for register
     deviceToken,
     resolvedEnv,
+    topic,
     nonce,
     exp,
   );
@@ -133,6 +141,7 @@ export async function registerPushToken(
     iss: handle,
     token: deviceToken,
     env: resolvedEnv,
+    ...(topic !== null ? { topic } : {}),
     nonce,
     exp,
     sig,

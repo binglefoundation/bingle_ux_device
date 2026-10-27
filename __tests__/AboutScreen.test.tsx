@@ -33,6 +33,7 @@ const withGuidelinesUrl = (url: string | null) =>
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: url,
+      iosBundleId: null,
     });
 
 describe('AboutScreen', () => {

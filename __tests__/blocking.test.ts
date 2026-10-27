@@ -25,6 +25,7 @@ const config = (localBlockPolicy: ApplicationBuildConfig['localBlockPolicy']) =>
       eulaPolicy: 'On',
       localBlockPolicy,
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
 
 const pressAlertButton = (text: string) => {

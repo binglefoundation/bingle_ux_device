@@ -193,6 +193,7 @@ describe('report', () => {
           eulaPolicy: 'On',
           localBlockPolicy: 'On',
           communityGuidelinesUrl: null,
+          iosBundleId: null,
           ...over,
         });
 
