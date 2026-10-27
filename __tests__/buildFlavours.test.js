@@ -75,6 +75,11 @@ describe('build flavour files', () => {
     expect(development.store_and_forward_control).toBe('show');
   });
 
+  it('give each flavour its own app name (issue #111)', () => {
+    expect(appstore.app_name).toBe('Bingler');
+    expect(development.app_name).toBe('Bingle Client');
+  });
+
   it('give each flavour its own app IDs (issue #111)', () => {
     expect(appstore.ios_bundle_id).toBe('com.creatotronik.bingler');
     expect(appstore.android_application_id).toBe('com.creatotronik.bingler');
@@ -187,10 +192,38 @@ describe('select_network', () => {
     },
   );
 
+  it.each([
+    ['development', ['testnet'], 'Bingle Client'],
+    ['appstore', ['mainnet', 'appstore'], 'Bingler'],
+  ])('names the %s build', (_flavour, args, name) => {
+    const dir = scratch();
+    select(dir, ...args);
+    expect(merged(dir).app_name).toBe(name);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['blank', '  '],
+  ])('refuses a flavour with a %s app_name', (_label, value) => {
+    const dir = scratch();
+    const path = join(dir, 'application_build_flavour_development.json');
+    writeFileSync(
+      path,
+      JSON.stringify({
+        ...read('application_build_flavour_development.json'),
+        app_name: value,
+      }),
+    );
+    expect(() => select(dir, 'testnet')).toThrow(
+      /app_name .* missing or blank/,
+    );
+  });
+
   it('lets a development build be prepaid, with the App Store app IDs', () => {
     const dir = scratch();
     select(dir, 'testnet', 'development', 'prepaid');
     expect(merged(dir)).toMatchObject({
+      app_name: 'Bingle Client',
       funding_mode: 'prepaid',
       env: 'sandbox',
       ios_bundle_id: 'com.creatotronik.bingler',

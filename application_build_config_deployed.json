@@ -1,5 +1,4 @@
 {
-  "app_name": "Bingle",
   "notify_gateway_url": "https://ign99w4962.execute-api.us-east-1.amazonaws.com/prod",
   "sidewinder_node_url": null,
   "sidewinder_token": null,

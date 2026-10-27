@@ -217,12 +217,16 @@ mistake.
 
 ### Branding (app name)
 
-The app's name is set at build time by the `app_name` key of the application build config
-(`application_build_config_staging.json` for testnet, `application_build_config_deployed.json` for
-mainnet), which `scripts/select_network.sh` merges into the gitignored
-`application_build_config.json`. It defaults to `"Bingle"`; a missing or blank value falls back to
-that. To ship a rebranded build (e.g. `"Bingle Client"` or `"Bingler"`), change `app_name` and
-rebuild. It sets:
+The app's name is set at build time by the `app_name` key of the build flavour file, which
+`scripts/select_network.sh` merges into the gitignored `application_build_config.json`:
+
+| Flavour | Name |
+|---|---|
+| `appstore` | Bingler |
+| `development` (including `--funding prepaid`) | Bingle Client |
+
+The merge refuses a flavour with a missing or blank `app_name`; with no merged config (a fresh
+checkout), the development name applies. It sets:
 
 - the home-screen name — on iOS via the "Apply app branding" build phase (`CFBundleDisplayName`),
   on Android via the generated `app_name` string resource in `android/app/build.gradle`;

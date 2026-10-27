@@ -1,4 +1,5 @@
 {
+  "app_name": "Bingle Client",
   "ios_bundle_id": "com.bingle.bingle-ux.ios",
   "android_application_id": "com.bingle_ux",
   "funding_mode": "self_funded",

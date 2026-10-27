@@ -95,9 +95,10 @@ tasks.register("copyNodeConfigToGeneratedAssets", Copy) {
     into(generatedNodeConfigAssetsDir)
 }
 
-// The app's home-screen name (issue #46), from the `app_name` key of the
-// materialised application_build_config.json; see src/branding.ts. Falls back
-// to "Bingle" when the file or key is absent at configuration time (the copy
+// The app's home-screen name (issues #46, #111), from the build flavour's
+// `app_name` key in the materialised application_build_config.json; see
+// src/branding.ts. Falls back to the development flavour's "Bingle Client"
+// when the file or key is absent at configuration time (the copy
 // task above fails the build later if the file is genuinely missing).
 def brandedAppName = {
     def configFile = new File("${rootDir}/..", "application_build_config.json")
@@ -107,7 +108,7 @@ def brandedAppName = {
             return name.trim()
         }
     }
-    return "Bingle"
+    return "Bingle Client"
 }()
 
 // The application ID (issue #111), from the build flavour's

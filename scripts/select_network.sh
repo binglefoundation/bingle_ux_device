@@ -15,14 +15,15 @@
 #   - application_build_config_<staging|deployed>.json: the deployment
 #     environment's endpoints and values (testnet builds ship the staging stack,
 #     mainnet builds the deployed stack);
-#   - application_build_flavour_<appstore|development>.json: the app IDs (iOS
-#     bundle ID and Android application ID), the funding mode (prepaid or
-#     self-funded), the APNs environment, and every messaging and safety
-#     policy. A key may be in only one of the two files.
+#   - application_build_flavour_<appstore|development>.json: the app name, the
+#     app IDs (iOS bundle ID and Android application ID), the funding mode
+#     (prepaid or self-funded), the APNs environment, and every messaging and
+#     safety policy. A key may be in only one of the two files.
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes (issue #111). A prepaid build always takes the
 # App Store flavour's app IDs: its App Attest key and AppTransaction carry the
-# bundle ID, and the registration service accepts only the App Store one.
+# bundle ID, and the registration service accepts only the App Store one. It
+# keeps its own flavour's name, so a development build is always "Bingle Client".
 # The App Store flavour is MainNet-only and always prepaid. A development build
 # may override its funding mode (e.g. prepaid on TestNet, to test app-store
 # registration against staging).
@@ -122,6 +123,10 @@ select_network() {
         console.error(`Error: ${key} in ${flavourPath} is missing or not a valid app ID.`);
         process.exit(1);
       }
+    }
+    if (typeof merged.app_name !== "string" || merged.app_name.trim() === "") {
+      console.error(`Error: app_name in ${flavourPath} is missing or blank.`);
+      process.exit(1);
     }
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });

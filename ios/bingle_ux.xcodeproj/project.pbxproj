@@ -236,7 +236,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Set the home-screen name from app_name in the materialised build config (issue #46).\nCONFIG=\"${SRCROOT}/../application_build_config.json\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nNAME=\"$(/usr/bin/plutil -extract app_name raw -o - \"$CONFIG\" 2>/dev/null || true)\"\nif [ -z \"$NAME\" ]; then\n  NAME=\"Bingle\"\nfi\n/usr/bin/plutil -replace CFBundleDisplayName -string \"$NAME\" \"$PLIST\"\n";
+			shellScript = "# Set the home-screen name from the flavour's app_name in the materialised build config (issues #46, #111).\nCONFIG=\"${SRCROOT}/../application_build_config.json\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nNAME=\"$(/usr/bin/plutil -extract app_name raw -o - \"$CONFIG\" 2>/dev/null || true)\"\nif [ -z \"$NAME\" ]; then\n  NAME=\"Bingle Client\"\nfi\n/usr/bin/plutil -replace CFBundleDisplayName -string \"$NAME\" \"$PLIST\"\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
