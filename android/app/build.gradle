@@ -97,7 +97,7 @@ tasks.register("copyNodeConfigToGeneratedAssets", Copy) {
 
 // The app's home-screen name (issues #46, #111), from the build flavour's
 // `app_name` key in the materialised application_build_config.json; see
-// src/branding.ts. Falls back to the development flavour's "Bingle Client"
+// src/branding.ts. Falls back to the generic flavour's "Bingle Client"
 // when the file or key is absent at configuration time (the copy
 // task above fails the build later if the file is genuinely missing).
 def brandedAppName = {
@@ -113,7 +113,7 @@ def brandedAppName = {
 
 // The application ID (issue #111), from the build flavour's
 // `android_application_id` key in the materialised application_build_config.json.
-// Falls back to the development flavour's ID when the file or key is absent.
+// Falls back to the generic flavour's ID when the file or key is absent.
 def flavourApplicationId = {
     def configFile = new File("${rootDir}/..", "application_build_config.json")
     if (configFile.exists()) {

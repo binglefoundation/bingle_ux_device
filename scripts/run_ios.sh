@@ -7,12 +7,13 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/run_ios.sh [--rebuild] [--no-build] [--network mainnet|testnet]
-#                           [--flavour appstore|development] [--funding prepaid|self_funded]
+#                           [--flavour generic|bingler]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
-# --mainnet / --testnet are accepted as shorthands. --flavour appstore|development
-# (default development) and --funding prepaid|self_funded pick the build flavour
-# and funding mode (issue #106; see scripts/select_network.sh).
+# --mainnet / --testnet are accepted as shorthands. --flavour generic|bingler
+# (default generic) picks the product: "Bingle Client", self-funded and open,
+# or "Bingler", prepaid and locked (issues #106, #111; see
+# scripts/select_network.sh). Both use development signing.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -23,8 +24,7 @@ REBUILD=false
 NO_BUILD=false
 VERBOSE=false
 NETWORK="mainnet"
-FLAVOUR="development"
-FUNDING=""
+FLAVOUR="generic"
 RUN_IOS_ARGS=()
 
 # Force a writable project-local temp dir for Metro/Jest cache files.
@@ -45,8 +45,6 @@ while [[ $# -gt 0 ]]; do
     --network=*) NETWORK="${1#*=}" ;;
     --flavour) shift; FLAVOUR="${1:-}" ;;
     --flavour=*) FLAVOUR="${1#*=}" ;;
-    --funding) shift; FUNDING="${1:-}" ;;
-    --funding=*) FUNDING="${1#*=}" ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
   esac
   shift
@@ -77,7 +75,7 @@ fi
 
 # Materialise the canonical node config for the selected network before building.
 source "$SCRIPT_DIR/select_network.sh"
-select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$FUNDING"
+select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR"
 # The selected flavour's bundle ID (issue #111).
 APP_BUNDLE_ID="$(node -p "require('$PROJECT_DIR/application_build_config.json').ios_bundle_id")"
 

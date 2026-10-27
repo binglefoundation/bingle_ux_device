@@ -181,52 +181,48 @@ How it works:
 To switch networks, re-run with the desired flag (a rebuild is required so the newly selected
 config is bundled).
 
-### Build flavours (App Store / development)
+### Build flavours (generic / bingler)
 
-Next to the network, each build has a **flavour** (issue #106), chosen with `--flavour` on
-`run:ios`, `run:android` and `build:ipa` (default `development`):
+Next to the network, each build has a **flavour**, the product it builds (issues #106, #111),
+chosen with `--flavour` on `run:ios`, `run:android` and `build:ipa` (default `generic`):
 
-- **`development`:** new accounts are self-funded (the Algo funding screen) and every setting is
-  open. `--funding prepaid` switches a development build to app-store registration, e.g. to test
-  it against staging on testnet.
-- **`appstore`:** mainnet only, always prepaid (app-store registration, no Algo funding shown),
-  and every setting locked ("Set by this build"), with the safety features (content filter,
-  reporting, Terms, blocking) on.
+| | `generic` | `bingler` |
+|---|---|---|
+| Name | Bingle Client | Bingler |
+| iOS bundle ID | `com.bingle.bingle-ux.ios` | `com.creatotronik.bingler` |
+| Android application ID | `com.bingle_ux` | `com.creatotronik.bingler` |
+| New accounts | self-funded (the Algo funding screen) | prepaid (app-store registration, no Algo funding shown) |
+| Settings | every setting open | every setting locked ("Set by this build"), with the safety features (content filter, reporting, Terms, blocking) on, to meet App Store requirements |
+
+Either flavour runs on either network, on a simulator or a device. Separately, the **signing**
+decides how the build is distributed and which APNs environment (`env`) the app registers with:
+development signing (simulators, `run:ios`, a development `.ipa`) uses sandbox, and an App Store
+Connect upload (`build:ipa -- --flavour bingler --appstore`, MainNet only) uses production.
 
 The bundled `application_build_config.json` is two tracked files merged by
-`scripts/select_network.sh`:
+`scripts/select_network.sh`, plus `env` from the signing:
 
 - `application_build_config_<staging|deployed>.json`: the deployment environment's endpoints
   and values (testnet builds use staging, mainnet builds deployed);
-- `application_build_flavour_<appstore|development>.json`: the app IDs (`ios_bundle_id`,
-  `android_application_id`), `funding_mode`, the APNs environment (`env`) and every messaging
-  and safety policy.
+- `application_build_flavour_<generic|bingler>.json`: the app name (`app_name`), the app IDs
+  (`ios_bundle_id`, `android_application_id`), `funding_mode` and every messaging and safety
+  policy.
 
-The app ID follows the flavour (issue #111): the App Store flavour builds as
-`com.creatotronik.bingler`, the development flavour as `com.bingle.bingle-ux.ios` on iOS and
-`com.bingle_ux` on Android. A prepaid build (`--funding prepaid`) always uses the App Store IDs,
-because its App Attest key and `AppTransaction` carry the bundle ID and the registration service
-accepts only the App Store one. `select_network.sh` writes the iOS bundle ID to
-`ios/BuildFlavour.generated.xcconfig` (gitignored), which the Xcode project includes through
-`ios/BuildFlavour.xcconfig`, so Xcode builds use the last selected flavour too; with no
-generated file they use the development ID. Gradle reads the Android ID from the merged config.
-
-A key may be in only one of the two files; the merge refuses a duplicate. If the bundled config
-can't be read, the app treats the build as prepaid, so it can never show Algo funding by
+A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
+It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
+config can't be read, the app treats the build as prepaid, so it can never show Algo funding by
 mistake.
+
+`select_network.sh` writes the iOS bundle ID to `ios/BuildFlavour.generated.xcconfig`
+(gitignored), which the Xcode project includes through `ios/BuildFlavour.xcconfig`, so Xcode
+builds use the last selected flavour too; with no generated file they use the generic ID. Gradle
+reads the Android ID from the merged config. A bingler build's App Attest key and
+`AppTransaction` carry its bundle ID, which is the one the registration service expects.
 
 ### Branding (app name)
 
-The app's name is set at build time by the `app_name` key of the build flavour file, which
-`scripts/select_network.sh` merges into the gitignored `application_build_config.json`:
-
-| Flavour | Name |
-|---|---|
-| `appstore` | Bingler |
-| `development` (including `--funding prepaid`) | Bingle Client |
-
-The merge refuses a flavour with a missing or blank `app_name`; with no merged config (a fresh
-checkout), the development name applies. It sets:
+The flavour's `app_name` sets the app's name (Bingle Client or Bingler; with no merged config, as
+in a fresh checkout, Bingle Client):
 
 - the home-screen name — on iOS via the "Apply app branding" build phase (`CFBundleDisplayName`),
   on Android via the generated `app_name` string resource in `android/app/build.gradle`;

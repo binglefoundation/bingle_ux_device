@@ -25,11 +25,11 @@ describe('resolveAppName', () => {
 });
 
 describe('APP_NAME', () => {
-  it('falls back to the development flavour name', () => {
+  it('falls back to the generic flavour name', () => {
     // jest maps application_build_config.json to the tracked staging
     // environment source, which carries no flavour keys such as app_name.
-    const development = require('../application_build_flavour_development.json');
-    expect(DEFAULT_APP_NAME).toBe(development.app_name);
+    const generic = require('../application_build_flavour_generic.json');
+    expect(DEFAULT_APP_NAME).toBe(generic.app_name);
     expect(APP_NAME).toBe(DEFAULT_APP_NAME);
   });
 });

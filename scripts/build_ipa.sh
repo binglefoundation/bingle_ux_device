@@ -6,19 +6,22 @@ set -euo pipefail
 # The archive is a Release build, so it embeds the JS bundle and the selected
 # network's config — no Metro and no rebuild needed to install it.
 #
-# Two flavours (issue #106):
-#   development (default): development-signed, self-funded unless
-#     --funding prepaid, every option open. Install it with `--install` onto
-#     registered devices. Written to
-#     deliverables/bingle_ios_<version>_<network>[_<funding>].ipa.
-#   appstore: App Store Connect-signed, MainNet, prepaid, every option locked.
-#     Upload it with Transporter or Xcode Organizer; it can't be installed
-#     directly. Written to deliverables/bingle_ios_<version>_appstore.ipa.
+# The flavour is the product (issues #106, #111; see scripts/select_network.sh):
+#   generic (default): "Bingle Client", self-funded, every option open.
+#   bingler: "Bingler", prepaid, every option locked to meet App Store
+#     requirements.
+#
+# By default the build is development-signed (sandbox APNs) and can be
+# installed with `--install` onto registered devices. It is written to
+# deliverables/bingle_ios_<version>_<flavour>_<network>.ipa.
+#
+# --appstore signs a bingler MainNet build for App Store Connect (production
+# APNs). Upload it with Transporter or Xcode Organizer; it can't be installed
+# directly. It is written to deliverables/bingle_ios_<version>_private_overlaystore.ipa.
 #
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
-#                             [--flavour appstore|development]
-#                             [--funding prepaid|self_funded]
+#                             [--flavour generic|bingler] [--appstore]
 #                             [--install <udid>]... [--install-all]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
@@ -37,8 +40,8 @@ SCHEME="bingle_ux"
 WORKSPACE="$PROJECT_DIR/ios/bingle_ux.xcworkspace"
 
 NETWORK="mainnet"
-FLAVOUR="development"
-FUNDING=""
+FLAVOUR="generic"
+SIGNING="development"
 INSTALL_UDIDS=()
 INSTALL_ALL=false
 
@@ -50,8 +53,7 @@ while [[ $# -gt 0 ]]; do
     --network=*) NETWORK="${1#*=}" ;;
     --flavour) shift; FLAVOUR="${1:-}" ;;
     --flavour=*) FLAVOUR="${1#*=}" ;;
-    --funding) shift; FUNDING="${1:-}" ;;
-    --funding=*) FUNDING="${1#*=}" ;;
+    --appstore) SIGNING="appstore" ;;
     --install) shift; INSTALL_UDIDS+=("${1:-}") ;;
     --install-all) INSTALL_ALL=true ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
@@ -64,7 +66,7 @@ if [[ "$NETWORK" != "mainnet" && "$NETWORK" != "testnet" ]]; then
   exit 1
 fi
 
-if [[ "$FLAVOUR" == "appstore" ]] && { $INSTALL_ALL || [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; }; then
+if [[ "$SIGNING" == "appstore" ]] && { $INSTALL_ALL || [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; }; then
   echo "Error: an App Store build can't be installed directly; upload it to App Store Connect and use TestFlight." >&2
   exit 1
 fi
@@ -78,9 +80,10 @@ fi
 VERSION="$(node -p "require('$PROJECT_DIR/package.json').version")"
 
 # Bundle the selected network's configs before archiving so they are baked
-# into the Release build. This also validates the flavour and funding options.
+# into the Release build. This also validates the flavour and signing, and
+# sets the APNs environment the signing gives the app.
 source "$SCRIPT_DIR/select_network.sh"
-select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$FUNDING"
+select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$SIGNING"
 
 # Build artifacts go under tmp/ (gitignored); only the final .ipa is published.
 BUILD_DIR="$PROJECT_DIR/tmp/ipa-build"
@@ -88,11 +91,11 @@ ARCHIVE_PATH="$BUILD_DIR/bingle_ux.xcarchive"
 EXPORT_DIR="$BUILD_DIR/export"
 EXPORT_OPTIONS="$BUILD_DIR/ExportOptions.plist"
 DELIVERABLES_DIR="$PROJECT_DIR/deliverables"
-if [[ "$FLAVOUR" == "appstore" ]]; then
-  IPA_NAME="bingle_ios_${VERSION}_appstore.ipa"
+if [[ "$SIGNING" == "appstore" ]]; then
+  IPA_NAME="bingle_ios_${VERSION}_${FLAVOUR}_appstore.ipa"
   EXPORT_METHOD="app-store-connect"
 else
-  IPA_NAME="bingle_ios_${VERSION}_${NETWORK}${FUNDING:+_$FUNDING}.ipa"
+  IPA_NAME="bingle_ios_${VERSION}_${FLAVOUR}_${NETWORK}.ipa"
   EXPORT_METHOD="development"
 fi
 IPA_PATH="$DELIVERABLES_DIR/$IPA_NAME"
@@ -101,11 +104,11 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR" "$DELIVERABLES_DIR"
 
 # Export options. A development-signed build gets aps-environment 'development'
-# (sandbox APNs), matching the development flavour's `env: sandbox`. An App
-# Store Connect export gets 'production', matching the App Store flavour's
-# `env: production`; the notify gateway must target production APNs for those
-# tokens. Automatic signing lets Xcode manage the profiles; a development build
-# still installs only on devices whose UDIDs are in its profile.
+# (sandbox APNs), matching the `env: sandbox` select_network writes for it. An
+# App Store Connect export gets 'production', matching `env: production`; the
+# notify gateway must target production APNs for those tokens. Automatic
+# signing lets Xcode manage the profiles; a development build still installs
+# only on devices whose UDIDs are in its profile.
 cat > "$EXPORT_OPTIONS" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -127,7 +130,7 @@ cat > "$EXPORT_OPTIONS" <<PLIST
 </plist>
 PLIST
 
-echo "Archiving $SCHEME (Release, $NETWORK, $FLAVOUR)..."
+echo "Archiving $SCHEME (Release, $NETWORK, $FLAVOUR, $SIGNING signing)..."
 xcodebuild \
   -quiet \
   -workspace "$WORKSPACE" \
@@ -189,7 +192,7 @@ if [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; then
 fi
 
 echo ""
-if [[ "$FLAVOUR" == "appstore" ]]; then
+if [[ "$SIGNING" == "appstore" ]]; then
   echo "Done. Upload it to App Store Connect with Transporter (or Xcode Organizer), then distribute it with TestFlight."
 else
   echo "Done. To install later on a registered device:"

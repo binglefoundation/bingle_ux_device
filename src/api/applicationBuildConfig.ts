@@ -45,8 +45,8 @@ export type ControlVisibility = 'show' | 'hide';
 
 /**
  * How a new account is funded (issue #106): `prepaid` through app-store
- * registration (no Algo funding shown; the App Store flavour), or `selfFunded`
- * by the user topping up their own address (development builds).
+ * registration (no Algo funding shown; the bingler flavour), or `selfFunded`
+ * by the user topping up their own address (the generic flavour).
  */
 export type FundingMode = 'prepaid' | 'selfFunded';
 
@@ -55,7 +55,9 @@ export interface ApplicationBuildConfig {
   fundingMode: FundingMode;
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
-  // APNs environment for /register (and the gateway's push target).
+  // APNs environment for /register (and the gateway's push target), from the
+  // build's signing: sandbox when development-signed, production for the App
+  // Store (scripts/select_network.sh).
   env: ApnsEnv;
   // Build-time policy for the notify (give-up nudge) toggle (issue #52).
   notifyPolicy: MessagingPolicy;
