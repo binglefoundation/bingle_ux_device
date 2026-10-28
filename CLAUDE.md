@@ -43,6 +43,8 @@
 1. Run jest and verify all unit tests pass with no warnings.
 2. Ensure `scripts/run_quality_checks.sh --strict` passes.
 
+Skip both for a doc-only PR, one that changes only Markdown (`*.md`) files: jest doesn't read them, and the quality checks don't cover them.
+
 ## Git notes
 - Make all changes through the branch -> PR -> review -> merge workflow. You can land directly on a PR when you don't need input before it.
 - *While still modifying a PR*, and if it is incomplete (doesn't yet meet requirements) keep it in draft.
