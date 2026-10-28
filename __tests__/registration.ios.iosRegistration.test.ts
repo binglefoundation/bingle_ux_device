@@ -1,6 +1,6 @@
 import type { AppAttestDevice } from '../src/registration/ios/appAttest';
+import type { AppTransactionSource } from '../src/registration/ios/appTransaction';
 import { IosRegistrationEvidence } from '../src/registration/ios/iosRegistration';
-import type { RegistrationStoreKit } from '../src/registration/ios/storeKit';
 
 describe('IosRegistrationEvidence', () => {
   const attest = {
@@ -10,25 +10,18 @@ describe('IosRegistrationEvidence', () => {
       assertion: `assertion(${clientData})`,
     })),
   } as unknown as AppAttestDevice;
-  const storeKit = {
-    appTransaction: jest.fn(async () => ({
+  const appTransaction = {
+    current: jest.fn(async () => ({
       jws: 'app.transaction.jws',
       appTransactionId: '704152000000123',
     })),
-  } as unknown as RegistrationStoreKit;
+  } as unknown as AppTransactionSource;
 
-  it('builds paid evidence: AppTransaction, bound assertion and the purchase', async () => {
+  it('builds the evidence: the AppTransaction and an assertion bound to it', async () => {
     const evidence = await new IosRegistrationEvidence(
       attest,
-      storeKit,
-    ).collect(
-      { address: 'ADDRESS', handle: 'Fred' },
-      {
-        purchase: {} as never,
-        transactionJws: 'purchase.jws',
-        appAccountToken: null,
-      },
-    );
+      appTransaction,
+    ).collect({ address: 'ADDRESS', handle: 'Fred' });
     expect(evidence).toEqual({
       app_attest: {
         key_id: 'key',
@@ -37,18 +30,6 @@ describe('IosRegistrationEvidence', () => {
           'assertion(bingle-registration:v1\nADDRESS\nFred\n704152000000123)',
       },
       app_transaction: 'app.transaction.jws',
-      transaction: 'purchase.jws',
     });
-  });
-
-  it('omits the transaction for an invite registration', async () => {
-    const evidence = await new IosRegistrationEvidence(
-      attest,
-      storeKit,
-    ).collect({
-      address: 'ADDRESS',
-      handle: 'Fred',
-    });
-    expect(evidence).not.toHaveProperty('transaction');
   });
 });
