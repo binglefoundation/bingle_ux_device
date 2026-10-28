@@ -192,7 +192,7 @@ chosen with `--flavour` on `run:ios`, `run:android` and `build:ipa` (default `ge
 | iOS bundle ID | `com.bingle.bingle-ux.ios` | `com.creatotronik.bingler` |
 | Android application ID | `com.bingle_ux` | `com.creatotronik.bingler` |
 | New accounts | self-funded (the Algo funding screen) | prepaid (app-store registration, no Algo funding shown) |
-| Settings | every setting open | every setting locked ("Set by this build"), with the safety features (content filter, reporting, Terms, blocking) on, to meet App Store requirements |
+| Settings | every setting open | every setting locked ("Set by this build"), with the safety features (content filter, reporting, Terms, blocking) on, to meet App Store requirements, and store-and-forward on with its control hidden |
 
 Either flavour runs on either network, on a simulator or a device. Separately, the **signing**
 decides how the build is distributed and which APNs environment (`env`) the app registers with:

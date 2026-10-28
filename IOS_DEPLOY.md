@@ -14,7 +14,7 @@ a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (i
 | Name | Bingle Client | Bingler |
 | Bundle ID | `com.bingle.bingle-ux.ios` | `com.creatotronik.bingler` |
 | New accounts | self-funded (the Algo funding screen) | prepaid (app-store registration) |
-| Settings | every option open (user-adjustable) | every option locked ("Set by this build") |
+| Settings | every option open (user-adjustable) | every option locked ("Set by this build"); store-and-forward on, with its control hidden |
 
 | Signing | development (default) | App Store (`--appstore`) |
 |---|---|---|

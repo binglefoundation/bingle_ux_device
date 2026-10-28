@@ -66,9 +66,12 @@ describe('build flavour files', () => {
       'reporting_policy',
       'eula_policy',
       'local_block_policy',
+      'store_and_forward_policy',
     ]) {
       expect([key, bingler[key]]).toEqual([key, 'On']);
     }
+    // Store-and-forward is locked on: held messages for offline recipients,
+    // with no control to turn them off.
     expect(bingler.store_and_forward_control).toBe('hide');
   });
 
