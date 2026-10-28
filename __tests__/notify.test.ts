@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
 
@@ -5,11 +6,13 @@ import { BingleJsi } from 'react-native-bingle-jsi';
 // config; mock it so these tests don't depend on RNFS reading a bundled
 // application_build_config.json.
 const GATEWAY_URL = 'https://gw.test.example';
+const BUNDLE_ID = 'com.creatotronik.bingler';
 jest.mock('../src/api/applicationBuildConfig', () => ({
   loadApplicationBuildConfig: jest.fn(async () => ({
     notifyGatewayUrl: 'https://gw.test.example',
     env: 'sandbox',
     notifyOnGiveup: true,
+    iosBundleId: 'com.creatotronik.bingler',
   })),
 }));
 
@@ -18,6 +21,7 @@ import {
   syncPushRegistration,
   NotifyRegisterError,
 } from '../src/api/notify';
+import { loadApplicationBuildConfig } from '../src/api/applicationBuildConfig';
 
 // Bridge methods come from the shared jest.setup mock; overridden per-test.
 const jsi = BingleJsi as unknown as {
@@ -50,21 +54,25 @@ describe('notify push registration', () => {
     globalThis.fetch = okFetch();
   });
 
+  // Undoes jest.replaceProperty (Platform.OS) between tests.
+  afterEach(() => jest.restoreAllMocks());
+
   it('signs via signNotifyEnvelope and POSTs the assembled body', async () => {
     await registerPushToken('device-tok', 'sandbox');
 
-    // route/iss/audience/token/env are exact; nonce/exp are generated.
+    // route/iss/audience/token/env/topic are exact; nonce/exp are generated.
     expect(jsi.signNotifyEnvelope).toHaveBeenCalledWith(
       'register',
       'alice',
       '',
       'device-tok',
       'sandbox',
+      BUNDLE_ID,
       expect.any(String),
       expect.any(Number),
     );
     const signArgs = jsi.signNotifyEnvelope.mock.calls[0];
-    const [, , , , , nonce, exp] = signArgs;
+    const [, , , , , , nonce, exp] = signArgs;
 
     const [url, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
     expect(url).toBe(`${GATEWAY_URL}/register`);
@@ -74,6 +82,7 @@ describe('notify push registration', () => {
       iss: 'alice',
       token: 'device-tok',
       env: 'sandbox',
+      topic: BUNDLE_ID,
       nonce,
       exp,
       sig: 'the-sig',
@@ -83,6 +92,30 @@ describe('notify push registration', () => {
       'device-tok',
       'utf8',
     );
+  });
+
+  it('signs and sends no topic when the bundle has no iOS bundle ID', async () => {
+    (loadApplicationBuildConfig as jest.Mock).mockResolvedValueOnce({
+      notifyGatewayUrl: GATEWAY_URL,
+      env: 'sandbox',
+      iosBundleId: null,
+    });
+
+    await registerPushToken('device-tok');
+
+    expect(jsi.signNotifyEnvelope.mock.calls[0][5]).toBeNull();
+    const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
+    expect(JSON.parse(init.body)).not.toHaveProperty('topic');
+  });
+
+  it('signs and sends no topic off iOS, as APNs is iOS-only', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+
+    await registerPushToken('device-tok');
+
+    expect(jsi.signNotifyEnvelope.mock.calls[0][5]).toBeNull();
+    const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
+    expect(JSON.parse(init.body)).not.toHaveProperty('topic');
   });
 
   it('throws when there is no active handle', async () => {
@@ -127,6 +160,7 @@ describe('notify push registration', () => {
       '',
       'new-tok',
       'sandbox',
+      BUNDLE_ID,
       expect.any(String),
       expect.any(Number),
     );

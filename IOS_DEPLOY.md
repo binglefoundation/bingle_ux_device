@@ -6,38 +6,45 @@ device being tethered to your Metro dev server.
 
 The build is driven by **`scripts/build_ipa.sh`** (`npm run build:ipa`). It archives a
 **Release** build (so the JS bundle and the selected network config are baked in) and exports
-a signed `.ipa` to `deliverables/`, in one of two **flavours** (issue #106):
+a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (issues #106,
+#111), and a **signing**, how it is distributed:
 
-| | `development` (default) | `appstore` |
+| Flavour | `generic` (default) | `bingler` |
+|---|---|---|
+| Name | Bingle Client | Bingler |
+| Bundle ID | `com.bingle.bingle-ux.ios` | `com.creatotronik.bingler` |
+| New accounts | self-funded (the Algo funding screen) | prepaid (app-store registration) |
+| Settings | every option open (user-adjustable) | every option locked ("Set by this build"); store-and-forward on, with its control hidden |
+
+| Signing | development (default) | App Store (`--appstore`) |
 |---|---|---|
 | For | testing on registered devices | TestFlight and the App Store |
+| Flavours | either | `bingler` only |
 | Network | mainnet or testnet | mainnet only |
-| New accounts | self-funded (the Algo funding screen); `--funding prepaid` for app-store registration | prepaid (app-store registration), fixed |
-| Settings | every option open (user-adjustable) | every option locked ("Set by this build") |
-| Signing | development | App Store Connect |
 | Apple Push Notification service (APNs) | sandbox tokens | production tokens |
 
 Development signing gives the app the `aps-environment: development` entitlement, so it
 registers for **sandbox** APNs tokens, which is what the notify gateway targets. An App Store
 Connect build gets production tokens, which the gateway rejects as `BadDeviceToken` until it
-targets production APNs.
+targets production APNs. `scripts/select_network.sh` writes the matching `env` into the bundled
+config.
 
-The flavour's settings live in `application_build_flavour_<appstore|development>.json`, merged
-with the network's `application_build_config_<staging|deployed>.json` by
-`scripts/select_network.sh` (see the README).
+The flavour's settings live in `application_build_flavour_<generic|bingler>.json`, merged with
+the network's `application_build_config_<staging|deployed>.json` by `scripts/select_network.sh`
+(see the README).
 
 > **iOS only.** Android is in development and unsupported (see the README).
 
 ## What you get
 
 ```
-deliverables/bingle_ios_<version>_<network>[_<funding>].ipa    # development
-deliverables/bingle_ios_<version>_appstore.ipa                 # appstore
+deliverables/bingle_ios_<version>_<flavour>_<network>.ipa    # development signing
+deliverables/bingle_ios_<version>_private_overlaystore.ipa       # App Store signing
 ```
 
-e.g. `deliverables/bingle_ios_0.3.21_mainnet.ipa`, `bingle_ios_0.3.21_testnet_prepaid.ipa` or
-`bingle_ios_0.3.21_appstore.ipa`. `<version>` comes from `package.json`, and `<network>` is
-whichever network was bundled (mainnet by default). `deliverables/` is
+e.g. `deliverables/bingle_ios_0.3.25_generic_mainnet.ipa`, `bingle_ios_0.3.25_bingler_testnet.ipa`
+or `bingle_ios_0.3.25_private_overlaystore.ipa`. `<version>` comes from `package.json`, and
+`<network>` is whichever network was bundled (mainnet by default). `deliverables/` is
 gitignored — `.ipa`s are build artifacts and should not be committed.
 
 ## Prerequisites
@@ -61,14 +68,14 @@ npm run build:ipa
 # Testnet
 npm run build:ipa -- --testnet          # or: -- --network testnet
 
-# Testnet, with app-store registration instead of the funding screen
-npm run build:ipa -- --testnet --funding prepaid
+# Bingler on testnet (prepaid, locked), e.g. to test app-store registration against staging
+npm run build:ipa -- --testnet --flavour bingler
 
-# App Store (mainnet, prepaid, locked)
-npm run build:ipa -- --flavour appstore
+# Bingler for the App Store (mainnet)
+npm run build:ipa -- --flavour bingler --appstore
 ```
 
-The App Store flavour refuses `--testnet`, `--funding` and `--install`. Upload its `.ipa` with
+`--appstore` refuses the generic flavour, `--testnet` and `--install`. Upload its `.ipa` with
 Apple's Transporter app (or archive and upload from Xcode Organizer), then distribute it with
 TestFlight; see `APP_STORE_CONNECT.md` (#92). Its first export needs an Apple Distribution
 certificate, which automatic signing creates.
@@ -130,8 +137,8 @@ connect the device, and drag the `.ipa` onto it. Handy for non-developers doing 
 ### Option C — wider distribution
 
 For more than a handful of testers, or to avoid UDID management, prefer **TestFlight**
-instead: build the App Store flavour (`npm run build:ipa -- --flavour appstore`), upload it to
-App Store Connect, and testers install over the air via the TestFlight app.
+instead: build Bingler for the App Store (`npm run build:ipa -- --flavour bingler --appstore`),
+upload it to App Store Connect, and testers install over the air via the TestFlight app.
 
 ## Troubleshooting
 

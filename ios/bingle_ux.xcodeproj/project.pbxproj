@@ -35,6 +35,7 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = bingle_ux/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		AE0000010000000000AA0002 /* application_build_config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = application_build_config.json; path = ../application_build_config.json; sourceTree = SOURCE_ROOT; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		AE0000010000000000AA0010 /* BuildFlavour.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BuildFlavour.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +86,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
+				AE0000010000000000AA0010 /* BuildFlavour.xcconfig */,
 				13B07FAE1A68108700A75B9A /* bingle_ux */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
@@ -234,7 +236,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Set the home-screen name from app_name in the materialised build config (issue #46).\nCONFIG=\"${SRCROOT}/../application_build_config.json\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nNAME=\"$(/usr/bin/plutil -extract app_name raw -o - \"$CONFIG\" 2>/dev/null || true)\"\nif [ -z \"$NAME\" ]; then\n  NAME=\"Bingle\"\nfi\n/usr/bin/plutil -replace CFBundleDisplayName -string \"$NAME\" \"$PLIST\"\n";
+			shellScript = "# Set the home-screen name from the flavour's app_name in the materialised build config (issues #46, #111).\nCONFIG=\"${SRCROOT}/../application_build_config.json\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nNAME=\"$(/usr/bin/plutil -extract app_name raw -o - \"$CONFIG\" 2>/dev/null || true)\"\nif [ -z \"$NAME\" ]; then\n  NAME=\"Bingle Client\"\nfi\n/usr/bin/plutil -replace CFBundleDisplayName -string \"$NAME\" \"$PLIST\"\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -313,7 +315,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.bingle.bingle-ux.ios";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGLE_BUNDLE_ID)";
 				PRODUCT_NAME = bingle_ux;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -344,7 +346,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.bingle.bingle-ux.ios";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGLE_BUNDLE_ID)";
 				PRODUCT_NAME = bingle_ux;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -355,6 +357,7 @@
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AE0000010000000000AA0010 /* BuildFlavour.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CC = "$(REACT_NATIVE_PATH)/scripts/xcode/ccache-clang.sh";
@@ -443,6 +446,7 @@
 		};
 		83CBBA211A601CBA00E9B192 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AE0000010000000000AA0010 /* BuildFlavour.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CC = "$(REACT_NATIVE_PATH)/scripts/xcode/ccache-clang.sh";

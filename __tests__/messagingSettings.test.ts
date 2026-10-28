@@ -28,6 +28,7 @@ const buildConfig = (
   eulaPolicy: 'On',
   localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
+  iosBundleId: null,
   ...over,
 });
 

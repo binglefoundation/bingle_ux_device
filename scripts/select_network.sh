@@ -7,26 +7,38 @@
 # which both the iOS bundle and the Android generated assets are built from.
 # Source it and call:
 #
-#   select_network <mainnet|testnet> <project_dir> [appstore|development] [prepaid|self_funded]
+#   select_network <mainnet|testnet> <project_dir> [generic|bingler] [development|appstore]
 #
-# The network defaults to mainnet and the flavour to development (issue #106).
+# The network defaults to mainnet, the flavour to generic and the signing to
+# development.
+#
+# The flavour is the product (issues #106, #111):
+#   - generic: "Bingle Client", self-funded accounts, every setting open;
+#   - bingler: "Bingler", prepaid accounts, every setting locked to meet App
+#     Store requirements.
+# Either flavour runs on either network, on a simulator or a device.
+#
+# The signing is how the build is distributed, and sets the APNs environment
+# (`env`): development signing (simulators, run:ios, a development .ipa) uses
+# sandbox APNs, and an App Store Connect upload uses production. Only a bingler
+# MainNet build can be signed for the App Store.
 #
 # The application build config is two files merged:
 #   - application_build_config_<staging|deployed>.json: the deployment
 #     environment's endpoints and values (testnet builds ship the staging stack,
 #     mainnet builds the deployed stack);
-#   - application_build_flavour_<appstore|development>.json: the funding mode
-#     (prepaid or self-funded), the APNs environment, and every messaging and
-#     safety policy. A key may be in only one of the two files.
-# The App Store flavour is MainNet-only and always prepaid. A development build
-# may override its funding mode (e.g. prepaid on TestNet, to test app-store
-# registration against staging).
+#   - application_build_flavour_<generic|bingler>.json: the app name, the app
+#     IDs (iOS bundle ID and Android application ID), the funding mode
+#     (prepaid or self-funded), and every messaging and safety policy.
+# A key may be in only one of the two files, and neither sets `env`.
+# The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
+# which the Xcode project includes.
 
 select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
-  local flavour="${3:-development}"
-  local funding="${4:-}"
+  local flavour="${3:-generic}"
+  local signing="${4:-development}"
   local source_file
   local build_config_source
 
@@ -46,27 +58,23 @@ select_network() {
   esac
 
   case "$flavour" in
-    appstore)
-      if [[ "$network" != "mainnet" ]]; then
-        echo "Error: the App Store flavour is MainNet only (got '$network')." >&2
-        return 1
-      fi
-      if [[ -n "$funding" ]]; then
-        echo "Error: the App Store flavour is always prepaid; --funding applies to development builds only." >&2
-        return 1
-      fi
-      ;;
-    development) ;;
+    generic|bingler) ;;
     *)
-      echo "Error: unknown flavour '$flavour' (expected 'appstore' or 'development')." >&2
+      echo "Error: unknown flavour '$flavour' (expected 'generic' or 'bingler')." >&2
       return 1
       ;;
   esac
 
-  case "$funding" in
-    ''|prepaid|self_funded) ;;
+  case "$signing" in
+    development) ;;
+    appstore)
+      if [[ "$flavour" != "bingler" || "$network" != "mainnet" ]]; then
+        echo "Error: only a bingler MainNet build can be signed for the App Store (got '$flavour' on '$network')." >&2
+        return 1
+      fi
+      ;;
     *)
-      echo "Error: unknown funding mode '$funding' (expected 'prepaid' or 'self_funded')." >&2
+      echo "Error: unknown signing '$signing' (expected 'development' or 'appstore')." >&2
       return 1
       ;;
   esac
@@ -79,10 +87,10 @@ select_network() {
 
   local build_config_path="$project_dir/$build_config_source"
   local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
-  local path
-  for path in "$build_config_path" "$flavour_path"; do
-    if [[ ! -f "$path" ]]; then
-      echo "Error: application build config source not found: $path" >&2
+  local config_file
+  for config_file in "$build_config_path" "$flavour_path"; do
+    if [[ ! -f "$config_file" ]]; then
+      echo "Error: application build config source not found: $config_file" >&2
       return 1
     fi
   done
@@ -90,20 +98,44 @@ select_network() {
   # Merge before copying anything, so a bad merge leaves the previous configs in place.
   node -e '
     const fs = require("fs");
-    const [environmentPath, flavourPath, outPath, funding] = process.argv.slice(1);
+    const path = require("path");
+    const [environmentPath, flavourPath, outPath, signing, xcconfigPath] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
+    for (const [file, config] of [[environmentPath, environment], [flavourPath, flavour]]) {
+      if ("env" in config) {
+        console.error(`Error: env is set in ${file}; it comes from the signing.`);
+        process.exit(1);
+      }
+    }
     const both = Object.keys(flavour).filter(key => key in environment);
     if (both.length > 0) {
       console.error(`Error: ${both.join(", ")} set in both ${environmentPath} and ${flavourPath}.`);
       process.exit(1);
     }
-    const merged = { ...environment, ...flavour };
-    if (funding) {
-      merged.funding_mode = funding;
+    const merged = {
+      ...environment,
+      ...flavour,
+      env: signing === "appstore" ? "production" : "sandbox",
+    };
+    const ids = {
+      ios_bundle_id: /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/,
+      android_application_id: /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/,
+    };
+    for (const [key, pattern] of Object.entries(ids)) {
+      if (typeof merged[key] !== "string" || !pattern.test(merged[key])) {
+        console.error(`Error: ${key} in ${flavourPath} is missing or not a valid app ID.`);
+        process.exit(1);
+      }
+    }
+    if (typeof merged.app_name !== "string" || merged.app_name.trim() === "") {
+      console.error(`Error: app_name in ${flavourPath} is missing or blank.`);
+      process.exit(1);
     }
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$funding" || return 1
+    fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
+    fs.writeFileSync(xcconfigPath, `// Written by scripts/select_network.sh from ${path.basename(flavourPath)}; do not edit.\nBINGLE_BUNDLE_ID = ${merged.ios_bundle_id}\n`);
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
@@ -116,5 +148,5 @@ select_network() {
   # assets, which would clash with the generated assets.
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
-  echo "Selected '$network' network, '$flavour' flavour, funding: ${funding:-flavour default} (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
+  echo "Selected '$network' network, '$flavour' flavour, $signing signing (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
 }

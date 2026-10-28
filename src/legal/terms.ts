@@ -7,7 +7,7 @@
  * users' rights or obligations — the app then re-prompts for acceptance.
  * Editorial fixes keep the version.
  */
-export const TERMS_VERSION = 1;
+export const TERMS_VERSION = 2;
 
 export const TERMS_TITLE = 'Bingle Terms of Use';
 
@@ -22,20 +22,20 @@ export interface TermsSection {
 export const TERMS_SECTIONS: TermsSection[] = [
   {
     paragraphs: [
-      'These Terms of Use apply to your use of the Bingle messaging app ("Bingle"), published by the Bingle Foundation ("we", "us"). They apply in addition to the licence under which you obtained the app. For App Store downloads, that is Apple\'s Standard Licensed Application End User License Agreement.',
-      'By tapping Agree, you accept these terms. If you do not accept them, do not use Bingle.',
+      'These Terms of Use apply to your use of the Bingle network, through any client app. The Bingle network is supported by the Bingle Foundation ("we", "us"). They apply in addition to the licence under which you obtained your client app. For App Store downloads, that is Apple\'s Standard Licensed Application End User License Agreement.',
+      'By tapping Agree, you accept these terms. If you do not accept them, do not use the Bingle network.',
     ],
   },
   {
-    heading: '1. How Bingle works',
+    heading: '1. How the Bingle network works',
     paragraphs: [
-      'Bingle is a peer-to-peer, end-to-end encrypted messenger. Your messages travel directly between devices, or are held in encrypted form until the recipient collects them. We cannot read your messages. Moderators see a message only when a user reports it, and then only what that user chooses to include in the report.',
+      'The Bingle network is a peer-to-peer, end-to-end encrypted messaging network. Your messages travel directly between devices, or are held in encrypted form until the recipient collects them. We cannot read your messages. Moderators see a message only when a user reports it, and then only what that user chooses to include in the report.',
     ],
   },
   {
     heading: '2. Zero tolerance for objectionable content and abusive users',
     paragraphs: [
-      'You must follow the Bingle Community Guidelines. There is no tolerance for objectionable content or abusive behaviour. In particular, you must not use Bingle to send:',
+      'You must follow the Bingle Community Guidelines. There is no tolerance for objectionable content or abusive behaviour. In particular, you must not use the Bingle network to send:',
     ],
     bullets: [
       'harassment, bullying, threats or incitement to violence;',
@@ -49,13 +49,13 @@ export const TERMS_SECTIONS: TermsSection[] = [
       'any other communication that is unlawful.',
     ],
     closing: [
-      'Bingle may perform automated checks of messages on your local device before they are sent, and stop those containing offensive language.',
+      'Your client app may perform automated checks of messages on your local device before they are sent, and stop those containing offensive language.',
     ],
   },
   {
     heading: '3. Reporting',
     paragraphs: [
-      "You can report a message you receive from within the app. A report sends the message, its sender's cryptographic signature and, if you agree, the surrounding conversation to Bingle moderators.",
+      "You can report a message you receive from within your client app. A report sends the message, its sender's cryptographic signature and, if you agree, the surrounding conversation to Bingle moderators.",
       'Filing a report you know to be false, or filing reports maliciously or to harass another user, is a breach of these terms.',
     ],
   },
@@ -70,19 +70,19 @@ export const TERMS_SECTIONS: TermsSection[] = [
       'refer content to law enforcement where the law requires it or where someone is at risk of harm. Content involving the sexual exploitation of a minor is always referred.',
     ],
     closing: [
-      'You can also block a user yourself from within the app, so that you stop receiving their messages.',
+      'You can also block a user yourself from within your client app, so that you stop receiving their messages.',
     ],
   },
   {
     heading: '5. Changes to these terms',
     paragraphs: [
-      'We may update these terms. When a change materially affects your rights or obligations, we increase the version number and the app asks you to accept the new version before you can continue using it.',
+      'We may update these terms. When a change materially affects your rights or obligations, we increase the version number and your client app asks you to accept the new version before you can continue using it.',
     ],
   },
   {
     heading: '6. Contact',
     paragraphs: [
-      'Questions about these terms or the Community Guidelines: open an issue at github.com/binglefoundation/bingle_rust, or report a message from within the app.',
+      'Questions about these terms or the Community Guidelines: open an issue at github.com/binglefoundation/bingle_rust, or report a message from within your client app.',
     ],
   },
 ];

@@ -35,6 +35,7 @@ describe('application build config loader', () => {
           eula_policy: 'Off',
           local_block_policy: 'Off',
           community_guidelines_url: 'https://example.org/guidelines',
+          ios_bundle_id: 'com.example.app',
         });
       },
     });
@@ -55,6 +56,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'Off',
       localBlockPolicy: 'Off',
       communityGuidelinesUrl: 'https://example.org/guidelines',
+      iosBundleId: 'com.example.app',
     });
   });
 
@@ -93,6 +95,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
   });
 
@@ -123,6 +126,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
 
     const bogus = setup({
@@ -135,6 +139,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
 
     const off = setup({
@@ -167,6 +172,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
   });
 
@@ -193,6 +199,7 @@ describe('application build config loader', () => {
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
+      iosBundleId: null,
     });
   });
   it('reads the funding mode, failing closed to prepaid', async () => {

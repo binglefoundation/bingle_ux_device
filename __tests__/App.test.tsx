@@ -103,6 +103,7 @@ const developmentBuildConfig = (
   eulaPolicy: 'DefaultOn',
   localBlockPolicy: 'DefaultOn',
   communityGuidelinesUrl: null,
+  iosBundleId: null,
   ...over,
 });
 

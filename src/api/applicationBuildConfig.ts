@@ -45,8 +45,8 @@ export type ControlVisibility = 'show' | 'hide';
 
 /**
  * How a new account is funded (issue #106): `prepaid` through app-store
- * registration (no Algo funding shown; the App Store flavour), or `selfFunded`
- * by the user topping up their own address (development builds).
+ * registration (no Algo funding shown; the bingler flavour), or `selfFunded`
+ * by the user topping up their own address (the generic flavour).
  */
 export type FundingMode = 'prepaid' | 'selfFunded';
 
@@ -55,7 +55,9 @@ export interface ApplicationBuildConfig {
   fundingMode: FundingMode;
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
-  // APNs environment for /register (and the gateway's push target).
+  // APNs environment for /register (and the gateway's push target), from the
+  // build's signing: sandbox when development-signed, production for the App
+  // Store (scripts/select_network.sh).
   env: ApnsEnv;
   // Build-time policy for the notify (give-up nudge) toggle (issue #52).
   notifyPolicy: MessagingPolicy;
@@ -87,6 +89,9 @@ export interface ApplicationBuildConfig {
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)
   communityGuidelinesUrl: string | null;
+  // The flavour's iOS bundle ID (#111), sent as the APNs topic in /register so
+  // the gateway pushes to this app; null when the bundle has none.
+  iosBundleId: string | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -110,6 +115,7 @@ const DORMANT: ApplicationBuildConfig = {
   eulaPolicy: 'On',
   localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
+  iosBundleId: null,
 };
 
 function parsePolicy(
@@ -171,6 +177,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       eula_policy?: unknown;
       local_block_policy?: unknown;
       community_guidelines_url?: unknown;
+      ios_bundle_id?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -204,6 +211,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       communityGuidelinesUrl: parseNullableString(
         parsed.community_guidelines_url,
       ),
+      iosBundleId: parseNullableString(parsed.ios_bundle_id),
     };
   } catch (e) {
     console.warn(

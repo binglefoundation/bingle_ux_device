@@ -1,7 +1,7 @@
 import { APP_NAME, DEFAULT_APP_NAME, resolveAppName } from '../src/branding';
 
-// Build-time app branding (issue #46): the app name comes from `app_name` in
-// the materialised application build config.
+// Build-time app branding (issues #46, #111): the app name comes from the build
+// flavour's `app_name` in the materialised application build config.
 describe('resolveAppName', () => {
   it('uses app_name from the build config', () => {
     expect(resolveAppName({ app_name: 'Bingler' })).toBe('Bingler');
@@ -25,9 +25,11 @@ describe('resolveAppName', () => {
 });
 
 describe('APP_NAME', () => {
-  it('is read from the bundled build config', () => {
-    // jest maps application_build_config.json to the tracked staging source.
-    const staging = require('../application_build_config_staging.json');
-    expect(APP_NAME).toBe(staging.app_name);
+  it('falls back to the generic flavour name', () => {
+    // jest maps application_build_config.json to the tracked staging
+    // environment source, which carries no flavour keys such as app_name.
+    const generic = require('../application_build_flavour_generic.json');
+    expect(DEFAULT_APP_NAME).toBe(generic.app_name);
+    expect(APP_NAME).toBe(DEFAULT_APP_NAME);
   });
 });
