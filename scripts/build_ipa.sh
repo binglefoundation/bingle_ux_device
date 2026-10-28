@@ -21,13 +21,18 @@ set -euo pipefail
 # and needs a checkout with no uncommitted changes, so its build number names a
 # real commit.
 #
+# --upload (with --appstore) then also uploads it to App Store Connect (issue
+# #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
+# with the App Manager or Admin role), so no password or API key is needed. The
+# .ipa stays in deliverables/ either way.
+#
 # The version is package.json `version` and the build number is the checkout's
 # commit count (issue #116; see scripts/select_network.sh). --build-number <n>
 # overrides it, e.g. to upload a second build of the same commit.
 #
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
-#                             [--flavour generic|bingler] [--appstore]
+#                             [--flavour generic|bingler] [--appstore [--upload]]
 #                             [--build-number <n>]
 #                             [--install <udid>]... [--install-all]
 #
@@ -49,6 +54,7 @@ WORKSPACE="$PROJECT_DIR/ios/bingle_ux.xcworkspace"
 NETWORK="mainnet"
 FLAVOUR="generic"
 SIGNING="development"
+UPLOAD=false
 BUILD_NUMBER=""
 INSTALL_UDIDS=()
 INSTALL_ALL=false
@@ -62,6 +68,7 @@ while [[ $# -gt 0 ]]; do
     --flavour) shift; FLAVOUR="${1:-}" ;;
     --flavour=*) FLAVOUR="${1#*=}" ;;
     --appstore) SIGNING="appstore" ;;
+    --upload) UPLOAD=true ;;
     --build-number) shift; BUILD_NUMBER="${1:-}" ;;
     --build-number=*) BUILD_NUMBER="${1#*=}" ;;
     --install) shift; INSTALL_UDIDS+=("${1:-}") ;;
@@ -73,6 +80,11 @@ done
 
 if [[ "$NETWORK" != "mainnet" && "$NETWORK" != "testnet" ]]; then
   echo "Error: unknown network '$NETWORK' (expected 'mainnet' or 'testnet')." >&2
+  exit 1
+fi
+
+if $UPLOAD && [[ "$SIGNING" != "appstore" ]]; then
+  echo "Error: --upload needs --appstore; only an App Store build can go to App Store Connect." >&2
   exit 1
 fi
 
@@ -184,6 +196,44 @@ mv -f "$EXPORTED_IPA" "$IPA_PATH"
 echo ""
 echo "Built: $IPA_PATH"
 
+# Upload the same archive with Xcode's signed-in account. manageAppVersionAndBuildNumber
+# is off so Xcode keeps the version and build number select_network set (#116)
+# instead of choosing its own.
+if $UPLOAD; then
+  UPLOAD_OPTIONS="$BUILD_DIR/UploadOptions.plist"
+  cat > "$UPLOAD_OPTIONS" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store-connect</string>
+  <key>teamID</key>
+  <string>$DEVELOPMENT_TEAM</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>destination</key>
+  <string>upload</string>
+  <key>manageAppVersionAndBuildNumber</key>
+  <false/>
+  <key>uploadSymbols</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+  echo ""
+  echo "Uploading $VERSION ($BUILD_NUMBER) to App Store Connect..."
+  if ! xcodebuild -exportArchive \
+    -archivePath "$ARCHIVE_PATH" \
+    -exportOptionsPlist "$UPLOAD_OPTIONS" \
+    -exportPath "$BUILD_DIR/upload" \
+    -allowProvisioningUpdates; then
+    echo "" >&2
+    echo "Error: the upload failed (see xcodebuild's message above). Check that an Apple Account with the App Manager or Admin role is signed in to Xcode > Settings > Accounts, and that build $BUILD_NUMBER hasn't been uploaded before. The .ipa is still at $IPA_PATH to upload by hand." >&2
+    exit 1
+  fi
+fi
+
 # Optionally install to devices. --install-all discovers connected devices.
 if $INSTALL_ALL; then
   DEVICES_JSON="$BUILD_DIR/devices.json"
@@ -214,8 +264,10 @@ if [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; then
 fi
 
 echo ""
-if [[ "$SIGNING" == "appstore" ]]; then
-  echo "Done. Upload it to App Store Connect with Transporter (or Xcode Organizer), then distribute it with TestFlight."
+if $UPLOAD; then
+  echo "Done. Uploaded $VERSION ($BUILD_NUMBER). When App Store Connect has processed it, answer its export compliance question (#36) and add it to a TestFlight group."
+elif [[ "$SIGNING" == "appstore" ]]; then
+  echo "Done. Upload it to App Store Connect with Transporter (or Xcode Organizer), or rebuild with --upload, then distribute it with TestFlight."
 else
   echo "Done. To install later on a registered device:"
   echo "  xcrun devicectl device install app --device <UDID> \"$IPA_PATH\""

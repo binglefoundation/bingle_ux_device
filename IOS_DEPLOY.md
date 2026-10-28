@@ -90,12 +90,25 @@ npm run build:ipa -- --testnet --flavour bingler
 
 # Bingler for the App Store (mainnet)
 npm run build:ipa -- --flavour bingler --appstore
+
+# ...and upload it to App Store Connect
+npm run build:ipa -- --flavour bingler --appstore --upload
 ```
 
-`--appstore` refuses the generic flavour, `--testnet`, `--install` and uncommitted changes. Upload its `.ipa` with
-Apple's Transporter app (or archive and upload from Xcode Organizer), then distribute it with
-TestFlight; see `APP_STORE_CONNECT.md` (#92). Its first export needs an Apple Distribution
-certificate, which automatic signing creates.
+`--appstore` refuses the generic flavour, `--testnet`, `--install` and uncommitted changes. Its
+first export needs an Apple Distribution certificate, which automatic signing creates. Then
+distribute the build with TestFlight; see `APP_STORE_CONNECT.md` (#92).
+
+### Uploading to App Store Connect
+
+- **`--upload`** (#118) uploads the build after exporting it, using the Apple Account signed in
+  to Xcode, so no password or API key is needed. One-time setup: add an Apple Account with the
+  App Manager or Admin role in App Store Connect under Xcode → Settings → Accounts. The upload
+  keeps the version and build number `select_network.sh` set (#116). If it fails, the script
+  exits with xcodebuild's error, and the `.ipa` is still in `deliverables/`.
+- **Transporter:** Apple's free Mac app. Sign in, drag in the `.ipa`, and click Deliver.
+- **altool**, which needs an app-specific password or an App Store Connect API key:
+  `xcrun altool --upload-package deliverables/<file>.ipa -u <apple-account-email> -p @keychain:ALTOOL_PASSWORD`
 
 The network is baked in at archive time, so **one `.ipa` = one network** — build separately if
 you need both. Signing uses **automatic** signing with `-allowProvisioningUpdates`, so Xcode
