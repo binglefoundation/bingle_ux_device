@@ -38,14 +38,31 @@ the network's `application_build_config_<staging|deployed>.json` by `scripts/sel
 ## What you get
 
 ```
-deliverables/bingle_ios_<version>_<flavour>_<network>.ipa    # development signing
-deliverables/bingle_ios_<version>_private_overlaystore.ipa       # App Store signing
+deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa    # development signing
+deliverables/bingle_ios_<version>_<build>_private_overlaystore.ipa       # App Store signing
 ```
 
-e.g. `deliverables/bingle_ios_0.3.25_generic_mainnet.ipa`, `bingle_ios_0.3.25_bingler_testnet.ipa`
-or `bingle_ios_0.3.25_private_overlaystore.ipa`. `<version>` comes from `package.json`, and
-`<network>` is whichever network was bundled (mainnet by default). `deliverables/` is
-gitignored — `.ipa`s are build artifacts and should not be committed.
+e.g. `deliverables/bingle_ios_0.3.26_273_generic_mainnet.ipa`, `bingle_ios_0.3.26_273_bingler_testnet.ipa`
+or `bingle_ios_0.3.26_273_private_overlaystore.ipa`. `<network>` is whichever network was bundled
+(mainnet by default). `deliverables/` is gitignored — `.ipa`s are build artifacts and should not
+be committed.
+
+## Version and build number
+
+Each build carries a version and a build number (#116), set by `scripts/select_network.sh` for
+Xcode and Gradle alike:
+
+- **Version** (`CFBundleShortVersionString`, Android `versionName`): `package.json` `version`,
+  which tracks bingle_core (e.g. `0.3.26`).
+- **Build number** (`CFBundleVersion`, Android `versionCode`): the checkout's commit count
+  (`git rev-list --count HEAD`), so it goes up with every merge to `staging` and needs no
+  version-bump commit. Build from a full clone, not a shallow one.
+
+App Store Connect needs a new build number for each upload. To upload a second build of the same
+commit, pass a higher one: `npm run build:ipa -- --flavour bingler --appstore --build-number 274`.
+`--appstore` refuses a checkout with uncommitted changes, so the build number always names the
+commit it was built from. Builds made straight from Xcode, before `select_network.sh` has run,
+are `0.0.0` (1).
 
 ## Prerequisites
 
@@ -75,7 +92,7 @@ npm run build:ipa -- --testnet --flavour bingler
 npm run build:ipa -- --flavour bingler --appstore
 ```
 
-`--appstore` refuses the generic flavour, `--testnet` and `--install`. Upload its `.ipa` with
+`--appstore` refuses the generic flavour, `--testnet`, `--install` and uncommitted changes. Upload its `.ipa` with
 Apple's Transporter app (or archive and upload from Xcode Organizer), then distribute it with
 TestFlight; see `APP_STORE_CONNECT.md` (#92). Its first export needs an Apple Distribution
 certificate, which automatic signing creates.
@@ -124,7 +141,7 @@ npm run build:ipa -- --install-all
 Or install a `.ipa` you already built (no rebuild), to as many registered devices as you like:
 
 ```sh
-xcrun devicectl device install app --device <udid> deliverables/bingle_ios_0.3.21_mainnet.ipa
+xcrun devicectl device install app --device <udid> deliverables/bingle_ios_0.3.26_273_generic_mainnet.ipa
 ```
 
 `--device` accepts the UDID, the CoreDevice Identifier or the device name.
@@ -166,9 +183,9 @@ upload it to App Store Connect, and testers install over the air via the TestFli
 `scripts/build_ipa.sh`:
 
 1. Runs `scripts/select_network.sh` to materialise the chosen `nodely_node.json` and
-   `application_build_config.json`.
+   `application_build_config.json`, and to set the version and build number.
 2. `xcodebuild archive` — a clean Release archive under `tmp/ipa-build/` (gitignored).
 3. `xcodebuild -exportArchive` with a generated `ExportOptions.plist`
    (`method: development`, `signingStyle: automatic`, the team ID, `-allowProvisioningUpdates`).
-4. Moves the exported `.ipa` to `deliverables/bingle_ios_<version>_<network>.ipa`.
+4. Moves the exported `.ipa` to `deliverables/` under the names above.
 5. Optionally installs to devices via `xcrun devicectl device install app`.

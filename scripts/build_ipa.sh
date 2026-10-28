@@ -13,15 +13,22 @@ set -euo pipefail
 #
 # By default the build is development-signed (sandbox APNs) and can be
 # installed with `--install` onto registered devices. It is written to
-# deliverables/bingle_ios_<version>_<flavour>_<network>.ipa.
+# deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa.
 #
 # --appstore signs a bingler MainNet build for App Store Connect (production
 # APNs). Upload it with Transporter or Xcode Organizer; it can't be installed
-# directly. It is written to deliverables/bingle_ios_<version>_private_overlaystore.ipa.
+# directly. It is written to deliverables/bingle_ios_<version>_<build>_private_overlaystore.ipa,
+# and needs a checkout with no uncommitted changes, so its build number names a
+# real commit.
+#
+# The version is package.json `version` and the build number is the checkout's
+# commit count (issue #116; see scripts/select_network.sh). --build-number <n>
+# overrides it, e.g. to upload a second build of the same commit.
 #
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
 #                             [--flavour generic|bingler] [--appstore]
+#                             [--build-number <n>]
 #                             [--install <udid>]... [--install-all]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
@@ -42,6 +49,7 @@ WORKSPACE="$PROJECT_DIR/ios/bingle_ux.xcworkspace"
 NETWORK="mainnet"
 FLAVOUR="generic"
 SIGNING="development"
+BUILD_NUMBER=""
 INSTALL_UDIDS=()
 INSTALL_ALL=false
 
@@ -54,6 +62,8 @@ while [[ $# -gt 0 ]]; do
     --flavour) shift; FLAVOUR="${1:-}" ;;
     --flavour=*) FLAVOUR="${1#*=}" ;;
     --appstore) SIGNING="appstore" ;;
+    --build-number) shift; BUILD_NUMBER="${1:-}" ;;
+    --build-number=*) BUILD_NUMBER="${1#*=}" ;;
     --install) shift; INSTALL_UDIDS+=("${1:-}") ;;
     --install-all) INSTALL_ALL=true ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
@@ -77,13 +87,25 @@ if [[ ! -d "$WORKSPACE" ]]; then
   exit 1
 fi
 
-VERSION="$(node -p "require('$PROJECT_DIR/package.json').version")"
+# An App Store build's number must name the commit it was built from.
+if [[ "$SIGNING" == "appstore" && -n "$(git -C "$PROJECT_DIR" status --porcelain)" ]]; then
+  echo "Error: an App Store build needs a checkout with no uncommitted changes:" >&2
+  git -C "$PROJECT_DIR" status --short >&2
+  exit 1
+fi
 
 # Bundle the selected network's configs before archiving so they are baked
-# into the Release build. This also validates the flavour and signing, and
-# sets the APNs environment the signing gives the app.
+# into the Release build. This also validates the flavour and signing, sets
+# the APNs environment the signing gives the app, and sets the version and
+# build number.
 source "$SCRIPT_DIR/select_network.sh"
-select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$SIGNING"
+select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$SIGNING" "$BUILD_NUMBER"
+
+read -r VERSION BUILD_NUMBER < <(node -e '
+  const c = require(process.argv[1]);
+  console.log(c.app_version, c.build_number);
+' "$PROJECT_DIR/application_build_config.json")
+echo "Version $VERSION, build $BUILD_NUMBER."
 
 # Build artifacts go under tmp/ (gitignored); only the final .ipa is published.
 BUILD_DIR="$PROJECT_DIR/tmp/ipa-build"
@@ -92,10 +114,10 @@ EXPORT_DIR="$BUILD_DIR/export"
 EXPORT_OPTIONS="$BUILD_DIR/ExportOptions.plist"
 DELIVERABLES_DIR="$PROJECT_DIR/deliverables"
 if [[ "$SIGNING" == "appstore" ]]; then
-  IPA_NAME="bingle_ios_${VERSION}_${FLAVOUR}_appstore.ipa"
+  IPA_NAME="bingle_ios_${VERSION}_${BUILD_NUMBER}_${FLAVOUR}_appstore.ipa"
   EXPORT_METHOD="app-store-connect"
 else
-  IPA_NAME="bingle_ios_${VERSION}_${FLAVOUR}_${NETWORK}.ipa"
+  IPA_NAME="bingle_ios_${VERSION}_${BUILD_NUMBER}_${FLAVOUR}_${NETWORK}.ipa"
   EXPORT_METHOD="development"
 fi
 IPA_PATH="$DELIVERABLES_DIR/$IPA_NAME"
@@ -130,7 +152,7 @@ cat > "$EXPORT_OPTIONS" <<PLIST
 </plist>
 PLIST
 
-echo "Archiving $SCHEME (Release, $NETWORK, $FLAVOUR, $SIGNING signing)..."
+echo "Archiving $SCHEME $VERSION ($BUILD_NUMBER) (Release, $NETWORK, $FLAVOUR, $SIGNING signing)..."
 xcodebuild \
   -quiet \
   -workspace "$WORKSPACE" \

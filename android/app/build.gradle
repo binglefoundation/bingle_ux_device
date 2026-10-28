@@ -125,6 +125,21 @@ def flavourApplicationId = {
     return "com.bingle_ux"
 }()
 
+// The store version and build number (issue #116), from the `app_version` and
+// `build_number` keys scripts/select_network.sh adds to the materialised
+// application_build_config.json (package.json `version` and the checkout's
+// commit count). Falls back to an unversioned build when they are absent.
+def flavourVersion = {
+    def configFile = new File("${rootDir}/..", "application_build_config.json")
+    if (configFile.exists()) {
+        def config = new groovy.json.JsonSlurper().parse(configFile)
+        if (config.app_version instanceof String && config.build_number instanceof Integer) {
+            return [name: config.app_version, code: config.build_number]
+        }
+    }
+    return [name: "0.0.0", code: 1]
+}()
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -135,8 +150,8 @@ android {
         applicationId flavourApplicationId
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode flavourVersion.code
+        versionName flavourVersion.name
         resValue "string", "app_name", brandedAppName
     }
     signingConfigs {

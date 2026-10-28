@@ -7,7 +7,7 @@
 # which both the iOS bundle and the Android generated assets are built from.
 # Source it and call:
 #
-#   select_network <mainnet|testnet> <project_dir> [generic|bingler] [development|appstore]
+#   select_network <mainnet|testnet> <project_dir> [generic|bingler] [development|appstore] [build_number]
 #
 # The network defaults to mainnet, the flavour to generic and the signing to
 # development.
@@ -33,12 +33,21 @@
 # A key may be in only one of the two files, and neither sets `env`.
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes.
+#
+# The store version and build number (issue #116) are added to the merged config
+# (`app_version`, `build_number`) and the generated xcconfig
+# (BINGLE_MARKETING_VERSION, BINGLE_BUILD_NUMBER), for both platforms:
+#   - the version is package.json `version`, which tracks bingle_core;
+#   - the build number is the commit count of the checkout (it goes up with every
+#     merge), or the build_number argument when given. Outside a git checkout it
+#     is 1, except for App Store signing, which needs a real one.
 
 select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
   local flavour="${3:-generic}"
   local signing="${4:-development}"
+  local build_number="${5:-}"
   local source_file
   local build_config_source
 
@@ -85,6 +94,20 @@ select_network() {
     return 1
   fi
 
+  if [[ -n "$build_number" ]]; then
+    if [[ ! "$build_number" =~ ^[1-9][0-9]{0,8}$ ]]; then
+      echo "Error: build number '$build_number' is not a positive integer below 1000000000." >&2
+      return 1
+    fi
+  elif build_number="$(git -C "$project_dir" rev-list --count HEAD 2>/dev/null)"; then
+    :
+  elif [[ "$signing" == "appstore" ]]; then
+    echo "Error: $project_dir is not a git checkout; pass a build number for App Store signing." >&2
+    return 1
+  else
+    build_number=1
+  fi
+
   local build_config_path="$project_dir/$build_config_source"
   local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
   local config_file
@@ -99,14 +122,27 @@ select_network() {
   node -e '
     const fs = require("fs");
     const path = require("path");
-    const [environmentPath, flavourPath, outPath, signing, xcconfigPath] = process.argv.slice(1);
+    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
+    const generated = {
+      env: "it comes from the signing",
+      app_version: "it comes from package.json",
+      build_number: "it comes from the checkout",
+    };
     for (const [file, config] of [[environmentPath, environment], [flavourPath, flavour]]) {
-      if ("env" in config) {
-        console.error(`Error: env is set in ${file}; it comes from the signing.`);
-        process.exit(1);
+      for (const [key, source] of Object.entries(generated)) {
+        if (key in config) {
+          console.error(`Error: ${key} is set in ${file}; ${source}.`);
+          process.exit(1);
+        }
       }
+    }
+    // Apple allows up to three integers for the store version.
+    const appVersion = JSON.parse(fs.readFileSync(packagePath, "utf8")).version;
+    if (typeof appVersion !== "string" || !/^\d+(\.\d+){0,2}$/.test(appVersion)) {
+      console.error(`Error: version in ${packagePath} must be up to three integers, e.g. 0.3.26.`);
+      process.exit(1);
     }
     const both = Object.keys(flavour).filter(key => key in environment);
     if (both.length > 0) {
@@ -117,6 +153,8 @@ select_network() {
       ...environment,
       ...flavour,
       env: signing === "appstore" ? "production" : "sandbox",
+      app_version: appVersion,
+      build_number: Number(buildNumber),
     };
     const ids = {
       ios_bundle_id: /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/,
@@ -134,8 +172,14 @@ select_network() {
     }
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
-    fs.writeFileSync(xcconfigPath, `// Written by scripts/select_network.sh from ${path.basename(flavourPath)}; do not edit.\nBINGLE_BUNDLE_ID = ${merged.ios_bundle_id}\n`);
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" || return 1
+    fs.writeFileSync(xcconfigPath, [
+      `// Written by scripts/select_network.sh from ${path.basename(flavourPath)} and package.json; do not edit.`,
+      `BINGLE_BUNDLE_ID = ${merged.ios_bundle_id}`,
+      `BINGLE_MARKETING_VERSION = ${merged.app_version}`,
+      `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
+      "",
+    ].join("\n"));
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
@@ -148,5 +192,5 @@ select_network() {
   # assets, which would clash with the generated assets.
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
-  echo "Selected '$network' network, '$flavour' flavour, $signing signing (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
+  echo "Selected '$network' network, '$flavour' flavour, $signing signing, build $build_number (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
 }
