@@ -97,7 +97,7 @@ npm run build:ipa -- --flavour bingler --appstore --upload
 
 `--appstore` refuses the generic flavour, `--testnet`, `--install` and uncommitted changes. Its
 first export needs an Apple Distribution certificate, which automatic signing creates. Then
-distribute the build with TestFlight; see `APP_STORE_CONNECT.md` (#92).
+distribute the build with TestFlight; see `APP_STORE_CONNECT.md` (#92) and `TESTFLIGHT_TESTING.md` (#122).
 
 ### Uploading to App Store Connect
 
