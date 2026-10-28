@@ -10,7 +10,8 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 // The build flavours (issues #106, #111): the tracked config files, and how
-// scripts/select_network.sh merges them with the signing.
+// scripts/select_network.sh merges them with the signing, the version and the
+// build number (#116).
 
 const ROOT = join(__dirname, '..');
 const read = name => JSON.parse(readFileSync(join(ROOT, name), 'utf8'));
@@ -106,6 +107,25 @@ describe('build flavour files', () => {
     expect(xcconfig).toContain(`BINGLE_BUNDLE_ID = ${generic.ios_bundle_id}\n`);
     expect(xcconfig).toContain('#include? "BuildFlavour.generated.xcconfig"');
   });
+
+  it('give the Xcode target its version and build number from the flavour settings', () => {
+    const pbxproj = readFileSync(
+      join(ROOT, 'ios/bingle_ux.xcodeproj/project.pbxproj'),
+      'utf8',
+    );
+    expect(pbxproj).not.toMatch(
+      /MARKETING_VERSION = (?!"\$\(BINGLE_MARKETING_VERSION\)")/,
+    );
+    expect(pbxproj).not.toMatch(
+      /CURRENT_PROJECT_VERSION = (?!"\$\(BINGLE_BUILD_NUMBER\)")/,
+    );
+    const xcconfig = readFileSync(
+      join(ROOT, 'ios/BuildFlavour.xcconfig'),
+      'utf8',
+    );
+    expect(xcconfig).toContain('BINGLE_MARKETING_VERSION = 0.0.0\n');
+    expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
+  });
 });
 
 describe('select_network', () => {
@@ -115,6 +135,7 @@ describe('select_network', () => {
     for (const name of [
       'nodely_staging_testnet_node.json',
       'nodely_deployed_mainnet_node.json',
+      'package.json',
       ...ENVIRONMENTS,
       ...FLAVOURS,
     ]) {
@@ -177,7 +198,7 @@ describe('select_network', () => {
 
   it('signs a bingler MainNet build for the App Store with production APNs', () => {
     const dir = scratch();
-    select(dir, 'mainnet', 'bingler', 'appstore');
+    select(dir, 'mainnet', 'bingler', 'appstore', '7');
     expect(merged(dir)).toMatchObject({
       app_name: 'Bingler',
       funding_mode: 'prepaid',
@@ -248,6 +269,90 @@ describe('select_network', () => {
     const dir = scratch();
     expect(() => select(dir, ...args)).toThrow(message);
   });
+
+  const VERSION = read('package.json').version;
+
+  it('sets the version from package.json and the given build number', () => {
+    const dir = scratch();
+    select(dir, 'mainnet', 'bingler', 'appstore', '42');
+    expect(merged(dir)).toMatchObject({
+      app_version: VERSION,
+      build_number: 42,
+    });
+    expect(xcconfig(dir)).toContain(`BINGLE_MARKETING_VERSION = ${VERSION}\n`);
+    expect(xcconfig(dir)).toContain('BINGLE_BUILD_NUMBER = 42\n');
+  });
+
+  it('numbers the build by the commit count of a git checkout', () => {
+    const dir = scratch();
+    const git = (...args) =>
+      execFileSync(
+        'git',
+        [
+          '-C',
+          dir,
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@example.org',
+          ...args,
+        ],
+        { stdio: 'ignore' },
+      );
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'one');
+    git('commit', '-q', '--allow-empty', '-m', 'two');
+    git('commit', '-q', '--allow-empty', '-m', 'three');
+    select(dir, 'mainnet', 'bingler', 'appstore');
+    expect(merged(dir).build_number).toBe(3);
+    expect(xcconfig(dir)).toContain('BINGLE_BUILD_NUMBER = 3\n');
+  });
+
+  it('numbers a development build 1 outside a git checkout', () => {
+    const dir = scratch();
+    select(dir, 'testnet');
+    expect(merged(dir)).toMatchObject({
+      app_version: VERSION,
+      build_number: 1,
+    });
+  });
+
+  it('refuses App Store signing with no build number outside a git checkout', () => {
+    const dir = scratch();
+    expect(() => select(dir, 'mainnet', 'bingler', 'appstore')).toThrow(
+      /not a git checkout; pass a build number/,
+    );
+  });
+
+  it.each([['0'], ['-1'], ['1.5'], ['abc'], ['1000000000']])(
+    'refuses build number %s',
+    buildNumber => {
+      const dir = scratch();
+      expect(() =>
+        select(dir, 'testnet', 'generic', 'development', buildNumber),
+      ).toThrow(/not a positive integer/);
+    },
+  );
+
+  it('refuses a package.json version Apple would reject', () => {
+    const dir = scratch();
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ ...read('package.json'), version: '0.3.26-beta.1' }),
+    );
+    expect(() => select(dir, 'testnet')).toThrow(/up to three integers/);
+  });
+
+  it.each([['app_version'], ['build_number']])(
+    'refuses a flavour that sets %s',
+    key => {
+      const dir = scratch();
+      withGeneric(dir, { [key]: key === 'build_number' ? 9 : '9.9.9' });
+      expect(() => select(dir, 'testnet')).toThrow(
+        new RegExp(`${key} is set in .*; it comes from`),
+      );
+    },
+  );
 
   it('refuses a key set in both the environment and the flavour', () => {
     const dir = scratch();
