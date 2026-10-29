@@ -125,7 +125,10 @@ describe('OnboardingController on iOS', () => {
       platform: 'ios',
       evidence: { evidence: 'ios' },
     });
-    expect(fakes.account.signRegistration).toHaveBeenCalledWith(group());
+    expect(fakes.account.signRegistration).toHaveBeenCalledWith(
+      group(),
+      'Fred',
+    );
     expect(fakes.registrar.submitRegistration).toHaveBeenCalledWith(
       REGISTRATION_ID,
       ['signed-1', 'signed-3', 'signed-4', 'signed-5'],
@@ -461,6 +464,7 @@ describe('OnboardingController handle clash recovery', () => {
         'recovery-signed-5',
       ],
     );
+    expect(fakes.account.signRecovery).toHaveBeenCalledWith(group(), 'Fred2');
     expect(fakes.account.completeRecovery).toHaveBeenCalled();
     expect(fakes.platform.evidence).toHaveBeenCalledTimes(1);
     expect(controller.getState().screen).toBe('backup');

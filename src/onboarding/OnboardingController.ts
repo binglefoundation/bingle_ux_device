@@ -556,7 +556,9 @@ export class OnboardingController {
       return;
     }
     await this.#save({ ...draft, registrationId: group.registration_id });
-    const signed = await this.#sign(() => account.signRegistration(group));
+    const signed = await this.#sign(() =>
+      account.signRegistration(group, draft.handle),
+    );
     if (signed === null) {
       return;
     }
@@ -772,7 +774,7 @@ export class OnboardingController {
     }
     let newAddress: string;
     try {
-      newAddress = await account.createRecoveryAccount();
+      newAddress = await account.beginRecovery();
     } catch (error) {
       console.warn('Could not create the recovery account:', error);
       this.#set({ screen: 'failed', reason: 'refused' });
@@ -815,7 +817,7 @@ export class OnboardingController {
       return;
     }
     await this.#save({ ...draft, handle, recovering: true });
-    const signed = await this.#sign(() => account.signRecovery(group));
+    const signed = await this.#sign(() => account.signRecovery(group, handle));
     if (signed === null) {
       return;
     }

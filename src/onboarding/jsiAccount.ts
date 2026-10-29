@@ -1,33 +1,33 @@
 // The onboarding account keys over the native core (binglefoundation/bingle_rust#344): an
-// unfunded keypair created offline, and co-signing of the groups the registration service
-// builds. Until a react-native-bingle-jsi release has those methods, `available()` is false and
-// onboarding offers only restoring an account.
+// account created offline, and co-signing of the groups the registration service builds. The
+// co-signing methods are in react-native-bingle-jsi 0.3.27; with an earlier release
+// `available()` is false and onboarding offers only restoring an account.
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from '../api/client';
 import type { OnboardingAccount } from './ports';
 import type { UnsignedGroup } from './registrar';
 
-// The #344 methods, by the names the bridge is expected to give them.
+// The #344 methods (react-native-bingle-jsi 0.3.27).
 interface CosignJsi {
-  createUnfundedKeypair(): Promise<{ id: string }>;
   signRegistrationGroup(
     transactions: string[],
     signIndexes: number[],
+    handle: string,
   ): Promise<string[]>;
-  createRecoveryKeypair(): Promise<{ id: string }>;
+  beginRecoveryKeypair(): Promise<{ id: string }>;
   signRecoveryGroup(
     transactions: string[],
     signIndexes: number[],
+    handle: string,
   ): Promise<string[]>;
-  adoptRecoveryKeypair(): Promise<void>;
+  completeRecoveryKeypair(): Promise<{ id: string }>;
 }
 
 const COSIGN_METHODS: readonly (keyof CosignJsi)[] = [
-  'createUnfundedKeypair',
   'signRegistrationGroup',
-  'createRecoveryKeypair',
+  'beginRecoveryKeypair',
   'signRecoveryGroup',
-  'adoptRecoveryKeypair',
+  'completeRecoveryKeypair',
 ];
 
 const cosignJsi = (): CosignJsi | null => {
@@ -56,30 +56,39 @@ export class JsiOnboardingAccount implements OnboardingAccount {
     return status.address;
   }
 
+  // A generated keypair needs no funding or chain access (#344).
   async createAccount(): Promise<string> {
-    return (await this.#jsi().createUnfundedKeypair()).id;
+    this.#jsi();
+    await client.generateKeypair();
+    const address = await this.currentAddress();
+    if (address === null) {
+      throw new Error('The new account was not saved');
+    }
+    return address;
   }
 
-  signRegistration(group: UnsignedGroup): Promise<string[]> {
+  signRegistration(group: UnsignedGroup, handle: string): Promise<string[]> {
     return this.#jsi().signRegistrationGroup(
       [...group.transactions],
       [...group.sign_indexes],
+      handle,
     );
   }
 
-  async createRecoveryAccount(): Promise<string> {
-    return (await this.#jsi().createRecoveryKeypair()).id;
+  async beginRecovery(): Promise<string> {
+    return (await this.#jsi().beginRecoveryKeypair()).id;
   }
 
-  signRecovery(group: UnsignedGroup): Promise<string[]> {
+  signRecovery(group: UnsignedGroup, handle: string): Promise<string[]> {
     return this.#jsi().signRecoveryGroup(
       [...group.transactions],
       [...group.sign_indexes],
+      handle,
     );
   }
 
-  completeRecovery(): Promise<void> {
-    return this.#jsi().adoptRecoveryKeypair();
+  async completeRecovery(): Promise<void> {
+    await this.#jsi().completeRecoveryKeypair();
   }
 
   async recoveryPhrase(): Promise<string> {

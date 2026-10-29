@@ -75,11 +75,11 @@ export const fakeAccount = (address: string | null = null) => {
       current = ADDRESS;
       return ADDRESS;
     }),
-    signRegistration: jest.fn(async (g: UnsignedGroup) =>
+    signRegistration: jest.fn(async (g: UnsignedGroup, _handle: string) =>
       g.sign_indexes.map(i => `signed-${i}`),
     ),
-    createRecoveryAccount: jest.fn(async () => NEW_ADDRESS),
-    signRecovery: jest.fn(async (g: UnsignedGroup) =>
+    beginRecovery: jest.fn(async () => NEW_ADDRESS),
+    signRecovery: jest.fn(async (g: UnsignedGroup, _handle: string) =>
       g.sign_indexes.map(i => `recovery-signed-${i}`),
     ),
     completeRecovery: jest.fn(async () => {

@@ -2,12 +2,13 @@ import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from '../src/api/client';
 import { JsiOnboardingAccount } from '../src/onboarding/jsiAccount';
 
+const RECOVERY_KEYPAIR = { id: 'RECOVERY_ADDRESS', passphrase: 'r' };
+
 const COSIGN = {
-  createUnfundedKeypair: jest.fn(async () => ({ id: 'NEW_ADDRESS' })),
   signRegistrationGroup: jest.fn(async () => ['s1']),
-  createRecoveryKeypair: jest.fn(async () => ({ id: 'RECOVERY_ADDRESS' })),
+  beginRecoveryKeypair: jest.fn(async () => RECOVERY_KEYPAIR),
   signRecoveryGroup: jest.fn(async () => ['r1']),
-  adoptRecoveryKeypair: jest.fn(async () => undefined),
+  completeRecoveryKeypair: jest.fn(async () => RECOVERY_KEYPAIR),
 };
 
 const native = BingleJsi as unknown as Record<string, unknown>;
@@ -39,24 +40,37 @@ describe('JsiOnboardingAccount', () => {
 
   it('creates the account and signs groups through the native core', async () => {
     withCosign();
+    const generate = jest
+      .spyOn(client, 'generateKeypair')
+      .mockResolvedValueOnce(undefined);
+    jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValueOnce({ status: 'UNFUNDED', address: 'NEW_ADDRESS' });
     const account = new JsiOnboardingAccount();
     await expect(account.createAccount()).resolves.toBe('NEW_ADDRESS');
+    expect(generate).toHaveBeenCalled();
     const group = {
       registration_id: 'id',
       transactions: ['t0', 't1'],
       sign_indexes: [1],
     };
-    await expect(account.signRegistration(group)).resolves.toEqual(['s1']);
+    await expect(account.signRegistration(group, 'Fred')).resolves.toEqual([
+      's1',
+    ]);
     expect(COSIGN.signRegistrationGroup).toHaveBeenCalledWith(
       ['t0', 't1'],
       [1],
+      'Fred',
     );
-    await expect(account.createRecoveryAccount()).resolves.toBe(
-      'RECOVERY_ADDRESS',
+    await expect(account.beginRecovery()).resolves.toBe('RECOVERY_ADDRESS');
+    await expect(account.signRecovery(group, 'Fred2')).resolves.toEqual(['r1']);
+    expect(COSIGN.signRecoveryGroup).toHaveBeenCalledWith(
+      ['t0', 't1'],
+      [1],
+      'Fred2',
     );
-    await expect(account.signRecovery(group)).resolves.toEqual(['r1']);
     await account.completeRecovery();
-    expect(COSIGN.adoptRecoveryKeypair).toHaveBeenCalled();
+    expect(COSIGN.completeRecoveryKeypair).toHaveBeenCalled();
   });
 
   it('reports no account only when the status says there is none', async () => {

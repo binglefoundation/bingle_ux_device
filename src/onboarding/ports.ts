@@ -11,19 +11,19 @@ export interface OnboardingAccount {
   currentAddress(): Promise<string | null>;
   // Creates the account offline and stores it; returns its address.
   createAccount(): Promise<string>;
-  // Checks a registration group against the expected template and signs the client's
-  // transactions with the account's key; base64 signed transactions in `sign_indexes` order.
-  signRegistration(group: UnsignedGroup): Promise<string[]>;
-  // For handle clash recovery: creates a fresh account for the lost registration to move to,
-  // kept beside the current one until a recovery wins; returns its address. Each call (a new
-  // handle, or a retry) creates another, since an address that lost a recovery race is no
-  // longer new.
-  createRecoveryAccount(): Promise<string>;
-  // Checks a recovery group and signs each client transaction with the key of its sender: the
-  // old key, and the recovery account the group moves to.
-  signRecovery(group: UnsignedGroup): Promise<string[]>;
-  // Makes the account the last signed recovery group moved to the current account, once that
-  // recovery has won its handle.
+  // Checks a registration group against the expected template, including `register(handle)`
+  // with exactly this handle, and signs the client's transactions with the account's key; base64
+  // signed transactions in `sign_indexes` order.
+  signRegistration(group: UnsignedGroup, handle: string): Promise<string[]>;
+  // For handle clash recovery: the fresh account the lost registration moves to, kept beside the
+  // current one; returns its address. It is the same account on every call until
+  // completeRecovery, so an interrupted recovery resumes. A recovery that fails is atomic, so
+  // the account is still unused when it is offered again with another handle.
+  beginRecovery(): Promise<string>;
+  // Checks a recovery group for this handle and signs each client transaction with the key of
+  // its sender: the old key, and the recovery account the group moves to.
+  signRecovery(group: UnsignedGroup, handle: string): Promise<string[]>;
+  // Makes the recovery account current, once its recovery has won its handle.
   completeRecovery(): Promise<void>;
   // The current account's recovery phrase, for the backup step.
   recoveryPhrase(): Promise<string>;
