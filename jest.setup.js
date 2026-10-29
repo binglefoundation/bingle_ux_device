@@ -64,6 +64,17 @@ jest.mock('react-native-bingle-jsi', () => ({
     queueMessage: jest.fn(async () => undefined),
     networkAvailable: jest.fn(async () => true),
     signNotifyEnvelope: jest.fn(async () => 'mock-sig'),
+    // App-store registration co-signing (bingle_rust #344).
+    signRegistrationGroup: jest.fn(async () => []),
+    beginRecoveryKeypair: jest.fn(async () => ({
+      id: 'MOCK_RECOVERY_ID',
+      passphrase: 'mock recovery phrase',
+    })),
+    signRecoveryGroup: jest.fn(async () => []),
+    completeRecoveryKeypair: jest.fn(async () => ({
+      id: 'MOCK_RECOVERY_ID',
+      passphrase: 'mock recovery phrase',
+    })),
     addMessage: jest.fn(async () => undefined),
     handleLookup: jest.fn(async () => ({
       handle: 'mock-handle',

@@ -2,44 +2,16 @@ import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from '../src/api/client';
 import { JsiOnboardingAccount } from '../src/onboarding/jsiAccount';
 
-const RECOVERY_KEYPAIR = { id: 'RECOVERY_ADDRESS', passphrase: 'r' };
-
-const COSIGN = {
-  signRegistrationGroup: jest.fn(async () => ['s1']),
-  beginRecoveryKeypair: jest.fn(async () => RECOVERY_KEYPAIR),
-  signRecoveryGroup: jest.fn(async () => ['r1']),
-  completeRecoveryKeypair: jest.fn(async () => RECOVERY_KEYPAIR),
-};
-
-const native = BingleJsi as unknown as Record<string, unknown>;
-
-const withCosign = () => Object.assign(native, COSIGN);
-
-const withoutCosign = () => {
-  Object.keys(COSIGN).forEach(name => {
-    delete native[name];
-  });
-};
+const native = jest.mocked(BingleJsi);
 
 describe('JsiOnboardingAccount', () => {
   afterEach(() => {
-    withoutCosign();
     jest.restoreAllMocks();
   });
 
-  it('is unavailable until the native core has the #344 methods', async () => {
-    withoutCosign();
-    const account = new JsiOnboardingAccount();
-    expect(account.available()).toBe(false);
-    await expect(account.createAccount()).rejects.toThrow(
-      'This build cannot create accounts',
-    );
-    withCosign();
-    expect(account.available()).toBe(true);
-  });
-
   it('creates the account and signs groups through the native core', async () => {
-    withCosign();
+    native.signRegistrationGroup.mockResolvedValueOnce(['s1']);
+    native.signRecoveryGroup.mockResolvedValueOnce(['r1']);
     const generate = jest
       .spyOn(client, 'generateKeypair')
       .mockResolvedValueOnce(undefined);
@@ -57,20 +29,20 @@ describe('JsiOnboardingAccount', () => {
     await expect(account.signRegistration(group, 'Fred')).resolves.toEqual([
       's1',
     ]);
-    expect(COSIGN.signRegistrationGroup).toHaveBeenCalledWith(
+    expect(native.signRegistrationGroup).toHaveBeenCalledWith(
       ['t0', 't1'],
       [1],
       'Fred',
     );
-    await expect(account.beginRecovery()).resolves.toBe('RECOVERY_ADDRESS');
+    await expect(account.beginRecovery()).resolves.toBe('MOCK_RECOVERY_ID');
     await expect(account.signRecovery(group, 'Fred2')).resolves.toEqual(['r1']);
-    expect(COSIGN.signRecoveryGroup).toHaveBeenCalledWith(
+    expect(native.signRecoveryGroup).toHaveBeenCalledWith(
       ['t0', 't1'],
       [1],
       'Fred2',
     );
     await account.completeRecovery();
-    expect(COSIGN.completeRecoveryKeypair).toHaveBeenCalled();
+    expect(native.completeRecoveryKeypair).toHaveBeenCalled();
   });
 
   it('reports no account only when the status says there is none', async () => {
