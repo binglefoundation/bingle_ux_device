@@ -10,18 +10,22 @@ const fakeNative = () => {
       status: 'unknown',
       storeId: 'apple',
       signedAppTransactionIOS: 'app.transaction.jws',
-      appTransactionIOS: { appTransactionId: '704152000000123' },
+      appTransactionIOS: {
+        appTransactionId: '704152000000123',
+        environment: 'Sandbox',
+      },
     })),
   };
   return native as unknown as StoreKitNative & typeof native;
 };
 
 describe('AppTransactionSource', () => {
-  it('returns the signed AppTransaction and its appTransactionID', async () => {
+  it('returns the signed AppTransaction, its appTransactionID and environment', async () => {
     const native = fakeNative();
     await expect(new AppTransactionSource(native).current()).resolves.toEqual({
       jws: 'app.transaction.jws',
       appTransactionId: '704152000000123',
+      environment: 'Sandbox',
     });
   });
 

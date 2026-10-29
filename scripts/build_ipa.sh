@@ -24,7 +24,8 @@ set -euo pipefail
 # --upload (with --appstore) then also uploads it to App Store Connect (issue
 # #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
 # with the App Manager or Admin role), so no password or API key is needed. The
-# .ipa stays in deliverables/ either way.
+# .ipa stays in deliverables/ either way. An uploaded build must be MainNet (#89):
+# TestFlight registrations are real accounts on the production network.
 #
 # The version is package.json `version` and the build number is the checkout's
 # commit count (issue #116; see scripts/select_network.sh). --build-number <n>
@@ -85,6 +86,14 @@ fi
 
 if $UPLOAD && [[ "$SIGNING" != "appstore" ]]; then
   echo "Error: --upload needs --appstore; only an App Store build can go to App Store Connect." >&2
+  exit 1
+fi
+
+# Beta (TestFlight) registrations are real accounts on the production network,
+# so testers keep them at release (#89): an uploaded build must be MainNet,
+# the deployed configuration.
+if $UPLOAD && [[ "$NETWORK" != "mainnet" ]]; then
+  echo "Error: --upload needs --mainnet; TestFlight builds use the deployed (MainNet) configuration." >&2
   exit 1
 fi
 

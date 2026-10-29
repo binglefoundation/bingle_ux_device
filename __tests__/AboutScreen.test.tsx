@@ -34,6 +34,7 @@ const withGuidelinesUrl = (url: string | null) =>
       localBlockPolicy: 'On',
       communityGuidelinesUrl: url,
       iosBundleId: null,
+      registrarUrl: null,
     });
 
 describe('AboutScreen', () => {

@@ -92,6 +92,9 @@ export interface ApplicationBuildConfig {
   // The flavour's iOS bundle ID (#111), sent as the APNs topic in /register so
   // the gateway pushes to this app; null when the bundle has none.
   iosBundleId: string | null;
+  // The registration service (registration_service) base URL for app-store
+  // onboarding (#89), including the stage; null leaves onboarding unavailable.
+  registrarUrl: string | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -116,6 +119,7 @@ const DORMANT: ApplicationBuildConfig = {
   localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
   iosBundleId: null,
+  registrarUrl: null,
 };
 
 function parsePolicy(
@@ -178,6 +182,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       local_block_policy?: unknown;
       community_guidelines_url?: unknown;
       ios_bundle_id?: unknown;
+      registrar_url?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -212,6 +217,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
         parsed.community_guidelines_url,
       ),
       iosBundleId: parseNullableString(parsed.ios_bundle_id),
+      registrarUrl: parseNullableString(parsed.registrar_url),
     };
   } catch (e) {
     console.warn(

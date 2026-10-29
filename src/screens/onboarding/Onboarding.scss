@@ -1,0 +1,154 @@
+@use '../../styles/variables' as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-white;
+}
+
+.scrollContent {
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.section {
+  width: 100%;
+  max-width: 400px;
+  align-items: center;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.description {
+  font-size: 17px;
+  text-align: center;
+  margin-bottom: 24px;
+  color: #333;
+}
+
+.note {
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: $ios-gray;
+}
+
+.button {
+  background-color: $ios-blue;
+  padding-horizontal: 32px;
+  padding-vertical: 14px;
+  border-radius: 12px;
+  min-width: 220px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.buttonDisabled {
+  opacity: 0.4;
+}
+
+.buttonText {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.linkButton {
+  padding-vertical: 8px;
+  margin-bottom: 8px;
+}
+
+.linkText {
+  color: $ios-blue;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  height: 50px;
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding-horizontal: 16px;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.phraseInput {
+  width: 100%;
+  min-height: 120px;
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+
+.checkText {
+  font-size: 15px;
+  margin-bottom: 16px;
+  color: $ios-gray;
+}
+
+.checkGood {
+  color: $bingle-color;
+}
+
+.errorText {
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: $ios-red;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background-color: $ios-separator;
+  margin-vertical: 24px;
+}
+
+.spinner {
+  margin-vertical: 24px;
+}
+
+.words {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.word {
+  width: 30%;
+  margin: 4px;
+  padding-vertical: 8px;
+  padding-horizontal: 6px;
+  border-radius: 8px;
+  background-color: $ios-secondary-background;
+}
+
+.wordText {
+  font-size: 15px;
+  color: #000;
+}
+
+.wordIndex {
+  color: $ios-gray;
+}
+
+.confirmLabel {
+  align-self: flex-start;
+  font-size: 15px;
+  margin-bottom: 4px;
+  color: #333;
+}

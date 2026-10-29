@@ -20,9 +20,13 @@ import ReportScreen from './src/screens/ReportScreen';
 import TermsScreen from './src/screens/TermsScreen';
 import ActivationScreen from './src/screens/ActivationScreen';
 import {
-  type FundingMode,
+  type ApplicationBuildConfig,
   loadApplicationBuildConfig,
 } from './src/api/applicationBuildConfig';
+import OnboardingScreen from './src/screens/onboarding/OnboardingScreen';
+import { createOnboarding } from './src/onboarding/createOnboarding';
+import type { OnboardingController } from './src/onboarding/OnboardingController';
+import { progressFile } from './src/onboarding/progressFile';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
@@ -51,9 +55,16 @@ function App() {
   // Whether the Terms of Use must be accepted before the app can be used
   // (issue #35); null until resolved.
   const [termsRequired, setTermsRequired] = useState<boolean | null>(null);
-  // The build's funding mode (#106), which decides what activation shows. The
-  // loader never rejects; a config it can't read is prepaid (fail closed).
-  const [fundingMode, setFundingMode] = useState<FundingMode | null>(null);
+  // The build config, whose funding mode (#106) decides what activation shows.
+  // The loader never rejects; a config it can't read is prepaid (fail closed).
+  const [buildConfig, setBuildConfig] = useState<ApplicationBuildConfig | null>(
+    null,
+  );
+  const fundingMode = buildConfig?.fundingMode ?? null;
+  // Registered through app-store onboarding (#89), but the recovery phrase
+  // backup step hasn't finished: onboarding resumes it before the inbox.
+  const [backupPending, setBackupPending] = useState(false);
+  const onboardingRef = useRef<OnboardingController | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
   // foreground/background transition from the transient 'inactive' flickers iOS
@@ -108,6 +119,7 @@ function App() {
   // but never begin listening (no TrianglePing -> never Registered).
   const handleActivated = async () => {
     setIsActivated(true);
+    setBackupPending(false);
     // Resolve the handle once, now that the account is ACTIVE (registered). This is a
     // one-time read; the native side serves it from its memo with no blockchain call.
     try {
@@ -153,6 +165,13 @@ function App() {
       if (keypairStatus.status === 'ACTIVE') {
         if (keypairStatus.handle) {
           setMyHandle(keypairStatus.handle);
+        }
+        try {
+          if ((await progressFile().read())?.registered === true) {
+            setBackupPending(true);
+          }
+        } catch (error) {
+          console.warn('Could not read onboarding progress:', error);
         }
         setIsActivated(true);
         await startEngine();
@@ -224,7 +243,7 @@ function App() {
     let cancelled = false;
     loadApplicationBuildConfig().then(config => {
       if (!cancelled) {
-        setFundingMode(config.fundingMode);
+        setBuildConfig(config);
       }
     });
     return () => {
@@ -275,6 +294,22 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActivated]);
 
+  // App-store onboarding (#89) replaces activation in a prepaid build that has a
+  // registration service. Created once: its callbacks only use state setters
+  // and refs.
+  if (
+    onboardingRef.current === null &&
+    buildConfig !== null &&
+    buildConfig.fundingMode === 'prepaid' &&
+    buildConfig.registrarUrl !== null
+  ) {
+    onboardingRef.current = createOnboarding(buildConfig, {
+      onFinished: handleActivated,
+      onRestored: checkActivation,
+    });
+  }
+  const onboarding = onboardingRef.current;
+
   return (
     <SafeAreaProvider>
       <ErrorBoundary
@@ -313,6 +348,8 @@ function App() {
               style={styles.loadingSpinner}
             />
           </SafeAreaView>
+        ) : (!isActivated || backupPending) && onboarding !== null ? (
+          <OnboardingScreen controller={onboarding} />
         ) : !isActivated ? (
           <NavigationContainer>
             <ActivationScreen

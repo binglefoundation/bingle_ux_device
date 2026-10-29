@@ -1,4 +1,5 @@
 {
+  "registrar_url": null,
   "notify_gateway_url": "https://3dr4s7ww1h.execute-api.us-east-1.amazonaws.com/dev",
   "sidewinder_node_url": null,
   "sidewinder_token": null,

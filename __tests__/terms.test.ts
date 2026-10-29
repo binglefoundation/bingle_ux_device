@@ -30,6 +30,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
       ...over,
     });
 
