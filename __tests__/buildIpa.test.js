@@ -20,12 +20,6 @@ describe('build_ipa.sh', () => {
     expect(() => buildIpa(...args)).toThrow(/--upload needs --appstore/);
   });
 
-  it('refuses to upload a TestNet build: TestFlight builds are MainNet', () => {
-    expect(() =>
-      buildIpa('--testnet', '--flavour', 'bingler', '--appstore', '--upload'),
-    ).toThrow(/--upload needs --mainnet/);
-  });
-
   it('refuses to install an App Store build', () => {
     expect(() =>
       buildIpa(

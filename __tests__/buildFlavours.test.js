@@ -208,6 +208,18 @@ describe('select_network', () => {
     });
   });
 
+  it('signs a bingler TestNet build for the App Store with the staging stack', () => {
+    const dir = scratch();
+    select(dir, 'testnet', 'bingler', 'appstore', '7');
+    expect(merged(dir)).toMatchObject({
+      app_name: 'Bingler',
+      funding_mode: 'prepaid',
+      env: 'production',
+      registrar_url: read('application_build_config_staging.json')
+        .registrar_url,
+    });
+  });
+
   const xcconfig = dir =>
     readFileSync(join(dir, 'ios/BuildFlavour.generated.xcconfig'), 'utf8');
 
@@ -259,8 +271,8 @@ describe('select_network', () => {
   });
 
   it.each([
-    [['testnet', 'bingler', 'appstore'], /only a bingler MainNet build/],
-    [['mainnet', 'generic', 'appstore'], /only a bingler MainNet build/],
+    [['testnet', 'generic', 'appstore'], /only a bingler build/],
+    [['mainnet', 'generic', 'appstore'], /only a bingler build/],
     [['mainnet', 'generic', 'adhoc'], /unknown signing/],
     [['mainnet', 'appstore'], /unknown flavour/],
     [['mainnet', 'development'], /unknown flavour/],
