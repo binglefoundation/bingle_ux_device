@@ -61,9 +61,10 @@ function App() {
     null,
   );
   const fundingMode = buildConfig?.fundingMode ?? null;
-  // Registered through app-store onboarding (#89), but the recovery phrase
-  // backup step hasn't finished: onboarding resumes it before the inbox.
-  const [backupPending, setBackupPending] = useState(false);
+  // An ACTIVE account whose app-store onboarding (#89) hasn't finished: the
+  // recovery phrase backup is outstanding, or the registration landed while the
+  // app was offline. Onboarding resumes it before the inbox.
+  const [onboardingPending, setOnboardingPending] = useState(false);
   const onboardingRef = useRef<OnboardingController | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
@@ -77,9 +78,9 @@ function App() {
 
   // Once the account is ACTIVE, register this device's APNs token with the
   // notify gateway (issue #10). No-ops until the native BingleApns module is
-  // linked into the build. Waits for a pending backup, so iOS's notification
-  // prompt doesn't cover the recovery phrase (#89).
-  usePushRegistration(isActivated === true && !backupPending);
+  // linked into the build. Waits for onboarding, so iOS's notification prompt
+  // doesn't cover the recovery phrase (#89).
+  usePushRegistration(isActivated === true && !onboardingPending);
 
   // Tapping a content-free nudge (issue #12) foregrounds the app and drives the
   // existing engine session to sync; this raises a "checking for messages…"
@@ -120,7 +121,7 @@ function App() {
   // but never begin listening (no TrianglePing -> never Registered).
   const handleActivated = async () => {
     setIsActivated(true);
-    setBackupPending(false);
+    setOnboardingPending(false);
     // Resolve the handle once, now that the account is ACTIVE (registered). This is a
     // one-time read; the native side serves it from its memo with no blockchain call.
     try {
@@ -168,8 +169,12 @@ function App() {
           setMyHandle(keypairStatus.handle);
         }
         try {
-          if ((await progressFile().read())?.registered === true) {
-            setBackupPending(true);
+          const progress = await progressFile().read();
+          if (
+            progress?.registered === true ||
+            progress?.registrationId !== undefined
+          ) {
+            setOnboardingPending(true);
           }
         } catch (error) {
           console.warn('Could not read onboarding progress:', error);
@@ -349,7 +354,7 @@ function App() {
               style={styles.loadingSpinner}
             />
           </SafeAreaView>
-        ) : (!isActivated || backupPending) && onboarding !== null ? (
+        ) : (!isActivated || onboardingPending) && onboarding !== null ? (
           <OnboardingScreen controller={onboarding} />
         ) : !isActivated ? (
           <NavigationContainer>

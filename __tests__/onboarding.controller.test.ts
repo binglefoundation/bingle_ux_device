@@ -413,6 +413,29 @@ describe('OnboardingController network errors and resume', () => {
     });
   });
 
+  it('goes to backup after a relaunch when the registration landed while offline', async () => {
+    const fakes = makeFakes({
+      address: ADDRESS,
+      progress: {
+        address: ADDRESS,
+        handle: 'Fred',
+        beta: true,
+        registrationId: REGISTRATION_ID,
+        signedTransactions: ['signed-1'],
+      },
+    });
+    const controller = makeController(fakes);
+    await controller.start();
+    expect(fakes.registrar.getRegistration).toHaveBeenCalledWith(
+      REGISTRATION_ID,
+    );
+    expect(fakes.registrar.submitRegistration).not.toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({
+      screen: 'backup',
+      mandatory: true,
+    });
+  });
+
   it('resumes the backup step when registration finished but backup did not', async () => {
     const fakes = makeFakes({
       progress: {

@@ -515,6 +515,36 @@ describe('app-store onboarding (issue #89)', () => {
     }
   });
 
+  test('stays in onboarding when the registration landed while the app was offline', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+    jest.spyOn(buildConfig, 'loadApplicationBuildConfig').mockResolvedValue(
+      developmentBuildConfig({
+        fundingMode: 'prepaid',
+        registrarUrl: 'https://registrar.example/staging',
+      }),
+    );
+    // Submitted, but the app never saw the service's answer.
+    (progressFile().read as jest.Mock).mockResolvedValueOnce({
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+      beta: true,
+      registrationId: 'registration-1',
+      signedTransactions: ['signed'],
+    });
+    const testRenderer = await renderApp();
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(1);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+    expect(mockUsePushRegistration).not.toHaveBeenCalledWith(true);
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
   test('resumes the backup step before the inbox when registration finished without it', async () => {
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'ACTIVE',
