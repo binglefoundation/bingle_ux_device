@@ -77,8 +77,9 @@ function App() {
 
   // Once the account is ACTIVE, register this device's APNs token with the
   // notify gateway (issue #10). No-ops until the native BingleApns module is
-  // linked into the build.
-  usePushRegistration(isActivated === true);
+  // linked into the build. Waits for a pending backup, so iOS's notification
+  // prompt doesn't cover the recovery phrase (#89).
+  usePushRegistration(isActivated === true && !backupPending);
 
   // Tapping a content-free nudge (issue #12) foregrounds the app and drives the
   // existing engine session to sync; this raises a "checking for messages…"

@@ -54,8 +54,9 @@ jest.mock('@react-navigation/native-stack', () => {
 
 // APNs registration isn't under test here, and without the native module it
 // logs an error on every ACTIVE render.
+const mockUsePushRegistration = jest.fn();
 jest.mock('../src/hooks/usePushRegistration', () => ({
-  usePushRegistration: () => {},
+  usePushRegistration: (active: boolean) => mockUsePushRegistration(active),
 }));
 
 // The Terms of Use gate (issue #35) reads acceptance from disk; default to
@@ -536,6 +537,8 @@ describe('app-store onboarding (issue #89)', () => {
     const testRenderer = await renderApp();
     expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(1);
     expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+    // The notification prompt waits, so it doesn't cover the recovery phrase.
+    expect(mockUsePushRegistration).not.toHaveBeenCalledWith(true);
     ReactTestRenderer.act(() => {
       testRenderer.unmount();
     });
