@@ -39,11 +39,11 @@ the network's `application_build_config_<staging|deployed>.json` by `scripts/sel
 
 ```
 deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa    # development signing
-deliverables/bingle_ios_<version>_<build>_private_overlaystore.ipa       # App Store signing
+deliverables/bingle_ios_<version>_<build>_bingler_<network>_appstore.ipa    # App Store signing
 ```
 
 e.g. `deliverables/bingle_ios_0.3.26_273_generic_mainnet.ipa`, `bingle_ios_0.3.26_273_bingler_testnet.ipa`
-or `bingle_ios_0.3.26_273_private_overlaystore.ipa`. `<network>` is whichever network was bundled
+or `bingle_ios_0.3.26_273_bingler_mainnet_appstore.ipa`. `<network>` is whichever network was bundled
 (mainnet by default). `deliverables/` is gitignored — `.ipa`s are build artifacts and should not
 be committed.
 

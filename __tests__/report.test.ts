@@ -194,6 +194,7 @@ describe('report', () => {
           localBlockPolicy: 'On',
           communityGuidelinesUrl: null,
           iosBundleId: null,
+          registrarUrl: null,
           ...over,
         });
 

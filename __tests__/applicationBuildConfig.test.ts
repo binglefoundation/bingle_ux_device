@@ -36,6 +36,7 @@ describe('application build config loader', () => {
           local_block_policy: 'Off',
           community_guidelines_url: 'https://example.org/guidelines',
           ios_bundle_id: 'com.example.app',
+          registrar_url: ' https://registrar.example/staging ',
         });
       },
     });
@@ -57,6 +58,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'Off',
       communityGuidelinesUrl: 'https://example.org/guidelines',
       iosBundleId: 'com.example.app',
+      registrarUrl: 'https://registrar.example/staging',
     });
   });
 
@@ -96,6 +98,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
     });
   });
 
@@ -127,6 +130,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
     });
 
     const bogus = setup({
@@ -140,6 +144,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
     });
 
     const off = setup({
@@ -173,6 +178,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
     });
   });
 
@@ -200,6 +206,7 @@ describe('application build config loader', () => {
       localBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
+      registrarUrl: null,
     });
   });
   it('reads the funding mode, failing closed to prepaid', async () => {

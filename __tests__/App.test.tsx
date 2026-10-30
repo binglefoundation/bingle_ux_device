@@ -14,6 +14,8 @@ import * as terms from '../src/api/terms';
 import * as buildConfig from '../src/api/applicationBuildConfig';
 import TermsScreen from '../src/screens/TermsScreen';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../src/constants';
+import OnboardingScreen from '../src/screens/onboarding/OnboardingScreen';
+import { progressFile } from '../src/onboarding/progressFile';
 
 // SafeAreaProvider renders nothing until it measures layout, which never happens
 // under the test renderer, so stub it (and its hooks) to a passthrough.
@@ -52,8 +54,9 @@ jest.mock('@react-navigation/native-stack', () => {
 
 // APNs registration isn't under test here, and without the native module it
 // logs an error on every ACTIVE render.
+const mockUsePushRegistration = jest.fn();
 jest.mock('../src/hooks/usePushRegistration', () => ({
-  usePushRegistration: () => {},
+  usePushRegistration: (active: boolean) => mockUsePushRegistration(active),
 }));
 
 // The Terms of Use gate (issue #35) reads acceptance from disk; default to
@@ -72,6 +75,16 @@ jest.mock('../src/screens/ConversationListScreen', () => {
     __esModule: true,
     default: () => actualReact.createElement(RNText, null, 'CONVO_LIST'),
   };
+});
+
+// Onboarding progress (#89) lives on disk; none unless a test says otherwise.
+jest.mock('../src/onboarding/progressFile', () => {
+  const store = {
+    read: jest.fn(async () => null),
+    write: jest.fn(async () => undefined),
+    clear: jest.fn(async () => undefined),
+  };
+  return { progressFile: () => store };
 });
 
 const flush = async () => {
@@ -104,6 +117,7 @@ const developmentBuildConfig = (
   localBlockPolicy: 'DefaultOn',
   communityGuidelinesUrl: null,
   iosBundleId: null,
+  registrarUrl: null,
   ...over,
 });
 
@@ -448,6 +462,117 @@ test("passes the build's funding mode to the activation screen (issue #106)", as
       testRenderer!.unmount();
     });
   }
+});
+
+describe('app-store onboarding (issue #89)', () => {
+  const renderApp = async () => {
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+    return testRenderer!;
+  };
+
+  test('replaces activation in a prepaid build with a registration service', async () => {
+    jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    jest.spyOn(buildConfig, 'loadApplicationBuildConfig').mockResolvedValue(
+      developmentBuildConfig({
+        fundingMode: 'prepaid',
+        registrarUrl: 'https://registrar.example/staging',
+      }),
+    );
+    const testRenderer = await renderApp();
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(1);
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(0);
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('keeps the activation screen without a registration service, or when self-funded', async () => {
+    jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    for (const over of [
+      { fundingMode: 'prepaid' as const, registrarUrl: null },
+      {
+        fundingMode: 'selfFunded' as const,
+        registrarUrl: 'https://registrar.example/staging',
+      },
+    ]) {
+      jest
+        .spyOn(buildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(developmentBuildConfig(over));
+      const testRenderer = await renderApp();
+      expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(0);
+      expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(1);
+      ReactTestRenderer.act(() => {
+        testRenderer.unmount();
+      });
+    }
+  });
+
+  test('stays in onboarding when the registration landed while the app was offline', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+    jest.spyOn(buildConfig, 'loadApplicationBuildConfig').mockResolvedValue(
+      developmentBuildConfig({
+        fundingMode: 'prepaid',
+        registrarUrl: 'https://registrar.example/staging',
+      }),
+    );
+    // Submitted, but the app never saw the service's answer.
+    (progressFile().read as jest.Mock).mockResolvedValueOnce({
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+      beta: true,
+      registrationId: 'registration-1',
+      signedTransactions: ['signed'],
+    });
+    const testRenderer = await renderApp();
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(1);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+    expect(mockUsePushRegistration).not.toHaveBeenCalledWith(true);
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('resumes the backup step before the inbox when registration finished without it', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+    jest.spyOn(buildConfig, 'loadApplicationBuildConfig').mockResolvedValue(
+      developmentBuildConfig({
+        fundingMode: 'prepaid',
+        registrarUrl: 'https://registrar.example/staging',
+      }),
+    );
+    (progressFile().read as jest.Mock).mockResolvedValueOnce({
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+      beta: true,
+      registered: true,
+    });
+    const testRenderer = await renderApp();
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(1);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+    // The notification prompt waits, so it doesn't cover the recovery phrase.
+    expect(mockUsePushRegistration).not.toHaveBeenCalledWith(true);
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
 });
 
 describe('Terms of Use gate (issue #35)', () => {

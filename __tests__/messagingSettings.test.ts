@@ -29,6 +29,7 @@ const buildConfig = (
   localBlockPolicy: 'On',
   communityGuidelinesUrl: null,
   iosBundleId: null,
+  registrarUrl: null,
   ...over,
 });
 

@@ -15,11 +15,14 @@ set -euo pipefail
 # installed with `--install` onto registered devices. It is written to
 # deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa.
 #
-# --appstore signs a bingler MainNet build for App Store Connect (production
-# APNs). Upload it with Transporter or Xcode Organizer; it can't be installed
-# directly. It is written to deliverables/bingle_ios_<version>_<build>_private_overlaystore.ipa,
+# --appstore signs a bingler build for App Store Connect (production APNs).
+# Upload it with Transporter or Xcode Organizer; it can't be installed directly.
+# It is written to deliverables/bingle_ios_<version>_<build>_bingler_<network>_appstore.ipa,
 # and needs a checkout with no uncommitted changes, so its build number names a
-# real commit.
+# real commit. A MainNet build is the release and the TestFlight beta. A TestNet
+# build uses the staging stack, for internal TestFlight testing only (#89):
+# TestFlight is the only install that gets the sandbox App Store data the
+# staging registration service accepts. Never submit it for review.
 #
 # --upload (with --appstore) then also uploads it to App Store Connect (issue
 # #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
@@ -88,6 +91,12 @@ if $UPLOAD && [[ "$SIGNING" != "appstore" ]]; then
   exit 1
 fi
 
+# A TestNet App Store build is for internal TestFlight testing against the
+# staging stack (#89); beta testers' accounts must be MainNet.
+if [[ "$SIGNING" == "appstore" && "$NETWORK" != "mainnet" ]]; then
+  echo "Warning: TestNet App Store build. Give it to internal TestFlight testers only, and never submit it for review." >&2
+fi
+
 if [[ "$SIGNING" == "appstore" ]] && { $INSTALL_ALL || [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; }; then
   echo "Error: an App Store build can't be installed directly; upload it to App Store Connect and use TestFlight." >&2
   exit 1
@@ -126,7 +135,7 @@ EXPORT_DIR="$BUILD_DIR/export"
 EXPORT_OPTIONS="$BUILD_DIR/ExportOptions.plist"
 DELIVERABLES_DIR="$PROJECT_DIR/deliverables"
 if [[ "$SIGNING" == "appstore" ]]; then
-  IPA_NAME="bingle_ios_${VERSION}_${BUILD_NUMBER}_${FLAVOUR}_appstore.ipa"
+  IPA_NAME="bingle_ios_${VERSION}_${BUILD_NUMBER}_${FLAVOUR}_${NETWORK}_appstore.ipa"
   EXPORT_METHOD="app-store-connect"
 else
   IPA_NAME="bingle_ios_${VERSION}_${BUILD_NUMBER}_${FLAVOUR}_${NETWORK}.ipa"

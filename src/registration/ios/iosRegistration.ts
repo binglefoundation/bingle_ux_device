@@ -21,6 +21,16 @@ export class IosRegistrationEvidence {
     this.#appTransaction = appTransaction;
   }
 
+  // Whether App Attest works here: false on the Simulator and unsupported devices.
+  isSupported(): Promise<boolean> {
+    return this.#attest.isSupported();
+  }
+
+  // The install's App Store environment (`Production` or `Sandbox`).
+  async environment(): Promise<string> {
+    return (await this.#appTransaction.current()).environment;
+  }
+
   async collect(binding: RegistrationBinding): Promise<IosEvidence> {
     const appTransaction = await this.#appTransaction.current();
     const appAttest = await this.#attest.evidence(

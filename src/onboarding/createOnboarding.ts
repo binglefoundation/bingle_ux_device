@@ -1,0 +1,42 @@
+// Builds the onboarding flow (#89) over the real service, native core and store.
+import { Platform } from 'react-native';
+import type { ApplicationBuildConfig } from '../api/applicationBuildConfig';
+import { client } from '../api/client';
+import { createIosRegistration } from '../registration/ios/iosRegistration';
+import { IosPlatform } from './iosPlatform';
+import { JsiOnboardingAccount } from './jsiAccount';
+import { OnboardingController } from './OnboardingController';
+import { progressFile } from './progressFile';
+import { Registrar } from './registrar';
+
+export interface OnboardingCallbacks {
+  readonly onFinished: () => void;
+  readonly onRestored: () => void;
+}
+
+// Whether this build reaches users through the App Store (or TestFlight) rather than a
+// development install: App Store signing, which also picks production APNs.
+export const isStoreInstall = (config: ApplicationBuildConfig): boolean =>
+  config.env === 'production';
+
+export const createOnboarding = (
+  config: ApplicationBuildConfig,
+  callbacks: OnboardingCallbacks,
+): OnboardingController =>
+  new OnboardingController({
+    registrar:
+      config.registrarUrl === null
+        ? null
+        : new Registrar(config.registrarUrl, fetch),
+    account: new JsiOnboardingAccount(),
+    // Android's Play Integrity, Play Billing and Install Referrer support is #93.
+    platform:
+      Platform.OS === 'ios' ? new IosPlatform(createIosRegistration()) : null,
+    progress: progressFile(),
+    restore: { restore: phrase => client.importKeypair(phrase) },
+    storeInstall: isStoreInstall(config),
+    sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+    random: Math.random,
+    onFinished: callbacks.onFinished,
+    onRestored: callbacks.onRestored,
+  });

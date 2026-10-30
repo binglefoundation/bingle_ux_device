@@ -18,6 +18,9 @@ export const reactNativeIap: StoreKitNative = {
 export interface SignedAppTransaction {
   readonly jws: string;
   readonly appTransactionId: string;
+  // The App Store environment: `Production`, or `Sandbox` for TestFlight, App Review and
+  // development builds.
+  readonly environment: string;
 }
 
 export class StoreKitError extends Error {
@@ -55,7 +58,11 @@ export class AppTransactionSource {
         'The App Store has no record of this app install',
       );
     }
-    return { jws, appTransactionId };
+    return {
+      jws,
+      appTransactionId,
+      environment: ownership.appTransactionIOS?.environment ?? '',
+    };
   }
 
   #connect(): Promise<void> {

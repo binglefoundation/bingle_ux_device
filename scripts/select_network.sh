@@ -21,7 +21,8 @@
 # The signing is how the build is distributed, and sets the APNs environment
 # (`env`): development signing (simulators, run:ios, a development .ipa) uses
 # sandbox APNs, and an App Store Connect upload uses production. Only a bingler
-# MainNet build can be signed for the App Store.
+# build can be signed for the App Store: MainNet for release and beta testers,
+# TestNet for internal TestFlight testing against the staging stack (#89).
 #
 # The application build config is two files merged:
 #   - application_build_config_<staging|deployed>.json: the deployment
@@ -77,8 +78,8 @@ select_network() {
   case "$signing" in
     development) ;;
     appstore)
-      if [[ "$flavour" != "bingler" || "$network" != "mainnet" ]]; then
-        echo "Error: only a bingler MainNet build can be signed for the App Store (got '$flavour' on '$network')." >&2
+      if [[ "$flavour" != "bingler" ]]; then
+        echo "Error: only a bingler build can be signed for the App Store (got '$flavour')." >&2
         return 1
       fi
       ;;
