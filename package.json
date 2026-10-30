@@ -74,7 +74,10 @@
     "minimatch@10": {
       "brace-expansion": "5.0.12"
     },
-    "shell-quote": "^1.11.0"
+    "shell-quote": "^1.11.0",
+    "source-map-resolve": {
+      "decode-uri-component": "^0.5.1"
+    }
   },
   "engines": {
     "node": ">= 22.11.0"
