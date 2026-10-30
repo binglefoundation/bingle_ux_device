@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text, TextInput } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import OnboardingScreen, {
   HANDLE_CHECK_DELAY_MS,
 } from '../src/screens/onboarding/OnboardingScreen';
@@ -110,6 +110,22 @@ describe('OnboardingScreen', () => {
     // Every state rendered below, checked once for crypto terms.
     expect(visited.length).toBeGreaterThan(10);
     visited.forEach(text => expect(text).not.toMatch(CRYPTO_TERMS));
+  });
+
+  it('hides the step indicator before Choose handle, then shows the step', async () => {
+    const { renderer } = await render(makeFakes({ platform: 'ios' }));
+    expect(has(renderer, 'onboarding-step')).toBe(false);
+
+    await toChooseHandle(renderer);
+    const step = renderer.root.findByProps({ testID: 'onboarding-step' });
+    expect(step.props.accessibilityLabel).toBe('Step 1 of 3');
+    expect(step.props.accessibilityValue).toEqual({ min: 0, max: 3, now: 1 });
+    expect(step.findAllByType(View).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("shows no step indicator when the device can't be verified", async () => {
+    const { renderer } = await render(makeFakes({ integrity: false }));
+    expect(has(renderer, 'onboarding-step')).toBe(false);
   });
 
   it('shows Welcome on iOS with no price, and Create and Restore', async () => {

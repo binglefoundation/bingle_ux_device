@@ -5,6 +5,27 @@
   background-color: $ios-white;
 }
 
+.steps {
+  flex-direction: row;
+  align-self: center;
+  width: 100%;
+  max-width: 400px;
+  padding-horizontal: 24px;
+  padding-top: 12px;
+}
+
+.stepSegment {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  margin-horizontal: 3px;
+  background-color: #e5e5ea;
+}
+
+.stepDone {
+  background-color: $ios-blue;
+}
+
 .scrollContent {
   padding: 24px;
   align-items: center;

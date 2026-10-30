@@ -10,6 +10,7 @@ import type {
   ProgressStore,
   RegistrationPlatform,
 } from './ports';
+import { onboardingStep, type OnboardingStep } from './onboardingStep';
 import { IntegrityError } from './ports';
 import {
   isRegistrarError,
@@ -141,6 +142,7 @@ class Offline extends Error {}
 export class OnboardingController {
   readonly #deps: OnboardingDeps;
   #state: OnboardingState = { screen: 'loading' };
+  #step: OnboardingStep | null = null;
   readonly #listeners = new Set<() => void>();
   #mode: PlatformMode = 'paid';
   // The registration being made: what has been decided so far.
@@ -155,6 +157,9 @@ export class OnboardingController {
   }
 
   getState = (): OnboardingState => this.#state;
+
+  // The step indicator's position, or null to hide it. Follows the state.
+  getStep = (): OnboardingStep | null => this.#step;
 
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -996,6 +1001,11 @@ export class OnboardingController {
 
   #set(state: OnboardingState): void {
     this.#state = state;
+    this.#step = onboardingStep(
+      state.screen,
+      this.#deps.platform?.platform ?? null,
+      this.#step,
+    );
     this.#listeners.forEach(listener => listener());
   }
 }
