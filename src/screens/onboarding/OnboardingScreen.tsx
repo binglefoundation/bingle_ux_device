@@ -20,6 +20,7 @@ import type {
   OnboardingController,
   OnboardingState,
 } from '../../onboarding/OnboardingController';
+import type { OnboardingStep } from '../../onboarding/onboardingStep';
 import styles from './Onboarding.scss';
 
 // How long typing pauses before the handle's availability is checked.
@@ -585,6 +586,24 @@ const StateView = ({
   }
 };
 
+const StepIndicator = ({ step }: { step: OnboardingStep }) => (
+  <View
+    style={styles.steps}
+    testID="onboarding-step"
+    accessible
+    accessibilityRole="progressbar"
+    accessibilityLabel={`Step ${step.current} of ${step.total}`}
+    accessibilityValue={{ min: 0, max: step.total, now: step.current }}
+  >
+    {Array.from({ length: step.total }, (_, index) => (
+      <View
+        key={index}
+        style={[styles.stepSegment, index < step.current && styles.stepDone]}
+      />
+    ))}
+  </View>
+);
+
 const OnboardingScreen = ({
   controller,
 }: {
@@ -592,6 +611,7 @@ const OnboardingScreen = ({
 }) => {
   const insets = useSafeAreaInsets();
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  const step = controller.getStep();
   useEffect(() => {
     controller.start();
   }, [controller]);
@@ -602,6 +622,7 @@ const OnboardingScreen = ({
         { paddingTop: insets.top, paddingBottom: insets.bottom },
       ]}
     >
+      {step !== null && <StepIndicator step={step} />}
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
