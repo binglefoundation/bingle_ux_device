@@ -344,6 +344,7 @@ describe('OnboardingController network errors and resume', () => {
 
   it('resumes after a relaunch by resending the same signed transactions', async () => {
     const fakes = makeFakes({
+      address: ADDRESS,
       progress: {
         address: ADDRESS,
         handle: 'Fred',
@@ -434,6 +435,66 @@ describe('OnboardingController network errors and resume', () => {
       screen: 'backup',
       mandatory: true,
     });
+  });
+
+  it('discards progress for an account that is not on the device, and starts at Welcome (#134)', async () => {
+    const fakes = makeFakes({
+      address: NEW_ADDRESS,
+      progress: {
+        address: ADDRESS,
+        handle: 'Fred',
+        beta: false,
+        registrationId: REGISTRATION_ID,
+        signedTransactions: ['s1'],
+      },
+    });
+    const controller = makeController(fakes);
+    await controller.start();
+    expect(fakes.progress.clear).toHaveBeenCalled();
+    expect(fakes.progress.saved).toBeNull();
+    expect(fakes.registrar.getRegistration).not.toHaveBeenCalled();
+    expect(fakes.registrar.submitRegistration).not.toHaveBeenCalled();
+    expect(controller.getState().screen).toBe('welcome');
+  });
+
+  it('discards progress when the device has no account, and shows restore first on a store install', async () => {
+    const fakes = makeFakes({
+      storeInstall: true,
+      progress: { address: ADDRESS, handle: 'Fred', beta: false },
+    });
+    const controller = makeController(fakes);
+    await controller.start();
+    expect(fakes.progress.saved).toBeNull();
+    expect(controller.getState()).toEqual({ screen: 'restoreFirst' });
+  });
+
+  it('keeps progress for the current account and returns to Choose handle', async () => {
+    const fakes = makeFakes({
+      address: ADDRESS,
+      progress: { address: ADDRESS, handle: 'Fred', beta: false },
+    });
+    const controller = makeController(fakes);
+    await controller.start();
+    expect(fakes.progress.clear).not.toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({
+      screen: 'chooseHandle',
+      handle: 'Fred',
+    });
+  });
+
+  it('shows the network error state when the account cannot be read for saved progress', async () => {
+    const fakes = makeFakes({
+      address: ADDRESS,
+      progress: { address: ADDRESS, handle: 'Fred', beta: false },
+    });
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fakes.account.currentAddress.mockRejectedValueOnce(new Error('unknown'));
+    const controller = makeController(fakes);
+    await controller.start();
+    expect(controller.getState().screen).toBe('networkError');
+    expect(fakes.progress.saved).not.toBeNull();
+    await controller.retry();
+    expect(controller.getState().screen).toBe('chooseHandle');
   });
 
   it('resumes the backup step when registration finished but backup did not', async () => {

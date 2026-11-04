@@ -170,9 +170,12 @@ function App() {
         }
         try {
           const progress = await progressFile().read();
+          // Only this account's progress: onboarding discards any other (#134).
           if (
-            progress?.registered === true ||
-            progress?.registrationId !== undefined
+            progress !== null &&
+            progress.address === keypairStatus.address &&
+            (progress.registered === true ||
+              progress.registrationId !== undefined)
           ) {
             setOnboardingPending(true);
           }

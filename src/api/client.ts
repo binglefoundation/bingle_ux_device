@@ -415,16 +415,21 @@ export function getStateDir() {
     : RNFS.DocumentDirectoryPath;
 }
 
+// The suffix of a per-network file name. A null/blank network falls back to an
+// explicit "unknown" bucket rather than colliding with a real network's file.
+// Exported so onboarding progress (src/onboarding/progressFile.ts) is kept per
+// network the same way (issue #134).
+export function networkFileSuffix(network: string | null): string {
+  return network && network.trim().length > 0 ? network.trim() : 'unknown';
+}
+
 // State is kept per network so switching the bundled network (mainnet/testnet)
 // doesn't load the other network's identity — which would show a 0 balance and
-// push the user back through funding/registration (issue #4). A null/blank
-// network falls back to an explicit "unknown" bucket rather than colliding with
-// a real network's file. Defaults to `selectedNetwork`, which _initialize sets
-// from the node config before any state file is touched.
+// push the user back through funding/registration (issue #4). Defaults to
+// `selectedNetwork`, which _initialize sets from the node config before any
+// state file is touched.
 function getLocalStateFilePath(network: string | null = selectedNetwork) {
-  const suffix =
-    network && network.trim().length > 0 ? network.trim() : 'unknown';
-  return `${getStateDir()}/bingle_state_${suffix}.json`;
+  return `${getStateDir()}/bingle_state_${networkFileSuffix(network)}.json`;
 }
 
 // Pre-per-network builds used a single shared file; retained so existing users

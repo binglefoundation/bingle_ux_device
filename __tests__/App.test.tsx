@@ -545,6 +545,34 @@ describe('app-store onboarding (issue #89)', () => {
     });
   });
 
+  test('ignores onboarding progress for another account (#134)', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+    jest.spyOn(buildConfig, 'loadApplicationBuildConfig').mockResolvedValue(
+      developmentBuildConfig({
+        fundingMode: 'prepaid',
+        registrarUrl: 'https://registrar.example/staging',
+      }),
+    );
+    (progressFile().read as jest.Mock).mockResolvedValueOnce({
+      address: 'OTHER_ADDRESS',
+      handle: 'bob',
+      beta: true,
+      registrationId: 'registration-1',
+      signedTransactions: ['signed'],
+    });
+    const testRenderer = await renderApp();
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(0);
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
   test('resumes the backup step before the inbox when registration finished without it', async () => {
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'ACTIVE',
