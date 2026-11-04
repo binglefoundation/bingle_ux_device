@@ -33,7 +33,11 @@ export const createOnboarding = (
     platform:
       Platform.OS === 'ios' ? new IosPlatform(createIosRegistration()) : null,
     progress: progressFile(),
-    restore: { restore: phrase => client.importKeypair(phrase) },
+    restore: {
+      registered: async phrase =>
+        (await client.inspectPassphrase(phrase)).status === 'ACTIVE',
+      restore: phrase => client.importKeypair(phrase),
+    },
     storeInstall: isStoreInstall(config),
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     random: Math.random,

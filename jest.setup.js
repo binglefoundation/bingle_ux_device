@@ -89,6 +89,13 @@ jest.mock('react-native-bingle-jsi', () => ({
       id: 'MOCK_ALGO_ID',
       passphrase: 'mock passphrase',
     })),
+    inspectPassphrase: jest.fn(async () => ({
+      status: 'ACTIVE',
+      id: 'MOCK_ALGO_ID',
+      handle: 'mock-handle',
+      required_algo: null,
+      stale: false,
+    })),
     registerKeypair: jest.fn(async () => undefined),
     foregrounding: jest.fn(async () => undefined),
     backgrounding: jest.fn(async () => undefined),

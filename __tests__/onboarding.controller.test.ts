@@ -727,13 +727,102 @@ describe('OnboardingController backup and restore', () => {
     await controller.start();
     controller.openRestore();
     await controller.restore(PHRASE);
+    expect(fakes.restore.registered).toHaveBeenCalledWith(PHRASE);
     expect(fakes.restore.restore).toHaveBeenCalledWith(PHRASE);
     expect(fakes.progress.clear).toHaveBeenCalled();
     expect(fakes.onRestored).toHaveBeenCalled();
   });
 
-  it('carries on from Welcome when the restored account is not registered yet', async () => {
+  it('refuses, on a store install, a phrase whose account is not registered on this network', async () => {
     const fakes = makeFakes({ storeInstall: true });
+    fakes.restore.registered.mockResolvedValueOnce(false);
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(fakes.restore.restore).not.toHaveBeenCalled();
+    expect(fakes.onRestored).not.toHaveBeenCalled();
+    expect(fakes.progress.clear).toHaveBeenCalled();
+    expect(controller.getState()).toEqual({
+      screen: 'restoreFirst',
+      notice: 'unregisteredPhrase',
+    });
+    // "Create an account" makes a new account rather than using the refused one.
+    await controller.createAccount();
+    expect(fakes.account.createAccount).toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({ screen: 'chooseHandle' });
+  });
+
+  it("goes back to Welcome, keeping the device's account, when a store install refuses a phrase", async () => {
+    const fakes = makeFakes({ storeInstall: true, address: ADDRESS });
+    fakes.restore.registered.mockResolvedValueOnce(false);
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(fakes.restore.restore).not.toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({
+      screen: 'welcome',
+      notice: 'unregisteredPhrase',
+    });
+    expect(await fakes.account.currentAddress()).toBe(ADDRESS);
+  });
+
+  it('clears the notice once the user moves on', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    fakes.restore.registered.mockResolvedValueOnce(false);
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    controller.openRestore();
+    controller.cancelRestore();
+    expect(controller.getState()).toMatchObject({
+      screen: 'restoreFirst',
+      notice: 'unregisteredPhrase',
+    });
+    await controller.start();
+    expect(controller.getState()).toEqual({ screen: 'restoreFirst' });
+  });
+
+  it('shows why a store install could not check a malformed phrase, saving nothing', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    const refused = new Error(
+      'That recovery phrase is not valid — check the words and their order.',
+    );
+    refused.name = 'InvalidPassphrase';
+    fakes.restore.registered.mockRejectedValueOnce(refused);
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(fakes.restore.restore).not.toHaveBeenCalled();
+    expect(controller.getState()).toEqual({
+      screen: 'restore',
+      busy: false,
+      error:
+        'That recovery phrase is not valid — check the words and their order.',
+    });
+  });
+
+  it('asks a store install to check its connection when the phrase cannot be checked', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    fakes.restore.registered.mockRejectedValueOnce(new Error('NoBlockchain'));
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(fakes.restore.restore).not.toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({
+      screen: 'restore',
+      error:
+        'Your account could not be restored. Check your connection and try again.',
+    });
+  });
+
+  it('carries on from Welcome, in a development build, when the restored account is not registered yet', async () => {
+    const fakes = makeFakes({ storeInstall: false });
+    fakes.restore.registered.mockResolvedValue(false);
     fakes.restore.restore.mockImplementationOnce(async () => {
       fakes.account.currentAddress.mockResolvedValue(ADDRESS);
     });
@@ -741,6 +830,8 @@ describe('OnboardingController backup and restore', () => {
     await controller.start();
     controller.openRestore();
     await controller.restore(PHRASE);
+    expect(fakes.restore.registered).not.toHaveBeenCalled();
+    expect(fakes.restore.restore).toHaveBeenCalledWith(PHRASE);
     expect(controller.getState().screen).toBe('welcome');
     await controller.createAccount();
     expect(fakes.account.createAccount).not.toHaveBeenCalled();

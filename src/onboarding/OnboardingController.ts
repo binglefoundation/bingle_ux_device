@@ -38,17 +38,22 @@ export type FailureReason =
   // The service refused the registration, or the group didn't commit; start again.
   | 'refused';
 
+// Why onboarding went back to its first screen. `unregisteredPhrase`: a store install refused a
+// recovery phrase whose account isn't registered on this network (#135).
+export type OnboardingNotice = 'unregisteredPhrase';
+
 export type OnboardingState =
   | { readonly screen: 'loading' }
   // This build can't create accounts (no native support yet): restore only.
   | { readonly screen: 'unavailable' }
   | { readonly screen: 'integrityFailure' }
   // A store install with no account: offer restore before anything else.
-  | { readonly screen: 'restoreFirst' }
+  | { readonly screen: 'restoreFirst'; readonly notice?: OnboardingNotice }
   | {
       readonly screen: 'welcome';
       readonly platform: 'ios' | 'android';
       readonly mode: PlatformMode;
+      readonly notice?: OnboardingNotice;
     }
   | {
       readonly screen: 'restore';
@@ -476,6 +481,16 @@ export class OnboardingController {
     }
     this.#set({ screen: 'restore', busy: true, error: null });
     try {
+      // A store install only restores accounts that exist: creating one is the explicit "Create
+      // an account" path, so a phrase whose account isn't registered here is refused before its
+      // key is saved (#135).
+      if (
+        this.#deps.storeInstall &&
+        !(await this.#deps.restore.registered(phrase))
+      ) {
+        await this.#refuseRestore();
+        return;
+      }
       await this.#deps.restore.restore(phrase);
     } catch (error) {
       this.#set({
@@ -492,8 +507,19 @@ export class OnboardingController {
     this.#draft = null;
     this.#deps.onRestored();
     // The app leaves onboarding once the restored account is active. One that isn't registered
-    // yet goes on from Welcome, with the restored account.
+    // yet (a development build) goes on from Welcome, with the restored account.
     await this.start();
+  }
+
+  // Back to the first onboarding screen, with nothing restored and no progress kept, saying why.
+  async #refuseRestore(): Promise<void> {
+    await this.#deps.progress.clear();
+    this.#draft = null;
+    await this.start();
+    const state = this.#state;
+    if (state.screen === 'restoreFirst' || state.screen === 'welcome') {
+      this.#set({ ...state, notice: 'unregisteredPhrase' });
+    }
   }
 
   // Back up: from showing the phrase to confirming some of its words.
