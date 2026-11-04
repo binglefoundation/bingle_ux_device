@@ -8,6 +8,8 @@ const fs = RNFS as unknown as {
   unlink?: jest.Mock;
 };
 
+const mainnet = () => progressFile(async () => 'mainnet');
+
 describe('progressFile', () => {
   beforeEach(() => {
     fs.unlink = jest.fn(async () => undefined);
@@ -19,30 +21,59 @@ describe('progressFile', () => {
 
   it('writes progress as JSON and reads it back', async () => {
     const progress = { address: 'ADDR', handle: 'fred', beta: false };
-    await progressFile().write(progress);
+    await mainnet().write(progress);
     const [path, text] = fs.writeFile.mock.calls[0];
-    expect(path).toMatch(/onboarding_progress\.json$/);
-    fs.exists.mockResolvedValueOnce(true);
+    expect(path).toMatch(/\/onboarding_progress_mainnet\.json$/);
+    const store = mainnet();
+    fs.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     fs.readFile.mockResolvedValueOnce(text);
-    await expect(progressFile().read()).resolves.toEqual(progress);
+    await expect(store.read()).resolves.toEqual(progress);
+  });
+
+  it('keeps each network in its own file (#134)', async () => {
+    const progress = { address: 'ADDR', handle: 'fred', beta: false };
+    await progressFile(async () => 'testnet').write(progress);
+    await mainnet().write(progress);
+    await progressFile(async () => null).write(progress);
+    expect(fs.writeFile.mock.calls.map(([path]) => path)).toEqual([
+      expect.stringMatching(/\/onboarding_progress_testnet\.json$/),
+      expect.stringMatching(/\/onboarding_progress_mainnet\.json$/),
+      expect.stringMatching(/\/onboarding_progress_unknown\.json$/),
+    ]);
+  });
+
+  it('removes the old shared file once, without reading it', async () => {
+    fs.exists.mockImplementation(async (path: string) =>
+      path.endsWith('/onboarding_progress.json'),
+    );
+    const store = mainnet();
+    await expect(store.read()).resolves.toBeNull();
+    await store.read();
+    expect(fs.unlink).toHaveBeenCalledTimes(1);
+    expect(fs.unlink).toHaveBeenCalledWith(
+      expect.stringMatching(/\/onboarding_progress\.json$/),
+    );
+    expect(fs.readFile).not.toHaveBeenCalled();
+    fs.exists.mockImplementation(async () => true);
   });
 
   it('reads no progress when the file is missing or unreadable', async () => {
-    fs.exists.mockResolvedValueOnce(false);
-    await expect(progressFile().read()).resolves.toBeNull();
+    const store = mainnet();
+    fs.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    await expect(store.read()).resolves.toBeNull();
     fs.exists.mockResolvedValueOnce(true);
     fs.readFile.mockResolvedValueOnce('{not json');
-    await expect(progressFile().read()).resolves.toBeNull();
+    await expect(store.read()).resolves.toBeNull();
     fs.exists.mockResolvedValueOnce(true);
     fs.readFile.mockResolvedValueOnce('{"handle":"fred"}');
-    await expect(progressFile().read()).resolves.toBeNull();
+    await expect(store.read()).resolves.toBeNull();
   });
 
   it('removes the file on clear', async () => {
-    fs.exists.mockResolvedValueOnce(true);
-    await progressFile().clear();
+    fs.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await mainnet().clear();
     expect(fs.unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/onboarding_progress\.json$/),
+      expect.stringMatching(/\/onboarding_progress_mainnet\.json$/),
     );
   });
 });

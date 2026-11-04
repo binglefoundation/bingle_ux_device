@@ -175,12 +175,27 @@ export class OnboardingController {
       this.#set({ screen: 'unavailable' });
       return;
     }
-    const progress = await this.#deps.progress.read();
+    let progress = await this.#deps.progress.read();
     if (progress?.registered === true) {
       // Registered, but the backup step didn't finish.
       this.#draft = progress;
       await this.#backup();
       return;
+    }
+    if (progress !== null) {
+      const address = await this.#guard(
+        () => account.currentAddress(),
+        () => this.start(),
+      );
+      if (address === undefined) {
+        return;
+      }
+      if (address !== progress.address) {
+        // Not this network's account (#134), or an account no longer on the device: it can't
+        // complete, so start again from Welcome.
+        await this.#deps.progress.clear();
+        progress = null;
+      }
     }
     if (!(await platform.integrityAvailable())) {
       this.#set({ screen: 'integrityFailure' });
