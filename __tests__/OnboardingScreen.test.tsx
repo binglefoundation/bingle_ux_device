@@ -162,6 +162,26 @@ describe('OnboardingScreen', () => {
     expect(has(renderer, 'onboarding-restore-page')).toBe(true);
   });
 
+  it('goes back to restore first, saying why, when a store install refuses a recovery phrase', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    fakes.restore.registered.mockResolvedValueOnce(false);
+    const { renderer } = await render(fakes);
+    await press(renderer, 'onboarding-restore');
+    await type(
+      renderer,
+      'onboarding-restore-input',
+      Array.from({ length: 25 }, (_, i) => `word${i + 1}`).join(' '),
+    );
+    await press(renderer, 'onboarding-restore-submit');
+    record(renderer);
+    expect(has(renderer, 'onboarding-restore-first')).toBe(true);
+    expect(has(renderer, 'onboarding-notice')).toBe(true);
+    expect(allText(renderer)).toContain(
+      'No account uses that recovery phrase on this network. Check the words, or create a new account.',
+    );
+    expect(fakes.restore.restore).not.toHaveBeenCalled();
+  });
+
   it('shows the integrity failure state with Restore (the Simulator)', async () => {
     const { renderer } = await render(makeFakes({ integrity: false }));
     record(renderer);

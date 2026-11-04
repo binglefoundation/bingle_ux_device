@@ -143,7 +143,11 @@ export const makeFakes = (
   account: fakeAccount(options.address ?? null),
   platform: fakePlatform(options.platform ?? 'ios', options),
   progress: memoryProgress(options.progress ?? null),
-  restore: { restore: jest.fn(async () => undefined) },
+  restore: {
+    // Whether the phrase's account is registered on this network (#135).
+    registered: jest.fn(async (_phrase: string) => true),
+    restore: jest.fn(async () => undefined),
+  },
   storeInstall: options.storeInstall ?? false,
   sleep: jest.fn(async () => undefined),
   // Picks words 1, 2 and 3 (indexes 0, 1, 2) in turn.

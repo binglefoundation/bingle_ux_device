@@ -18,6 +18,7 @@ import type {
   HandleCheck,
   InviteError,
   OnboardingController,
+  OnboardingNotice,
   OnboardingState,
 } from '../../onboarding/OnboardingController';
 import type { OnboardingStep } from '../../onboarding/onboardingStep';
@@ -116,9 +117,19 @@ const Progress = ({
   </Message>
 );
 
+// Why onboarding is back at its first screen, if it was sent back.
+const NoticeText = ({ notice }: { notice?: OnboardingNotice }) =>
+  notice === 'unregisteredPhrase' ? (
+    <Text style={styles.errorText} testID="onboarding-notice">
+      No account uses that recovery phrase on this network. Check the words, or
+      create a new account.
+    </Text>
+  ) : null;
+
 const WelcomeView = ({ state, controller }: ViewProps<'welcome'>) => (
   <View style={styles.section} testID="onboarding-welcome">
     <Text style={styles.title}>Welcome to {APP_NAME}</Text>
+    <NoticeText notice={state.notice} />
     {state.platform === 'android' && (
       <Text style={styles.description}>
         {state.mode === 'beta'
@@ -139,12 +150,13 @@ const WelcomeView = ({ state, controller }: ViewProps<'welcome'>) => (
   </View>
 );
 
-const RestoreFirstView = ({ controller }: ViewProps<'restoreFirst'>) => (
+const RestoreFirstView = ({ state, controller }: ViewProps<'restoreFirst'>) => (
   <Message
     testID="onboarding-restore-first"
     title="Welcome back"
     description={`If you've used ${APP_NAME} before, restore your account with its recovery phrase.`}
   >
+    <NoticeText notice={state.notice} />
     <Button
       title="Restore account"
       onPress={() => controller.openRestore()}

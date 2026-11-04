@@ -94,5 +94,8 @@ export interface ProgressStore {
 
 // Restoring an existing account from its recovery phrase (src/api/client.ts).
 export interface AccountRestore {
+  // Whether the phrase's account is registered on this build's network, without saving its key
+  // (#135). Rejects a malformed phrase as `restore` does.
+  registered(phrase: string): Promise<boolean>;
   restore(phrase: string): Promise<void>;
 }
