@@ -768,19 +768,8 @@ class JsiBingleClient implements BingleClient {
   async inspectPassphrase(passphrase: string) {
     await ensureInitialized();
     const normalized = normalizePassphrase(passphrase);
-    // New in react-native-bingle-jsi with bingle_rust #388; fail closed on an
-    // older core, so a store install never restores an unchecked account.
-    const native = BingleJsi as unknown as {
-      inspectPassphrase?: (phrase: string) => Promise<{
-        status: string;
-        id: string | null;
-      }>;
-    };
-    if (typeof native.inspectPassphrase !== 'function') {
-      throw new Error('inspectPassphrase is not available in this core');
-    }
     try {
-      const resp = await native.inspectPassphrase.call(BingleJsi, normalized);
+      const resp = await BingleJsi.inspectPassphrase(normalized);
       return {
         status: mapStatus(resp.status as JsiKeypairStatus),
         address: resp.id ?? undefined,

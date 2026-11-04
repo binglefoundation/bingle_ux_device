@@ -83,17 +83,4 @@ describe('client inspectPassphrase', () => {
     await expect(failure).rejects.toThrow('node returned 500');
     await expect(failure).rejects.not.toBeInstanceOf(InvalidPassphraseError);
   });
-
-  it('fails closed on a core without inspectPassphrase', async () => {
-    const { client, BingleJsi } = loadClient();
-    const original = BingleJsi.inspectPassphrase;
-    delete BingleJsi.inspectPassphrase;
-    try {
-      await expect(client.inspectPassphrase(words25)).rejects.toThrow(
-        'inspectPassphrase is not available',
-      );
-    } finally {
-      BingleJsi.inspectPassphrase = original;
-    }
-  });
 });
