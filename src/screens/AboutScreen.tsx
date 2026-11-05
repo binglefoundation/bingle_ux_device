@@ -11,7 +11,7 @@ import { BackIcon, BingleIcon } from '../components/Icons';
 import { client, VersionInfo } from '../api/client';
 import { loadApplicationBuildConfig } from '../api/applicationBuildConfig';
 import { loadTermsAcceptance, TermsAcceptance } from '../api/terms';
-import { TERMS_URL, TERMS_VERSION } from '../legal/terms';
+import { PRIVACY_URL, TERMS_URL, TERMS_VERSION } from '../legal/terms';
 import {
   APP_VERSION,
   LICENSE_LINE,
@@ -142,6 +142,14 @@ const AboutScreen = ({ navigation }: any) => {
           >
             <Text style={styles.linkText}>Terms of Use online</Text>
             <Text style={styles.linkUrl}>{TERMS_URL}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => openLink(PRIVACY_URL)}
+            testID="about-privacy"
+          >
+            <Text style={styles.linkText}>Privacy policy</Text>
+            <Text style={styles.linkUrl}>{PRIVACY_URL}</Text>
           </TouchableOpacity>
           {guidelinesUrl ? (
             <TouchableOpacity
