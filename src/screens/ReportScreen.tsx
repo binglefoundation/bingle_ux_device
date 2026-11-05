@@ -34,7 +34,7 @@ import styles from './ReportScreen.scss';
 const CONTEXT_NOTICE =
   'Include the messages just before this one (at least the last 5, or the last 5 minutes). This shares more of your conversation, including your own messages, with Bingle moderators.';
 const EULA_WARNING =
-  'Filing a report you know to be false, or filing reports maliciously or to harass another user, is a breach of the Bingle Terms of Use.';
+  'Filing a report you know to be false, or filing reports maliciously or to harass another user, is a breach of the Bingler Terms of Use.';
 const ACK_TITLE = 'Report sent';
 const ACK_BODY =
   'Thank you. Bingle moderators will review your report against the Community Guidelines.';
