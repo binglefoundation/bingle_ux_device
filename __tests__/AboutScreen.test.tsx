@@ -6,6 +6,7 @@ import { client } from '../src/api/client';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';
 import * as terms from '../src/api/terms';
 import { APP_VERSION, REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
+import { TERMS_URL } from '../src/legal/terms';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -132,6 +133,19 @@ describe('AboutScreen', () => {
 
     expect(navigation.navigate).toHaveBeenCalledWith('Terms');
     expect(openSpy).toHaveBeenCalledWith(GUIDELINES_URL);
+  });
+
+  it('opens the published Terms of Use', async () => {
+    const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const { renderer } = await render();
+
+    ReactTestRenderer.act(() => {
+      renderer.root
+        .findByProps({ testID: 'about-terms-online' })
+        .props.onPress();
+    });
+
+    expect(openSpy).toHaveBeenCalledWith(TERMS_URL);
   });
 
   it('shows which Terms of Use version was accepted, and when', async () => {

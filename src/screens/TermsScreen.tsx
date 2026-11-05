@@ -15,7 +15,7 @@ interface TermsScreenProps {
 }
 
 /**
- * The Bingle Terms of Use (issue #35). As the first-run gate it requires the
+ * The Bingler Terms of Use (issues #35, #110). As the first-run gate it requires the
  * user to agree before the app can be used; from About it is read-only.
  */
 const TermsScreen = ({ onAccepted, navigation }: TermsScreenProps) => {

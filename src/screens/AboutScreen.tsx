@@ -11,7 +11,7 @@ import { BackIcon, BingleIcon } from '../components/Icons';
 import { client, VersionInfo } from '../api/client';
 import { loadApplicationBuildConfig } from '../api/applicationBuildConfig';
 import { loadTermsAcceptance, TermsAcceptance } from '../api/terms';
-import { TERMS_VERSION } from '../legal/terms';
+import { TERMS_URL, TERMS_VERSION } from '../legal/terms';
 import {
   APP_VERSION,
   LICENSE_LINE,
@@ -134,6 +134,14 @@ const AboutScreen = ({ navigation }: any) => {
                   ).toLocaleDateString()}`
                 : `Version ${TERMS_VERSION}`}
             </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkRow}
+            onPress={() => openLink(TERMS_URL)}
+            testID="about-terms-online"
+          >
+            <Text style={styles.linkText}>Terms of Use online</Text>
+            <Text style={styles.linkUrl}>{TERMS_URL}</Text>
           </TouchableOpacity>
           {guidelinesUrl ? (
             <TouchableOpacity
