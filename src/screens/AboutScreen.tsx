@@ -27,6 +27,7 @@ const AboutScreen = ({ navigation }: any) => {
   const [network, setNetwork] = useState<string | null>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
   const [guidelinesUrl, setGuidelinesUrl] = useState<string | null>(null);
+  const [buildNumber, setBuildNumber] = useState<number | null>(null);
   const [acceptance, setAcceptance] = useState<TermsAcceptance | null>(null);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ const AboutScreen = ({ navigation }: any) => {
         setNetwork(networkData);
         setVersion(versionData);
         setGuidelinesUrl(buildConfig.communityGuidelinesUrl);
+        setBuildNumber(buildConfig.buildNumber);
         setAcceptance(accepted);
       }
     };
@@ -93,13 +95,17 @@ const AboutScreen = ({ navigation }: any) => {
           <BingleIcon size={56} />
           <Text style={styles.brandName}>{APP_NAME}</Text>
           <Text style={styles.brandVersion} testID="about-app-version">
-            {formatNetworkVersion(network)}
+            {formatNetworkVersion(network, buildNumber)}
           </Text>
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>App</Text>
           {renderRow('Version', APP_VERSION)}
+          {renderRow(
+            'Build',
+            buildNumber === null ? 'Unknown' : String(buildNumber),
+          )}
           {renderRow('Network', network ?? 'Unknown')}
         </View>
 

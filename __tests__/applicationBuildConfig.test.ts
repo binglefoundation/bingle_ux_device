@@ -37,6 +37,7 @@ describe('application build config loader', () => {
           community_guidelines_url: 'https://example.org/guidelines',
           ios_bundle_id: 'com.example.app',
           registrar_url: ' https://registrar.example/staging ',
+          build_number: 274,
         });
       },
     });
@@ -59,6 +60,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: 'https://example.org/guidelines',
       iosBundleId: 'com.example.app',
       registrarUrl: 'https://registrar.example/staging',
+      buildNumber: 274,
     });
   });
 
@@ -99,6 +101,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
 
@@ -131,6 +134,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
 
     const bogus = setup({
@@ -145,6 +149,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
 
     const off = setup({
@@ -179,6 +184,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
 
@@ -207,8 +213,19 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
+  it.each([['274'], [0], [-3], [2.5], [null]])(
+    'ignores a build number of %p',
+    async buildNumber => {
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ build_number: buildNumber }),
+      });
+      expect((await loadApplicationBuildConfig()).buildNumber).toBeNull();
+    },
+  );
+
   it('reads the funding mode, failing closed to prepaid', async () => {
     const selfFunded = setup({
       readFile: async () => JSON.stringify({ funding_mode: 'self_funded' }),
