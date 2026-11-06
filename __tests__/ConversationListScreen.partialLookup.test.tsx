@@ -110,16 +110,16 @@ describe('ConversationListScreen handle search', () => {
 
   it('lists every match, exact match first (#145)', async () => {
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
-      { id: 'TUTO', canonicalHandle: 'binglefoundation', exact: true },
-      { id: 'UAHX', canonicalHandle: 'binglefoundation4', exact: false },
-      { id: 'JWPY', canonicalHandle: 'binglefoundation2', exact: false },
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
+      { id: 'ADDR_NEWER', canonicalHandle: 'samplee2', exact: false },
     ]);
 
     const { testRenderer } = await renderScreen();
 
     const searchInput = testRenderer.root.findByType(TextInput);
     await ReactTestRenderer.act(async () => {
-      searchInput.props.onChangeText('binglefoundation');
+      searchInput.props.onChangeText('samplee');
     });
     await ReactTestRenderer.act(async () => {
       jest.advanceTimersByTime(500);
@@ -133,9 +133,7 @@ describe('ConversationListScreen handle search', () => {
     const names = testRenderer.root
       .findAllByType(Text)
       .map(node => node.props.children)
-      .filter(child =>
-        ['binglefoundation', 'binglefoundation4', 'binglefoundation2'].includes(child),
-      );
-    expect(names).toEqual(['binglefoundation', 'binglefoundation4', 'binglefoundation2']);
+      .filter(child => ['Sam.P.Lee', 'samplee4', 'samplee2'].includes(child));
+    expect(names).toEqual(['Sam.P.Lee', 'samplee4', 'samplee2']);
   });
 });

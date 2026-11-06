@@ -140,21 +140,19 @@ describe('NewMessageScreen', () => {
   it('lists every match, exact match first and marked (#145)', async () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
-      { id: 'TUTO', canonicalHandle: 'binglefoundation', exact: true },
-      { id: 'UAHX', canonicalHandle: 'binglefoundation4', exact: false },
-      { id: 'JWPY', canonicalHandle: 'binglefoundation2', exact: false },
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
+      { id: 'ADDR_NEWER', canonicalHandle: 'samplee2', exact: false },
     ]);
 
     const { testRenderer } = render();
-    await type(testRenderer, 'binglefoundation');
+    await type(testRenderer, 'samplee');
 
     const names = testRenderer.root
       .findAllByType(Text)
       .map(node => node.props.children)
-      .filter(child =>
-        ['binglefoundation', 'binglefoundation4', 'binglefoundation2'].includes(child),
-      );
-    expect(names).toEqual(['binglefoundation', 'binglefoundation4', 'binglefoundation2']);
+      .filter(child => ['Sam.P.Lee', 'samplee4', 'samplee2'].includes(child));
+    expect(names).toEqual(['Sam.P.Lee', 'samplee4', 'samplee2']);
     expect(
       testRenderer.root.findAll(
         node =>
@@ -167,20 +165,20 @@ describe('NewMessageScreen', () => {
     jest
       .spyOn(client, 'getContacts')
       .mockResolvedValue([
-        { id: 'UAHX', name: 'binglefoundation4', handle: 'binglefoundation4' },
+        { id: 'ADDR_OLDEST', name: 'samplee4', handle: 'samplee4' },
       ]);
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
-      { id: 'TUTO', canonicalHandle: 'binglefoundation', exact: true },
-      { id: 'UAHX', canonicalHandle: 'binglefoundation4', exact: false },
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
     ]);
 
     const { testRenderer } = render();
-    await type(testRenderer, 'binglefoundation');
+    await type(testRenderer, 'samplee');
 
     expect(
       testRenderer.root
         .findAllByType(Text)
-        .filter(node => node.props.children === 'binglefoundation4'),
+        .filter(node => node.props.children === 'samplee4'),
     ).toHaveLength(1);
   });
 
