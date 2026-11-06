@@ -15,7 +15,10 @@ jest.mock('react-native-safe-area-context', () => ({
 const GUIDELINES_URL =
   'https://binglefoundation.github.io/bingle_rust/community-guidelines/';
 
-const withGuidelinesUrl = (url: string | null) =>
+const withGuidelinesUrl = (
+  url: string | null,
+  buildNumber: number | null = 274,
+) =>
   jest
     .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
     .mockResolvedValue({
@@ -36,6 +39,7 @@ const withGuidelinesUrl = (url: string | null) =>
       communityGuidelinesUrl: url,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber,
     });
 
 describe('AboutScreen', () => {
@@ -87,9 +91,27 @@ describe('AboutScreen', () => {
     // track APP_VERSION (derived from package.json) rather than hardcoding it.
     expect(text).toContain(`mainnet ${APP_VERSION}`);
     expect(text).toContain('abc1234'); // git sha
-    expect(text).toContain('42'); // build number
+    expect(text).toContain('42'); // core build number
     // The license statement is present.
     expect(text).toContain('MIT License');
+  });
+
+  it("shows the app's build number beside its version (#125)", async () => {
+    const { renderer } = await render();
+
+    expect(
+      renderer.root.findByProps({ testID: 'about-app-version' }).props.children,
+    ).toBe(`mainnet ${APP_VERSION} (274)`);
+    expect(allText(renderer)).toContain('Build 274');
+  });
+
+  it('shows the app version alone when the build number is unknown', async () => {
+    withGuidelinesUrl(GUIDELINES_URL, null);
+    const { renderer } = await render();
+
+    expect(
+      renderer.root.findByProps({ testID: 'about-app-version' }).props.children,
+    ).toBe(`mainnet ${APP_VERSION}`);
   });
 
   it('falls back to "unavailable" when the core version call fails', async () => {

@@ -31,6 +31,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
       ...over,
     });
 

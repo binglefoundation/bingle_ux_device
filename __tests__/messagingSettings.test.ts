@@ -30,6 +30,7 @@ const buildConfig = (
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,
+  buildNumber: null,
   ...over,
 });
 
