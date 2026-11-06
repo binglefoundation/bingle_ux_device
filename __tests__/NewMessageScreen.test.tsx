@@ -164,9 +164,11 @@ describe('NewMessageScreen', () => {
   });
 
   it('does not repeat a match that is already a contact', async () => {
-    jest.spyOn(client, 'getContacts').mockResolvedValue([
-      { id: 'UAHX', name: 'binglefoundation4', handle: 'binglefoundation4' },
-    ]);
+    jest
+      .spyOn(client, 'getContacts')
+      .mockResolvedValue([
+        { id: 'UAHX', name: 'binglefoundation4', handle: 'binglefoundation4' },
+      ]);
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
       { id: 'TUTO', canonicalHandle: 'binglefoundation', exact: true },
       { id: 'UAHX', canonicalHandle: 'binglefoundation4', exact: false },
