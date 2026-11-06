@@ -37,6 +37,7 @@ describe('application build config loader', () => {
           community_guidelines_url: 'https://example.org/guidelines',
           ios_bundle_id: 'com.example.app',
           registrar_url: ' https://registrar.example/staging ',
+          build_number: 274,
         });
       },
     });
@@ -59,28 +60,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: 'https://example.org/guidelines',
       iosBundleId: 'com.example.app',
       registrarUrl: 'https://registrar.example/staging',
-      buildNumber: null,
-    });
-  });
-
-  it('reads the build number, ignoring a missing or non-integer one (#125)', async () => {
-    const stamped = setup({
-      readFile: async () => JSON.stringify({ build_number: 330 }),
-    });
-    await expect(stamped.loadApplicationBuildConfig()).resolves.toMatchObject({
-      buildNumber: 330,
-    });
-
-    const text = setup({
-      readFile: async () => JSON.stringify({ build_number: '330' }),
-    });
-    await expect(text.loadApplicationBuildConfig()).resolves.toMatchObject({
-      buildNumber: null,
-    });
-
-    const absent = setup({ readFile: async () => JSON.stringify({}) });
-    await expect(absent.loadApplicationBuildConfig()).resolves.toMatchObject({
-      buildNumber: null,
+      buildNumber: 274,
     });
   });
 
@@ -236,6 +216,16 @@ describe('application build config loader', () => {
       buildNumber: null,
     });
   });
+  it.each([['274'], [0], [-3], [2.5], [null]])(
+    'ignores a build number of %p',
+    async buildNumber => {
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ build_number: buildNumber }),
+      });
+      expect((await loadApplicationBuildConfig()).buildNumber).toBeNull();
+    },
+  );
+
   it('reads the funding mode, failing closed to prepaid', async () => {
     const selfFunded = setup({
       readFile: async () => JSON.stringify({ funding_mode: 'self_funded' }),

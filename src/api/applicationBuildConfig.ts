@@ -95,9 +95,8 @@ export interface ApplicationBuildConfig {
   // The registration service (registration_service) base URL for app-store
   // onboarding (#89), including the stage; null leaves onboarding unavailable.
   registrarUrl: string | null;
-  // The build number `scripts/select_network.sh` stamps into the bundle (the
-  // commit count), shown in About so testers can say which build they have
-  // (#125). Null in a bundle without one.
+  // The build number (#116; CFBundleVersion / Android versionCode) that
+  // scripts/select_network.sh writes; null when the bundle has none.
   buildNumber: number | null;
 }
 
@@ -225,9 +224,9 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       iosBundleId: parseNullableString(parsed.ios_bundle_id),
       registrarUrl: parseNullableString(parsed.registrar_url),
       buildNumber:
-        typeof parsed.build_number === 'number' &&
-        Number.isInteger(parsed.build_number)
-          ? parsed.build_number
+        Number.isInteger(parsed.build_number) &&
+        (parsed.build_number as number) > 0
+          ? (parsed.build_number as number)
           : null,
     };
   } catch (e) {

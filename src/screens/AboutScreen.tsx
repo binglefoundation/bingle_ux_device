@@ -102,6 +102,10 @@ const AboutScreen = ({ navigation }: any) => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>App</Text>
           {renderRow('Version', APP_VERSION)}
+          {renderRow(
+            'Build',
+            buildNumber === null ? 'Unknown' : String(buildNumber),
+          )}
           {renderRow('Network', network ?? 'Unknown')}
         </View>
 
