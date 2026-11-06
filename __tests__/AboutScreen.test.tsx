@@ -100,8 +100,7 @@ describe('AboutScreen', () => {
     const { renderer } = await render();
 
     expect(
-      renderer.root.findByProps({ testID: 'about-app-version' }).props
-        .children,
+      renderer.root.findByProps({ testID: 'about-app-version' }).props.children,
     ).toBe(`mainnet ${APP_VERSION} (274)`);
     expect(allText(renderer)).toContain('Build 274');
   });
@@ -111,8 +110,7 @@ describe('AboutScreen', () => {
     const { renderer } = await render();
 
     expect(
-      renderer.root.findByProps({ testID: 'about-app-version' }).props
-        .children,
+      renderer.root.findByProps({ testID: 'about-app-version' }).props.children,
     ).toBe(`mainnet ${APP_VERSION}`);
   });
 
