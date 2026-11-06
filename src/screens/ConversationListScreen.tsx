@@ -65,7 +65,8 @@ const ConversationListScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [lookupResult, setLookupResult] = useState<Contact | null>(null);
+  // Registered handles matching the search, exact match first (#145).
+  const [lookupResults, setLookupResults] = useState<Contact[]>([]);
   // True when a search wanted a blockchain-backed handle lookup but the transport
   // was down, so we skipped the doomed round-trip and hint the user is offline.
   const [searchOffline, setSearchOffline] = useState(false);
@@ -128,7 +129,7 @@ const ConversationListScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     if (!searchQuery || !searchQuery.trim()) {
-      setLookupResult(null);
+      setLookupResults([]);
       setSearchOffline(false);
       return;
     }
@@ -140,7 +141,7 @@ const ConversationListScreen = ({ navigation }: any) => {
       const normalizedHandle = normalizeHandleForMatch(registeredHandle);
 
       if (normalizedHandle.length < 2) {
-        setLookupResult(null);
+        setLookupResults([]);
         setSearchOffline(false);
         return;
       }
@@ -153,7 +154,7 @@ const ConversationListScreen = ({ navigation }: any) => {
       );
 
       if (alreadyInConversations) {
-        setLookupResult(null);
+        setLookupResults([]);
         setSearchOffline(false);
         return;
       }
@@ -163,27 +164,26 @@ const ConversationListScreen = ({ navigation }: any) => {
       // hint offline rather than spinning or letting a lookup error surface.
       const online = await client.networkAvailable(false);
       if (!online) {
-        setLookupResult(null);
+        setLookupResults([]);
         setSearchOffline(true);
         return;
       }
       setSearchOffline(false);
 
       try {
-        // Partial (prefix) lookup: surface the match under its canonical handle
-        // rather than whatever prefix the user typed.
-        const result = await client.handleLookupPartial(registeredHandle);
-        if (result) {
-          setLookupResult({
-            id: result.id,
-            name: result.canonicalHandle,
-            handle: result.canonicalHandle,
-          });
-        } else {
-          setLookupResult(null);
-        }
+        // Every registered handle starting with what was typed, the exact
+        // match first (#145), under its canonical handle rather than whatever
+        // prefix the user typed.
+        const matches = await client.handleLookupMatches(registeredHandle);
+        setLookupResults(
+          matches.map(match => ({
+            id: match.id,
+            name: match.canonicalHandle,
+            handle: match.canonicalHandle,
+          })),
+        );
       } catch {
-        setLookupResult(null);
+        setLookupResults([]);
       }
     };
 
@@ -206,18 +206,16 @@ const ConversationListScreen = ({ navigation }: any) => {
   );
 
   const displayData = [...filteredConversations];
-  if (
-    lookupResult &&
-    !filteredConversations.find(
-      c =>
-        normalizeHandleForMatch(c.contact.handle) ===
-        normalizeHandleForMatch(lookupResult.handle),
-    )
-  ) {
-    displayData.push({
-      contact: lookupResult,
-      lastMessage: undefined,
-    } as Conversation);
+  for (const result of lookupResults) {
+    const key = normalizeHandleForMatch(result.handle);
+    if (
+      !displayData.find(c => normalizeHandleForMatch(c.contact.handle) === key)
+    ) {
+      displayData.push({
+        contact: result,
+        lastMessage: undefined,
+      } as Conversation);
+    }
   }
 
   const handleSelect = async (contact: Contact) => {

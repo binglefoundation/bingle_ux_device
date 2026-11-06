@@ -25,76 +25,109 @@ import { loadApplicationBuildConfig } from '../src/api/applicationBuildConfig';
 
 // Bridge methods come from the shared jest.setup mock; overridden per-test.
 const jsi = BingleJsi as unknown as {
+  buildNotifyRegisterRequest: jest.Mock;
   signNotifyEnvelope: jest.Mock;
   keypairStatus: jest.Mock;
 };
 
-// The last-registered token is persisted via react-native-fs (mocked in
-// jest.setup); the token file drives the rotation/skip logic.
+// The last registration is persisted via react-native-fs (mocked in
+// jest.setup); its file drives the skip logic.
 const rnfs = RNFS as unknown as {
   exists: jest.Mock;
   mkdir: jest.Mock;
   readFile: jest.Mock;
   writeFile: jest.Mock;
+  unlink: jest.Mock;
 };
 
 const okFetch = () =>
   jest.fn(async () => ({ ok: true, status: 200 })) as unknown as typeof fetch;
 
+// What the Rust core returns for a registration: the whole signed body.
+const builtBody = (
+  iss: string,
+  token: string,
+  env: string,
+  topic: string | null,
+) => ({
+  iss,
+  token,
+  env,
+  ...(topic ? { topic } : {}),
+  nonce: 'native-nonce',
+  exp: 1893456000,
+  sig: 'the-sig',
+});
+
+const savedRegistration = (overrides: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    gatewayUrl: GATEWAY_URL,
+    handle: 'alice',
+    env: 'sandbox',
+    topic: BUNDLE_ID,
+    token: 'device-tok',
+    ...overrides,
+  });
+
+const postedBody = () => {
+  const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
+  return JSON.parse(init.body);
+};
+
 describe('notify push registration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jsi.signNotifyEnvelope = jest.fn(async () => 'the-sig');
+    jsi.buildNotifyRegisterRequest = jest.fn(
+      async (iss: string, token: string, env: string, topic: string | null) =>
+        builtBody(iss, token, env, topic),
+    );
+    jsi.signNotifyEnvelope = jest.fn(async () => 'unused');
     jsi.keypairStatus = jest.fn(async () => ({ handle: 'alice' }));
-    // Default: state dir exists, no token file yet (first registration).
-    rnfs.exists = jest.fn(async () => true);
+    // Default: state dir exists, nothing registered yet.
+    rnfs.exists = jest.fn(async (path: string) => !path.endsWith('.json'));
     rnfs.mkdir = jest.fn(async () => undefined);
     rnfs.readFile = jest.fn(async () => '');
     rnfs.writeFile = jest.fn(async () => undefined);
+    rnfs.unlink = jest.fn(async () => undefined);
     globalThis.fetch = okFetch();
   });
 
   // Undoes jest.replaceProperty (Platform.OS) between tests.
   afterEach(() => jest.restoreAllMocks());
 
-  it('signs via signNotifyEnvelope and POSTs the assembled body', async () => {
+  it('POSTs the body the Rust core builds, unchanged (#147)', async () => {
     await registerPushToken('device-tok', 'sandbox');
 
-    // route/iss/audience/token/env/topic are exact; nonce/exp are generated.
-    expect(jsi.signNotifyEnvelope).toHaveBeenCalledWith(
-      'register',
+    expect(jsi.buildNotifyRegisterRequest).toHaveBeenCalledWith(
       'alice',
-      '',
       'device-tok',
       'sandbox',
       BUNDLE_ID,
-      expect.any(String),
-      expect.any(Number),
     );
-    const signArgs = jsi.signNotifyEnvelope.mock.calls[0];
-    const [, , , , , , nonce, exp] = signArgs;
-
+    // The app no longer sets its own nonce or exp.
+    expect(jsi.signNotifyEnvelope).not.toHaveBeenCalled();
     const [url, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
     expect(url).toBe(`${GATEWAY_URL}/register`);
     expect(init.method).toBe('POST');
-    // The POSTed body carries the same nonce/exp that were signed, plus the sig.
-    expect(JSON.parse(init.body)).toEqual({
-      iss: 'alice',
-      token: 'device-tok',
-      env: 'sandbox',
-      topic: BUNDLE_ID,
-      nonce,
-      exp,
-      sig: 'the-sig',
-    });
-    expect(rnfs.writeFile).toHaveBeenCalledWith(
-      expect.stringContaining('notify_last_token.txt'),
-      'device-tok',
-      'utf8',
+    expect(JSON.parse(init.body)).toEqual(
+      builtBody('alice', 'device-tok', 'sandbox', BUNDLE_ID),
     );
   });
 
-  it('signs and sends no topic when the bundle has no iOS bundle ID', async () => {
+  it('remembers what it registered, and drops the old token-only file', async () => {
+    await registerPushToken('device-tok', 'sandbox');
+
+    expect(rnfs.writeFile).toHaveBeenCalledWith(
+      expect.stringContaining('notify_registration.json'),
+      savedRegistration(),
+      'utf8',
+    );
+    expect(rnfs.unlink).toHaveBeenCalledWith(
+      expect.stringContaining('notify_last_token.txt'),
+    );
+  });
+
+  it('sends no topic when the bundle has no iOS bundle ID', async () => {
     (loadApplicationBuildConfig as jest.Mock).mockResolvedValueOnce({
       notifyGatewayUrl: GATEWAY_URL,
       env: 'sandbox',
@@ -103,19 +136,28 @@ describe('notify push registration', () => {
 
     await registerPushToken('device-tok');
 
-    expect(jsi.signNotifyEnvelope.mock.calls[0][5]).toBeNull();
-    const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
-    expect(JSON.parse(init.body)).not.toHaveProperty('topic');
+    expect(jsi.buildNotifyRegisterRequest.mock.calls[0][3]).toBeNull();
+    expect(postedBody()).not.toHaveProperty('topic');
   });
 
-  it('signs and sends no topic off iOS, as APNs is iOS-only', async () => {
+  it('sends no topic off iOS, as APNs is iOS-only', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
 
     await registerPushToken('device-tok');
 
-    expect(jsi.signNotifyEnvelope.mock.calls[0][5]).toBeNull();
-    const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0];
-    expect(JSON.parse(init.body)).not.toHaveProperty('topic');
+    expect(jsi.buildNotifyRegisterRequest.mock.calls[0][3]).toBeNull();
+    expect(postedBody()).not.toHaveProperty('topic');
+  });
+
+  it('sends no topic field when the core returns a null one', async () => {
+    jsi.buildNotifyRegisterRequest = jest.fn(async () => ({
+      ...builtBody('alice', 'device-tok', 'sandbox', null),
+      topic: null,
+    }));
+
+    await registerPushToken('device-tok');
+
+    expect(postedBody()).not.toHaveProperty('topic');
   });
 
   it('throws when there is no active handle', async () => {
@@ -123,7 +165,18 @@ describe('notify push registration', () => {
     await expect(registerPushToken('device-tok')).rejects.toThrow(
       /no active handle/,
     );
-    expect(jsi.signNotifyEnvelope).not.toHaveBeenCalled();
+    expect(jsi.buildNotifyRegisterRequest).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when no gateway is configured', async () => {
+    (loadApplicationBuildConfig as jest.Mock).mockResolvedValueOnce({
+      notifyGatewayUrl: null,
+      env: 'sandbox',
+      iosBundleId: BUNDLE_ID,
+    });
+
+    expect(await syncPushRegistration('device-tok')).toBe(false);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it('throws NotifyRegisterError and does not persist on a non-2xx', async () => {
@@ -138,31 +191,53 @@ describe('notify push registration', () => {
     expect(rnfs.writeFile).not.toHaveBeenCalled();
   });
 
-  it('skips re-registration when the token is unchanged', async () => {
-    rnfs.readFile = jest.fn(async () => 'device-tok');
+  describe('syncPushRegistration (#146)', () => {
+    const withSaved = (saved: string) => {
+      rnfs.exists = jest.fn(async () => true);
+      rnfs.readFile = jest.fn(async () => saved);
+    };
 
-    const didRegister = await syncPushRegistration('device-tok');
+    it('skips an unchanged registration', async () => {
+      withSaved(savedRegistration());
 
-    expect(didRegister).toBe(false);
-    expect(jsi.signNotifyEnvelope).not.toHaveBeenCalled();
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
+      expect(await syncPushRegistration('device-tok')).toBe(false);
+      expect(jsi.buildNotifyRegisterRequest).not.toHaveBeenCalled();
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
 
-  it('re-registers when the APNs token rotates', async () => {
-    rnfs.readFile = jest.fn(async () => 'old-tok');
+    it.each([
+      ['the APNs token rotates', { token: 'old-tok' }],
+      ['another account used this token', { handle: 'bob' }],
+      ['it was for another network', { gatewayUrl: 'https://other.example' }],
+      ['the APNs environment differs', { env: 'production' }],
+      ['the topic differs', { topic: 'com.example.other' }],
+    ])('registers again when %s', async (_label, overrides) => {
+      withSaved(savedRegistration(overrides));
 
-    const didRegister = await syncPushRegistration('new-tok');
+      expect(await syncPushRegistration('device-tok')).toBe(true);
+      expect(jsi.buildNotifyRegisterRequest).toHaveBeenCalledWith(
+        'alice',
+        'device-tok',
+        'sandbox',
+        BUNDLE_ID,
+      );
+    });
 
-    expect(didRegister).toBe(true);
-    expect(jsi.signNotifyEnvelope).toHaveBeenCalledWith(
-      'register',
-      'alice',
-      '',
-      'new-tok',
-      'sandbox',
-      BUNDLE_ID,
-      expect.any(String),
-      expect.any(Number),
-    );
+    it('registers when only the old token-only file exists', async () => {
+      // notify_registration.json is absent; the legacy file names the token.
+      rnfs.exists = jest.fn(async (path: string) => !path.endsWith('.json'));
+      rnfs.readFile = jest.fn(async () => 'device-tok');
+
+      expect(await syncPushRegistration('device-tok')).toBe(true);
+      expect(rnfs.unlink).toHaveBeenCalledWith(
+        expect.stringContaining('notify_last_token.txt'),
+      );
+    });
+
+    it('registers when the saved registration is unreadable', async () => {
+      withSaved('not json');
+
+      expect(await syncPushRegistration('device-tok')).toBe(true);
+    });
   });
 });

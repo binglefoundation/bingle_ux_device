@@ -63,6 +63,18 @@ export interface Contact {
   avatarUrl?: string;
 }
 
+/** One result of a handle search (#145). */
+export interface HandleMatch {
+  id: string;
+  /** The handle exactly as registered on the blockchain. */
+  canonicalHandle: string;
+  /** Whether it is the handle typed, ignoring case and punctuation. */
+  exact: boolean;
+}
+
+/** How many registered handles a search lists (#145). */
+export const HANDLE_SEARCH_LIMIT = 10;
+
 /** How a message travelled: over a live session, or through a Sidewinder
  * Mailbox (store-and-forward). */
 export type DeliveryRoute = 'direct' | 'storeAndForward';
@@ -147,6 +159,9 @@ export interface BingleClient {
   handleLookupPartial(
     handle: string,
   ): Promise<{ id: string; canonicalHandle: string } | null>;
+  /** Handle search (#145): up to `limit` registered handles starting with
+   *  `prefix`, exact match first, then the oldest. Empty when none match. */
+  handleLookupMatches(prefix: string, limit?: number): Promise<HandleMatch[]>;
   getExportedKey(): Promise<ExportedKey>;
   /**
    * App-lifecycle notifications for the native engine (bingle_rust PR #51).
@@ -1167,6 +1182,25 @@ class JsiBingleClient implements BingleClient {
       // "no match" outcome for a partial search, not an error to surface.
       console.info(`Partial handle lookup failed for ${handle}:`, error);
       return null;
+    }
+  }
+
+  async handleLookupMatches(prefix: string, limit = HANDLE_SEARCH_LIMIT) {
+    await ensureInitialized();
+    try {
+      const matches = await BingleJsi.handleLookupMatches(prefix, limit);
+      return matches.map(m => ({
+        id: m.id,
+        canonicalHandle: m.canonical_handle,
+        exact: m.exact,
+      }));
+    } catch (error: any) {
+      if (error?.message?.includes('NoBlockchain')) {
+        DeviceEventEmitter.emit('bingle:blockchainError');
+        throw new Error('NoBlockchain');
+      }
+      console.info(`Handle search failed for ${prefix}:`, error);
+      return [];
     }
   }
 

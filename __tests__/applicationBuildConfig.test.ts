@@ -59,6 +59,28 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: 'https://example.org/guidelines',
       iosBundleId: 'com.example.app',
       registrarUrl: 'https://registrar.example/staging',
+      buildNumber: null,
+    });
+  });
+
+  it('reads the build number, ignoring a missing or non-integer one (#125)', async () => {
+    const stamped = setup({
+      readFile: async () => JSON.stringify({ build_number: 330 }),
+    });
+    await expect(stamped.loadApplicationBuildConfig()).resolves.toMatchObject({
+      buildNumber: 330,
+    });
+
+    const text = setup({
+      readFile: async () => JSON.stringify({ build_number: '330' }),
+    });
+    await expect(text.loadApplicationBuildConfig()).resolves.toMatchObject({
+      buildNumber: null,
+    });
+
+    const absent = setup({ readFile: async () => JSON.stringify({}) });
+    await expect(absent.loadApplicationBuildConfig()).resolves.toMatchObject({
+      buildNumber: null,
     });
   });
 
@@ -99,6 +121,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
 
@@ -131,6 +154,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
 
     const bogus = setup({
@@ -145,6 +169,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
 
     const off = setup({
@@ -179,6 +204,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
 
@@ -207,6 +233,7 @@ describe('application build config loader', () => {
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
+      buildNumber: null,
     });
   });
   it('reads the funding mode, failing closed to prepaid', async () => {

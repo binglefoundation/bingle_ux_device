@@ -118,6 +118,7 @@ const developmentBuildConfig = (
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,
+  buildNumber: null,
   ...over,
 });
 
@@ -482,6 +483,7 @@ describe('app-store onboarding (issue #89)', () => {
       developmentBuildConfig({
         fundingMode: 'prepaid',
         registrarUrl: 'https://registrar.example/staging',
+        buildNumber: null,
       }),
     );
     const testRenderer = await renderApp();
@@ -501,6 +503,7 @@ describe('app-store onboarding (issue #89)', () => {
       {
         fundingMode: 'selfFunded' as const,
         registrarUrl: 'https://registrar.example/staging',
+        buildNumber: null,
       },
     ]) {
       jest
@@ -526,6 +529,7 @@ describe('app-store onboarding (issue #89)', () => {
       developmentBuildConfig({
         fundingMode: 'prepaid',
         registrarUrl: 'https://registrar.example/staging',
+        buildNumber: null,
       }),
     );
     // Submitted, but the app never saw the service's answer.
@@ -556,6 +560,7 @@ describe('app-store onboarding (issue #89)', () => {
       developmentBuildConfig({
         fundingMode: 'prepaid',
         registrarUrl: 'https://registrar.example/staging',
+        buildNumber: null,
       }),
     );
     (progressFile().read as jest.Mock).mockResolvedValueOnce({
@@ -584,6 +589,7 @@ describe('app-store onboarding (issue #89)', () => {
       developmentBuildConfig({
         fundingMode: 'prepaid',
         registrarUrl: 'https://registrar.example/staging',
+        buildNumber: null,
       }),
     );
     (progressFile().read as jest.Mock).mockResolvedValueOnce({

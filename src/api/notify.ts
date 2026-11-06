@@ -3,11 +3,12 @@
 // and POST it so the gateway can later wake this device with a content-free
 // nudge. Re-registration on token rotation is idempotent.
 //
-// This is the `bingle_ux_rn` (Part B) half of #10. The envelope is signed by
-// the native Rust core (`bingle_jsi`, PR #52) via `signNotifyEnvelope`, so the
-// signing key never leaves the engine and the canonical bytes match the
-// gateway's `verify.ts` (guarded by the cross-impl test vector). The APNs
-// permission request + device-token delivery are the native iOS piece.
+// This is the `bingle_ux_rn` (Part B) half of #10. The whole signed body is
+// built by the native Rust core (`bingle_jsi` `buildNotifyRegisterRequest`,
+// bingle_rust #392), so the signing key never leaves the engine, the canonical
+// bytes match the gateway's `verify.ts`, and the nonce and expiry are set only
+// once the engine's lock is held (issue #147). The APNs permission request and
+// device-token delivery are the native iOS piece.
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
@@ -28,57 +29,94 @@ export interface RegisterEnvelope {
   sig: string;
 }
 
-// `bingle_jsi` (Rust, PR #52) surface used here. `signNotifyEnvelope` builds the
-// canonical `bingle-notify:v1` message (for register, bodyHash =
-// sha256(token + "\n" + env), plus "\n" + topic when there is one) from these
-// fields and signs it with the active key using Algorand's "MX" byte-signing
-// prefix, returning the base64 signature.
+// `bingle_jsi` surface used here. `buildNotifyRegisterRequest` (bingle_rust
+// #392) returns the complete signed `/register` body, with a fresh nonce and
+// an `exp` counted from when it signs, so time spent waiting for the engine
+// can't leave the envelope expired on arrival (issue #147).
 interface NotifyBridge {
-  signNotifyEnvelope(
-    route: string,
+  buildNotifyRegisterRequest(
     iss: string,
-    audience: string,
     token: string,
     env: string,
     topic: string | null,
-    nonce: string,
-    exp: number,
-  ): Promise<string>;
+  ): Promise<RegisterEnvelope>;
   keypairStatus(): Promise<{ handle: string | null }>;
 }
 const bridge = BingleJsi as unknown as NotifyBridge;
 
-// The last token we successfully registered is remembered so a later call can
-// detect APNs rotation and skip re-registering an unchanged token. The bingle_jsi
-// bridge has no KV store, so persist it with react-native-fs in the same
-// per-platform state dir the client uses (src/api/client.ts getStateDir).
-function lastTokenFilePath(): string {
-  const stateDir =
-    Platform.OS === 'ios'
-      ? `${RNFS.LibraryDirectoryPath}/Application Support`
-      : RNFS.DocumentDirectoryPath;
-  return `${stateDir}/notify_last_token.txt`;
+// What a registration is for. APNs tokens belong to the app install, not the
+// account, so a token alone can't say whether this account is registered: a new
+// or restored account, or another network (whose gateway URL differs), must
+// register again even with the same token (issue #146).
+interface PushRegistration {
+  gatewayUrl: string;
+  handle: string;
+  env: ApnsEnv;
+  topic: string | null;
+  token: string;
 }
 
-async function readLastRegisteredToken(): Promise<string | null> {
-  const path = lastTokenFilePath();
+function stateDir(): string {
+  return Platform.OS === 'ios'
+    ? `${RNFS.LibraryDirectoryPath}/Application Support`
+    : RNFS.DocumentDirectoryPath;
+}
+
+// The last registration the gateway accepted. The bingle_jsi bridge has no KV
+// store, so persist it with react-native-fs in the same per-platform state dir
+// the client uses (src/api/client.ts getStateDir).
+function registrationFilePath(): string {
+  return `${stateDir()}/notify_registration.json`;
+}
+
+// Before #146 only the token was saved. It can't tell which account it was
+// registered for, so it's removed and the device registers again.
+function legacyTokenFilePath(): string {
+  return `${stateDir()}/notify_last_token.txt`;
+}
+
+async function readLastRegistration(): Promise<PushRegistration | null> {
+  const path = registrationFilePath();
   if (!(await RNFS.exists(path))) {
     return null;
   }
-  const token = (await RNFS.readFile(path, 'utf8')).trim();
-  return token.length > 0 ? token : null;
+  try {
+    const parsed = JSON.parse(await RNFS.readFile(path, 'utf8'));
+    return parsed && typeof parsed === 'object'
+      ? (parsed as PushRegistration)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
-async function writeLastRegisteredToken(token: string): Promise<void> {
-  const path = lastTokenFilePath();
-  const dir = path.slice(0, path.lastIndexOf('/'));
+async function writeLastRegistration(
+  registration: PushRegistration,
+): Promise<void> {
+  const dir = stateDir();
   if (!(await RNFS.exists(dir))) {
     await RNFS.mkdir(dir);
   }
-  await RNFS.writeFile(path, token, 'utf8');
+  await RNFS.writeFile(
+    registrationFilePath(),
+    JSON.stringify(registration),
+    'utf8',
+  );
+  const legacy = legacyTokenFilePath();
+  if (await RNFS.exists(legacy)) {
+    await RNFS.unlink(legacy);
+  }
 }
-// The gateway accepts an exp up to 60s ahead; 30s absorbs request latency.
-const EXP_SKEW_SECONDS = 30;
+
+function sameRegistration(a: PushRegistration, b: PushRegistration): boolean {
+  return (
+    a.gatewayUrl === b.gatewayUrl &&
+    a.handle === b.handle &&
+    a.env === b.env &&
+    a.topic === b.topic &&
+    a.token === b.token
+  );
+}
 
 export class NotifyRegisterError extends Error {
   readonly status: number;
@@ -89,91 +127,88 @@ export class NotifyRegisterError extends Error {
   }
 }
 
-// 16 bytes of entropy as hex. The gateway treats the nonce as an opaque replay
-// key (NONCE#<pubkey>/<nonce>), so any unique string works. TODO: use a CSPRNG
-// once one is available in the RN runtime.
-function makeNonce(): string {
-  let nonce = '';
-  for (let i = 0; i < 32; i++) {
-    nonce += Math.floor(Math.random() * 16).toString(16);
-  }
-  return nonce;
-}
-
-// Sign the device token via the Rust core and POST it to the gateway. On
-// success, remember the token so a later call can detect rotation.
-export async function registerPushToken(
+// The registration this device should have now, or null when no gateway is
+// configured. Throws when there is no active handle to register under.
+async function wantedRegistration(
   deviceToken: string,
   env?: ApnsEnv,
-): Promise<void> {
-  console.log('Registering push token:', deviceToken);
+): Promise<PushRegistration | null> {
   // Gateway URL + APNs env come from the bundled application build config
-  // (application_build_config.json); an explicit env arg overrides it. No
-  // gateway configured => nothing to do.
+  // (application_build_config.json); an explicit env arg overrides it.
   const buildConfig = await loadApplicationBuildConfig();
   if (!buildConfig.notifyGatewayUrl) {
     console.info('No notify gateway configured; skipping push registration');
-    return;
+    return null;
   }
-  const resolvedEnv = env ?? buildConfig.env;
-  // APNs is iOS-only, so only an iOS build has a topic to send.
-  const topic = Platform.OS === 'ios' ? buildConfig.iosBundleId : null;
-
   const { handle } = await bridge.keypairStatus();
   if (!handle) {
     throw new Error('cannot register for push: no active handle');
   }
-
-  const nonce = makeNonce();
-  const exp = Math.floor(Date.now() / 1000) + EXP_SKEW_SECONDS;
-  const sig = await bridge.signNotifyEnvelope(
-    'register',
+  return {
+    gatewayUrl: buildConfig.notifyGatewayUrl,
     handle,
-    '', // audience: empty for register
-    deviceToken,
-    resolvedEnv,
-    topic,
-    nonce,
-    exp,
-  );
-
-  const body: RegisterEnvelope = {
-    iss: handle,
+    env: env ?? buildConfig.env,
+    // APNs is iOS-only, so only an iOS build has a topic to send.
+    topic: Platform.OS === 'ios' ? buildConfig.iosBundleId : null,
     token: deviceToken,
-    env: resolvedEnv,
-    ...(topic !== null ? { topic } : {}),
-    nonce,
-    exp,
-    sig,
   };
-  console.log('Sending push registration request:', body);
-  const response = await fetch(`${buildConfig.notifyGatewayUrl}/register`, {
+}
+
+async function postRegistration(registration: PushRegistration): Promise<void> {
+  const body = await bridge.buildNotifyRegisterRequest(
+    registration.handle,
+    registration.token,
+    registration.env,
+    registration.topic,
+  );
+  // The gateway expects no topic field at all when there's none.
+  const { topic, ...rest } = body;
+  const payload: RegisterEnvelope = topic ? { ...rest, topic } : rest;
+  console.log('Sending push registration request:', payload);
+  const response = await fetch(`${registration.gatewayUrl}/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(payload),
   });
   if (!response.ok) {
     console.warn('Push registration failed:', response.status);
     throw new NotifyRegisterError(response.status);
   }
-  console.log('Push registration successful, remembering token');
-  await writeLastRegisteredToken(deviceToken);
+  console.log('Push registration successful, remembering it');
+  await writeLastRegistration(registration);
 }
 
-// Register only when the token is new (first run or APNs rotation). Idempotent,
-// so it is safe to call on every launch and on every token callback. Returns
-// true if it (re)registered, false if the token was already registered.
+// Build the signed body natively and POST it to the gateway. On success,
+// remember what was registered so a later call can skip an unchanged one.
+export async function registerPushToken(
+  deviceToken: string,
+  env?: ApnsEnv,
+): Promise<void> {
+  console.log('Registering push token:', deviceToken);
+  const registration = await wantedRegistration(deviceToken, env);
+  if (!registration) {
+    return;
+  }
+  await postRegistration(registration);
+}
+
+// Register unless this exact registration (gateway, handle, env, topic and
+// token) was already accepted. Idempotent, so it is safe to call on every
+// launch and on every token callback. Returns true if it (re)registered.
 export async function syncPushRegistration(
   deviceToken: string,
   env?: ApnsEnv,
 ): Promise<boolean> {
   console.log('Syncing push registration for token:', deviceToken);
-  const last = await readLastRegisteredToken();
-  if (last === deviceToken) {
+  const wanted = await wantedRegistration(deviceToken, env);
+  if (!wanted) {
+    return false;
+  }
+  const last = await readLastRegistration();
+  if (last && sameRegistration(last, wanted)) {
     console.log('Push registration already synced');
     return false;
   }
-  await registerPushToken(deviceToken, env);
-  console.log('Push registration successful');
+  await postRegistration(wanted);
   return true;
 }

@@ -95,6 +95,10 @@ export interface ApplicationBuildConfig {
   // The registration service (registration_service) base URL for app-store
   // onboarding (#89), including the stage; null leaves onboarding unavailable.
   registrarUrl: string | null;
+  // The build number `scripts/select_network.sh` stamps into the bundle (the
+  // commit count), shown in About so testers can say which build they have
+  // (#125). Null in a bundle without one.
+  buildNumber: number | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -120,6 +124,7 @@ const DORMANT: ApplicationBuildConfig = {
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,
+  buildNumber: null,
 };
 
 function parsePolicy(
@@ -183,6 +188,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       community_guidelines_url?: unknown;
       ios_bundle_id?: unknown;
       registrar_url?: unknown;
+      build_number?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -218,6 +224,11 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ),
       iosBundleId: parseNullableString(parsed.ios_bundle_id),
       registrarUrl: parseNullableString(parsed.registrar_url),
+      buildNumber:
+        typeof parsed.build_number === 'number' &&
+        Number.isInteger(parsed.build_number)
+          ? parsed.build_number
+          : null,
     };
   } catch (e) {
     console.warn(

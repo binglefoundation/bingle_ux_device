@@ -19,10 +19,15 @@ export const LICENSE_LINE =
 // (application_build_config_*.json -> application_build_config.json); see
 // src/api/applicationBuildConfig.ts. They are no longer constants here.
 
-// Header label combining the network and app version, e.g. "Mainnet 0.2.5".
-// The network is shown as-is (the header style capitalizes it); when it is not
-// yet known we fall back to just the version.
-export function formatNetworkVersion(network: string | null): string {
+// Label combining the network and app version, e.g. "Mainnet 0.2.5", with the
+// build number when known, e.g. "Mainnet 0.2.5 (build 310)" (#125). The network
+// is shown as-is (the header style capitalizes it); when it is not yet known we
+// fall back to just the version.
+export function formatNetworkVersion(
+  network: string | null,
+  buildNumber: number | null = null,
+): string {
   const trimmed = network?.trim();
-  return trimmed ? `${trimmed} ${APP_VERSION}` : `v${APP_VERSION}`;
+  const version = trimmed ? `${trimmed} ${APP_VERSION}` : `v${APP_VERSION}`;
+  return buildNumber === null ? version : `${version} (build ${buildNumber})`;
 }
