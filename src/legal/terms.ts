@@ -17,6 +17,13 @@ export const TERMS_TITLE = 'Bingler Terms of Use';
 /** The published copy. CloudFront serves only an explicit index.html. */
 export const TERMS_URL = 'https://creatotronik.com/bingler_terms/index.html';
 
+/**
+ * The Bingler privacy policy (issue #44), from the creatotronik_website
+ * repository's `content/pages/bingler_privacy/index.md`.
+ */
+export const PRIVACY_URL =
+  'https://creatotronik.com/bingler_privacy/index.html';
+
 export interface TermsSection {
   heading?: string;
   paragraphs?: string[];
@@ -118,7 +125,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
   {
     heading: '10. Contact',
     paragraphs: [
-      `Questions about these terms: email hello@creatotronik.com. To report a message, use Bingler's report option. These terms are also published at ${TERMS_URL}.`,
+      `Questions about these terms: email hello@creatotronik.com. To report a message, use Bingler's report option. These terms are also published at ${TERMS_URL}. How we handle your information is set out in the Bingler privacy policy, at ${PRIVACY_URL}.`,
     ],
   },
 ];
