@@ -54,11 +54,13 @@ describe('NewMessageScreen', () => {
     await flush();
   };
 
-  it('shows a partial match under its canonical handle after 3 characters', async () => {
+  it('shows a match under its canonical handle after 3 characters', async () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     const partial = jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Alice_Smith', exact: false },
+      ]);
 
     const { testRenderer } = render();
     await type(testRenderer, 'ali');
@@ -70,11 +72,13 @@ describe('NewMessageScreen', () => {
     ).toBeTruthy();
   });
 
-  it('does not run a partial lookup with fewer than 3 characters', async () => {
+  it('does not search with fewer than 3 characters', async () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     const partial = jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Alice_Smith', exact: false },
+      ]);
 
     const { testRenderer } = render();
     await type(testRenderer, 'al');
@@ -86,8 +90,10 @@ describe('NewMessageScreen', () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(false);
     const partial = jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Alice_Smith', exact: false },
+      ]);
 
     const { testRenderer } = render();
     await type(testRenderer, 'ali');
@@ -101,8 +107,10 @@ describe('NewMessageScreen', () => {
   it('starts the conversation using the canonical handle', async () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Alice_Smith' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Alice_Smith', exact: false },
+      ]);
     jest.spyOn(client, 'addContact').mockResolvedValue({
       id: 'ALGO_ID',
       name: 'Alice_Smith',
@@ -127,5 +135,62 @@ describe('NewMessageScreen', () => {
       handle: 'Alice_Smith',
       name: 'Alice_Smith',
     });
+  });
+
+  it('lists every match, exact match first and marked (#145)', async () => {
+    jest.spyOn(client, 'getContacts').mockResolvedValue([]);
+    jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
+      { id: 'ADDR_NEWER', canonicalHandle: 'samplee2', exact: false },
+    ]);
+
+    const { testRenderer } = render();
+    await type(testRenderer, 'samplee');
+
+    const names = testRenderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .filter(child => ['Sam.P.Lee', 'samplee4', 'samplee2'].includes(child));
+    expect(names).toEqual(['Sam.P.Lee', 'samplee4', 'samplee2']);
+    expect(
+      testRenderer.root.findAll(
+        node =>
+          node.type === Text && node.props.testID === 'new-message-exact-match',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('does not repeat a match that is already a contact', async () => {
+    jest
+      .spyOn(client, 'getContacts')
+      .mockResolvedValue([
+        { id: 'ADDR_OLDEST', name: 'samplee4', handle: 'samplee4' },
+      ]);
+    jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
+    ]);
+
+    const { testRenderer } = render();
+    await type(testRenderer, 'samplee');
+
+    expect(
+      testRenderer.root
+        .findAllByType(Text)
+        .filter(node => node.props.children === 'samplee4'),
+    ).toHaveLength(1);
+  });
+
+  it('flags an @ search that finds nothing', async () => {
+    jest.spyOn(client, 'getContacts').mockResolvedValue([]);
+    jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([]);
+
+    const { testRenderer } = render();
+    await type(testRenderer, '@nobody');
+
+    // lookupFailed adds the error style after the base input style.
+    const input = testRenderer.root.findByType(TextInput);
+    expect(input.props.style[1]).toBeTruthy();
   });
 });

@@ -12,10 +12,14 @@ import { client, Contact } from '../api/client';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import styles from './NewMessageScreen.scss';
 
+// A local contact, or a registered handle found by the search (#145), marked
+// when it is the handle typed.
+type Suggestion = Contact & { exact?: boolean };
+
 const NewMessageScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [recipient, setRecipient] = useState('');
-  const [suggestions, setSuggestions] = useState<Contact[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [lookupFailed, setLookupFailed] = useState(false);
   // True when a remote (blockchain-backed) handle lookup was wanted but the
   // transport was down, so we skipped it and hint the user is offline.
@@ -55,25 +59,29 @@ const NewMessageScreen = ({ navigation }: any) => {
               return;
             }
             try {
-              const remote = await client.handleLookupPartial(handle);
-              if (remote) {
-                const canonicalHandle = remote.canonicalHandle;
-                if (
-                  !localFiltered.find(
-                    c =>
-                      c.handle.toLowerCase() === canonicalHandle.toLowerCase(),
-                  )
-                ) {
-                  setSuggestions(prev => [
-                    ...prev,
-                    {
-                      id: remote.id,
-                      name: canonicalHandle,
-                      handle: canonicalHandle,
-                    },
-                  ]);
+              // Every registered handle starting with what was typed, the
+              // exact match first (#145), under its canonical handle.
+              const matches = await client.handleLookupMatches(handle);
+              const shown = new Set(
+                localFiltered.map(c => c.handle.toLowerCase()),
+              );
+              const remote: Suggestion[] = [];
+              for (const match of matches) {
+                const key = match.canonicalHandle.toLowerCase();
+                if (!shown.has(key)) {
+                  shown.add(key);
+                  remote.push({
+                    id: match.id,
+                    name: match.canonicalHandle,
+                    handle: match.canonicalHandle,
+                    exact: match.exact,
+                  });
                 }
+              }
+              if (remote.length > 0) {
+                setSuggestions(prev => [...prev, ...remote]);
               } else if (
+                matches.length === 0 &&
                 recipient.startsWith('@') &&
                 localFiltered.length === 0
               ) {
@@ -160,7 +168,12 @@ const NewMessageScreen = ({ navigation }: any) => {
             <AvatarPlaceholder size={40} />
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.name}</Text>
-              <Text style={styles.itemHandle}>@{item.handle}</Text>
+              <Text style={styles.itemHandle}>
+                @{item.handle}
+                {item.exact ? (
+                  <Text testID="new-message-exact-match"> · exact match</Text>
+                ) : null}
+              </Text>
             </View>
           </TouchableOpacity>
         ))}

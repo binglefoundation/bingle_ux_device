@@ -5,6 +5,7 @@ jest.mock('react-native-fs', () => ({
   mkdir: jest.fn(async () => undefined),
   readFile: jest.fn(async () => ''),
   writeFile: jest.fn(async () => undefined),
+  unlink: jest.fn(async () => undefined),
 }));
 
 class MockBingleJsiError extends Error {
@@ -64,6 +65,16 @@ jest.mock('react-native-bingle-jsi', () => ({
     queueMessage: jest.fn(async () => undefined),
     networkAvailable: jest.fn(async () => true),
     signNotifyEnvelope: jest.fn(async () => 'mock-sig'),
+    // The signed notify /register body (bingle_rust #392).
+    buildNotifyRegisterRequest: jest.fn(async (iss, token, env, topic) => ({
+      iss,
+      token,
+      env,
+      ...(topic ? { topic } : {}),
+      nonce: 'mock-nonce',
+      exp: 1893456000,
+      sig: 'mock-sig',
+    })),
     // App-store registration co-signing (bingle_rust #344).
     signRegistrationGroup: jest.fn(async () => []),
     beginRecoveryKeypair: jest.fn(async () => ({
@@ -84,6 +95,10 @@ jest.mock('react-native-bingle-jsi', () => ({
       id: 'MOCK_ALGO_ID',
       canonical_handle: 'Mock_Handle',
     })),
+    // Handle search (bingle_rust #390).
+    handleLookupMatches: jest.fn(async () => [
+      { id: 'MOCK_ALGO_ID', canonical_handle: 'Mock_Handle', exact: false },
+    ]),
     generateKeypair: jest.fn(async () => undefined),
     importKeypair: jest.fn(async () => ({
       id: 'MOCK_ALGO_ID',

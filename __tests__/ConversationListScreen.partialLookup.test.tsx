@@ -12,7 +12,7 @@ jest.mock('react-error-boundary', () => ({
   useErrorBoundary: () => ({ showBoundary: jest.fn() }),
 }));
 
-describe('ConversationListScreen partial lookup', () => {
+describe('ConversationListScreen handle search', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
@@ -44,10 +44,12 @@ describe('ConversationListScreen partial lookup', () => {
     return { testRenderer: testRenderer!, navigation };
   };
 
-  it('surfaces a partial match under its canonical handle', async () => {
+  it('surfaces a match under its canonical handle', async () => {
     const partial = jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2', exact: false },
+      ]);
 
     const { testRenderer } = await renderScreen();
 
@@ -76,8 +78,10 @@ describe('ConversationListScreen partial lookup', () => {
 
   it('skips the lookup and hints offline when the transport is down', async () => {
     const partial = jest
-      .spyOn(client, 'handleLookupPartial')
-      .mockResolvedValue({ id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2' });
+      .spyOn(client, 'handleLookupMatches')
+      .mockResolvedValue([
+        { id: 'ALGO_ID', canonicalHandle: 'Relay_Staging_2', exact: false },
+      ]);
 
     const { testRenderer } = await renderScreen();
     // renderScreen defaults networkAvailable to true; flip it after mount.
@@ -102,5 +106,34 @@ describe('ConversationListScreen partial lookup', () => {
         testID: 'conversation-search-offline-hint',
       }),
     ).toBeTruthy();
+  });
+
+  it('lists every match, exact match first (#145)', async () => {
+    jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
+      { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
+      { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },
+      { id: 'ADDR_NEWER', canonicalHandle: 'samplee2', exact: false },
+    ]);
+
+    const { testRenderer } = await renderScreen();
+
+    const searchInput = testRenderer.root.findByType(TextInput);
+    await ReactTestRenderer.act(async () => {
+      searchInput.props.onChangeText('samplee');
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const names = testRenderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .filter(child => ['Sam.P.Lee', 'samplee4', 'samplee2'].includes(child));
+    expect(names).toEqual(['Sam.P.Lee', 'samplee4', 'samplee2']);
   });
 });
