@@ -69,8 +69,6 @@ describe('content filter', () => {
       storeAndForward: { mode: 'none', editable: true, visible: true },
       contentFilter: { value, editable: true },
       notifyGatewayUrl: null,
-      sidewinderNodeUrl: null,
-      sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
     });
 

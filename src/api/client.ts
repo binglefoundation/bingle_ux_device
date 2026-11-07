@@ -179,7 +179,7 @@ export interface BingleClient {
    * Runtime messaging-settings API (bingle_jsi #242). The Settings screen
    * (issue #52) applies notify / store-and-forward toggles to the running
    * session with these — no re-init, so keypair, contacts, history, and active
-   * connections are preserved. The Sidewinder endpoint stays init-only.
+   * connections are preserved.
    */
   setStoreAndForward(send: boolean, receive: boolean): Promise<void>;
   setNotify(enabled: boolean, gatewayUrl: string | null): Promise<void>;
@@ -564,7 +564,8 @@ async function _initialize() {
   // the bundled application build config (application_build_config.json)
   // applied over the user's persisted per-network choice (issue #52). Supplies
   // bingle_local's give-up nudge (#11/#17, same source /register reads) and the
-  // store-and-forward gates / Sidewinder endpoint (epic #200). Live changes go
+  // store-and-forward gates (epic #200; the Mailbox node is found on-chain from
+  // the app id, bingle_rust #246). Live changes go
   // through the runtime API (setNotify / setStoreAndForward) below.
   const messaging = await getEffectiveMessaging(selectedNetwork);
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
@@ -576,8 +577,6 @@ async function _initialize() {
     local: localStateFile,
     notify_gateway_url: messaging.notifyGatewayUrl,
     notify_on_giveup: messaging.notify.value,
-    sidewinder_node_url: messaging.sidewinderNodeUrl,
-    sidewinder_token: messaging.sidewinderToken,
     store_and_forward_send: sfGates.send,
     store_and_forward_receive: sfGates.receive,
     store_and_forward_poll_interval_secs:
