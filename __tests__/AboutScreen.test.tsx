@@ -42,15 +42,29 @@ const withGuidelinesUrl = (
       buildNumber,
     });
 
+const BASE_VERSION = {
+  version: '0.2.5',
+  gitSha: 'abc1234',
+  buildTimestamp: '2026-07-27T00:00:00Z',
+  buildNumber: '42',
+};
+
+const JSI_VERSION = {
+  version: '0.3.32',
+  gitSha: 'def5678',
+  buildTimestamp: '2026-11-09T00:00:00Z',
+  buildNumber: '57',
+};
+
 describe('AboutScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
-    jest.spyOn(client, 'getVersion').mockResolvedValue({
-      version: '0.2.5',
-      gitSha: 'abc1234',
-      buildTimestamp: '2026-07-27T00:00:00Z',
-      buildNumber: '42',
+    jest.spyOn(client, 'getVersion').mockResolvedValue(BASE_VERSION);
+    // Listed out of order to check the screen puts Base first.
+    jest.spyOn(client, 'getVersions').mockResolvedValue({
+      JSI: JSI_VERSION,
+      Base: BASE_VERSION,
     });
     withGuidelinesUrl(GUIDELINES_URL);
     jest
@@ -114,7 +128,51 @@ describe('AboutScreen', () => {
     ).toBe(`mainnet ${APP_VERSION}`);
   });
 
-  it('falls back to "unavailable" when the core version call fails', async () => {
+  it('lists every native module, Base first (#166)', async () => {
+    const { renderer } = await render();
+
+    const modules = renderer.root
+      .findAll(
+        node =>
+          typeof node.props.testID === 'string' &&
+          node.props.testID.startsWith('about-module-') &&
+          typeof node.type === 'string',
+      )
+      .map(node => node.props.testID);
+    expect(modules).toEqual(['about-module-Base', 'about-module-JSI']);
+
+    const jsiText = renderer.root
+      .findByProps({ testID: 'about-module-JSI' })
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .flat()
+      .join(' ');
+    expect(jsiText).toContain('0.3.32');
+    expect(jsiText).toContain('def5678');
+    expect(jsiText).toContain('57');
+    expect(jsiText).toContain('2026-11-09T00:00:00Z');
+    expect(client.getVersion).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the core version when getVersions fails (#166)', async () => {
+    (client.getVersions as jest.Mock).mockRejectedValue(new Error('old jsi'));
+
+    const { renderer } = await render();
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'about-module-JSI' }),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'about-module-Base' }).length,
+    ).toBeGreaterThan(0);
+    expect(allText(renderer)).toContain('abc1234');
+    expect(
+      renderer.root.findAllByProps({ testID: 'about-core-unavailable' }),
+    ).toHaveLength(0);
+  });
+
+  it('falls back to "unavailable" when both core version calls fail', async () => {
+    (client.getVersions as jest.Mock).mockRejectedValue(new Error('no core'));
     (client.getVersion as jest.Mock).mockRejectedValue(new Error('no core'));
 
     const { renderer } = await render();

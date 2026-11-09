@@ -22,10 +22,31 @@ import {
 import styles from './AboutScreen.scss';
 import { APP_NAME } from '../branding';
 
+/** The core module listed first; the rest follow sorted by name. */
+const BASE_MODULE = 'Base';
+
+type ModuleVersion = { module: string; info: VersionInfo };
+
+/** Every native module's version in a stable order, or null when unavailable.
+ * Falls back to the single core version() when getVersions() fails (#166). */
+const loadModuleVersions = async (): Promise<ModuleVersion[] | null> => {
+  try {
+    const versions = await client.getVersions();
+    return Object.keys(versions)
+      .sort((a, b) =>
+        a === BASE_MODULE ? -1 : b === BASE_MODULE ? 1 : a.localeCompare(b),
+      )
+      .map(module => ({ module, info: versions[module] }));
+  } catch {
+    const info = await client.getVersion().catch(() => null);
+    return info ? [{ module: BASE_MODULE, info }] : null;
+  }
+};
+
 const AboutScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [network, setNetwork] = useState<string | null>(null);
-  const [version, setVersion] = useState<VersionInfo | null>(null);
+  const [versions, setVersions] = useState<ModuleVersion[] | null>(null);
   const [guidelinesUrl, setGuidelinesUrl] = useState<string | null>(null);
   const [buildNumber, setBuildNumber] = useState<number | null>(null);
   const [acceptance, setAcceptance] = useState<TermsAcceptance | null>(null);
@@ -33,18 +54,18 @@ const AboutScreen = ({ navigation }: any) => {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      // The About screen is informational; a failed core version() call should
+      // The About screen is informational; failed core version calls should
       // degrade to "unavailable" rather than tear down the screen.
       const [networkData, versionData, buildConfig, accepted] =
         await Promise.all([
           client.getNetwork().catch(() => null),
-          client.getVersion().catch(() => null),
+          loadModuleVersions(),
           loadApplicationBuildConfig(),
           loadTermsAcceptance(),
         ]);
       if (!cancelled) {
         setNetwork(networkData);
-        setVersion(versionData);
+        setVersions(versionData);
         setGuidelinesUrl(buildConfig.communityGuidelinesUrl);
         setBuildNumber(buildConfig.buildNumber);
         setAcceptance(accepted);
@@ -111,13 +132,16 @@ const AboutScreen = ({ navigation }: any) => {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Core (bingle_rust)</Text>
-          {version ? (
-            <>
-              {renderRow('Version', version.version)}
-              {renderRow('Git SHA', version.gitSha ?? '—')}
-              {renderRow('Build', version.buildNumber)}
-              {renderRow('Built', version.buildTimestamp)}
-            </>
+          {versions ? (
+            versions.map(({ module, info }) => (
+              <View key={module} testID={`about-module-${module}`}>
+                <Text style={styles.moduleTitle}>{module}</Text>
+                {renderRow('Version', info.version)}
+                {renderRow('Git SHA', info.gitSha ?? '—')}
+                {renderRow('Build', info.buildNumber)}
+                {renderRow('Built', info.buildTimestamp)}
+              </View>
+            ))
           ) : (
             <Text style={styles.unavailable} testID="about-core-unavailable">
               Version information unavailable.
