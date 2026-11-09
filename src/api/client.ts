@@ -143,6 +143,9 @@ export interface BingleClient {
   getNetwork(): Promise<string | null>;
   /** Build/version details for the native Bingle core (for the About screen). */
   getVersion(): Promise<VersionInfo>;
+  /** Build/version details for every native library module, keyed by module name
+   * (e.g. "Base" for bingle_core, "JSI" for the binding) (#166). */
+  getVersions(): Promise<Record<string, VersionInfo>>;
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
   // Self-service block (issue #34): the engine drops a blocked user's live and
@@ -418,6 +421,20 @@ function engineHandleKey(handle: string | null | undefined): string {
   return typeof handle === 'string'
     ? handle.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
     : '';
+}
+
+function toVersionInfo(resp: {
+  version: string;
+  git_sha: string | null;
+  build_timestamp: string;
+  build_number: string;
+}): VersionInfo {
+  return {
+    version: resp.version,
+    gitSha: resp.git_sha ?? null,
+    buildTimestamp: resp.build_timestamp,
+    buildNumber: resp.build_number,
+  };
 }
 
 async function ensureInitialized() {
@@ -883,13 +900,18 @@ class JsiBingleClient implements BingleClient {
 
   async getVersion(): Promise<VersionInfo> {
     await ensureInitialized();
-    const resp = await BingleJsi.version();
-    return {
-      version: resp.version,
-      gitSha: resp.git_sha ?? null,
-      buildTimestamp: resp.build_timestamp,
-      buildNumber: resp.build_number,
-    };
+    return toVersionInfo(await BingleJsi.version());
+  }
+
+  async getVersions(): Promise<Record<string, VersionInfo>> {
+    await ensureInitialized();
+    const resp = await BingleJsi.getVersions();
+    return Object.fromEntries(
+      Object.entries(resp).map(([module, info]) => [
+        module,
+        toVersionInfo(info),
+      ]),
+    );
   }
 
   async getContacts() {
