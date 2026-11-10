@@ -65,10 +65,10 @@ export interface ApplicationBuildConfig {
   storeAndForwardPolicy: MessagingPolicy;
   // Whether the store-and-forward control is rendered at all (issue #58).
   storeAndForwardControl: ControlVisibility;
-  // Sidewinder node endpoint for store-and-forward (epic #200); init-only, not
-  // user-editable. null leaves store-and-forward unconfigured.
-  sidewinderNodeUrl: string | null;
-  sidewinderToken: string | null;
+  // There is no Sidewinder endpoint here: the native core finds the Mailbox
+  // node on-chain from the network's Bingle app id and reaches it over mutual
+  // TLS (bingle_rust #246). An old bundle's Sidewinder URL and token keys are
+  // ignored.
   // Foreground Mailbox poll cadence in seconds; null uses the jsi default.
   storeAndForwardPollIntervalSecs: number | null;
   // Build-time policy for the outbound content filter (issue #32, App Store
@@ -112,8 +112,6 @@ const DORMANT: ApplicationBuildConfig = {
   notifyPolicy: 'DefaultOn',
   storeAndForwardPolicy: 'DefaultOff',
   storeAndForwardControl: 'show',
-  sidewinderNodeUrl: null,
-  sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
   contentFilterPolicy: 'On',
   reportingPolicy: 'On',
@@ -176,8 +174,6 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       notify_policy?: unknown;
       store_and_forward_policy?: unknown;
       store_and_forward_control?: unknown;
-      sidewinder_node_url?: unknown;
-      sidewinder_token?: unknown;
       store_and_forward_poll_interval_secs?: unknown;
       content_filter_policy?: unknown;
       reporting_policy?: unknown;
@@ -207,8 +203,6 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ),
       storeAndForwardControl:
         parsed.store_and_forward_control === 'hide' ? 'hide' : 'show',
-      sidewinderNodeUrl: parseNullableString(parsed.sidewinder_node_url),
-      sidewinderToken: parseNullableString(parsed.sidewinder_token),
       storeAndForwardPollIntervalSecs:
         typeof parsed.store_and_forward_poll_interval_secs === 'number'
           ? parsed.store_and_forward_poll_interval_secs

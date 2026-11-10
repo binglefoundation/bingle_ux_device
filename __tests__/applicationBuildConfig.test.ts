@@ -26,8 +26,6 @@ describe('application build config loader', () => {
           env: 'production',
           notify_policy: 'DefaultOn',
           store_and_forward_policy: 'On',
-          sidewinder_node_url: 'http://sw:9101',
-          sidewinder_token: 'tok',
           store_and_forward_poll_interval_secs: 600,
           content_filter_policy: 'DefaultOff',
           reporting_policy: 'Off',
@@ -49,8 +47,6 @@ describe('application build config loader', () => {
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'On',
       storeAndForwardControl: 'show',
-      sidewinderNodeUrl: 'http://sw:9101',
-      sidewinderToken: 'tok',
       storeAndForwardPollIntervalSecs: 600,
       contentFilterPolicy: 'DefaultOff',
       reportingPolicy: 'Off',
@@ -62,6 +58,32 @@ describe('application build config loader', () => {
       registrarUrl: 'https://registrar.example/staging',
       buildNumber: 274,
     });
+  });
+
+  it('ignores the removed Sidewinder endpoint keys of an older bundle', async () => {
+    // The Mailbox node is found on-chain from the app id (bingle_rust #246); an
+    // old bundle may still carry the URL and token, and must parse unchanged.
+    const old = setup({
+      readFile: async () =>
+        JSON.stringify({
+          notify_gateway_url: 'https://gw.example/dev',
+          store_and_forward_policy: 'On',
+          sidewinder_node_url: 'http://sw:9101',
+          sidewinder_token: 'tok',
+        }),
+    });
+    const current = setup({
+      readFile: async () =>
+        JSON.stringify({
+          notify_gateway_url: 'https://gw.example/dev',
+          store_and_forward_policy: 'On',
+        }),
+    });
+
+    const fromOld = await old.loadApplicationBuildConfig();
+    expect(fromOld).toEqual(await current.loadApplicationBuildConfig());
+    expect(fromOld.storeAndForwardPolicy).toBe('On');
+    expect(Object.keys(fromOld).some(k => /sidewinder/i.test(k))).toBe(false);
   });
 
   it('falls back to the legacy notify_on_giveup boolean for the notify policy', async () => {
@@ -91,7 +113,6 @@ describe('application build config loader', () => {
 
     await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
       storeAndForwardPolicy: 'DefaultOff',
-      sidewinderNodeUrl: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
@@ -173,8 +194,6 @@ describe('application build config loader', () => {
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
       storeAndForwardControl: 'show',
-      sidewinderNodeUrl: null,
-      sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',
@@ -202,8 +221,6 @@ describe('application build config loader', () => {
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
       storeAndForwardControl: 'show',
-      sidewinderNodeUrl: null,
-      sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',

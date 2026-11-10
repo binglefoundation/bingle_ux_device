@@ -16,8 +16,6 @@ const config = (localBlockPolicy: ApplicationBuildConfig['localBlockPolicy']) =>
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
       storeAndForwardControl: 'show',
-      sidewinderNodeUrl: null,
-      sidewinderToken: null,
       storeAndForwardPollIntervalSecs: null,
       contentFilterPolicy: 'On',
       reportingPolicy: 'On',

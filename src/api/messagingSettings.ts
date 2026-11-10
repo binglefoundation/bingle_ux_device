@@ -40,9 +40,6 @@ export interface EffectiveToggle {
   editable: boolean;
 }
 
-/** The full set of messaging settings the app resolves at startup and the
- * Settings screen renders. The Sidewinder endpoint is build/deploy config and
- * stays init-only (not user-editable). */
 /** The store-and-forward setting after the build config has been applied. */
 export interface EffectiveStoreAndForward {
   mode: SfMode;
@@ -52,14 +49,15 @@ export interface EffectiveStoreAndForward {
   visible: boolean;
 }
 
+/** The full set of messaging settings the app resolves at startup and the
+ * Settings screen renders. There is no Sidewinder endpoint: the native core
+ * finds the Mailbox node on-chain from the Bingle app id (bingle_rust #246). */
 export interface EffectiveMessaging {
   notify: EffectiveToggle;
   storeAndForward: EffectiveStoreAndForward;
   /** Outbound content filter (issue #32); only shown in Settings when editable. */
   contentFilter: EffectiveToggle;
   notifyGatewayUrl: string | null;
-  sidewinderNodeUrl: string | null;
-  sidewinderToken: string | null;
   storeAndForwardPollIntervalSecs: number | null;
 }
 
@@ -235,8 +233,6 @@ export async function getEffectiveMessaging(
       prefs.contentFilter,
     ),
     notifyGatewayUrl: buildConfig.notifyGatewayUrl,
-    sidewinderNodeUrl: buildConfig.sidewinderNodeUrl,
-    sidewinderToken: buildConfig.sidewinderToken,
     storeAndForwardPollIntervalSecs:
       buildConfig.storeAndForwardPollIntervalSecs,
   };

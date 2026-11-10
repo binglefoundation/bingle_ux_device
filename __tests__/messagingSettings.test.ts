@@ -19,8 +19,6 @@ const buildConfig = (
   notifyPolicy: 'DefaultOff',
   storeAndForwardPolicy: 'DefaultOff',
   storeAndForwardControl: 'show',
-  sidewinderNodeUrl: null,
-  sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
   contentFilterPolicy: 'On',
   reportingPolicy: 'On',
@@ -183,7 +181,6 @@ describe('messaging policy engine', () => {
           buildConfig({
             notifyPolicy: 'DefaultOff',
             storeAndForwardPolicy: 'DefaultOff',
-            sidewinderNodeUrl: 'http://sw:9101',
             storeAndForwardPollIntervalSecs: 600,
           }),
         );
@@ -195,7 +192,6 @@ describe('messaging policy engine', () => {
       const eff = await getEffectiveMessaging('mainnet');
       expect(eff.notify.value).toBe(true);
       expect(eff.storeAndForward.mode).toBe('send');
-      expect(eff.sidewinderNodeUrl).toBe('http://sw:9101');
       expect(eff.storeAndForwardPollIntervalSecs).toBe(600);
     });
 

@@ -16,8 +16,6 @@ const editableEffective: EffectiveMessaging = {
   storeAndForward: { mode: 'none', editable: true, visible: true },
   contentFilter: { value: true, editable: true },
   notifyGatewayUrl: 'https://gw.example',
-  sidewinderNodeUrl: null,
-  sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
 };
 
@@ -26,8 +24,6 @@ const lockedEffective: EffectiveMessaging = {
   storeAndForward: { mode: 'both', editable: false, visible: true },
   contentFilter: { value: true, editable: false },
   notifyGatewayUrl: 'https://gw.example',
-  sidewinderNodeUrl: null,
-  sidewinderToken: null,
   storeAndForwardPollIntervalSecs: null,
 };
 
