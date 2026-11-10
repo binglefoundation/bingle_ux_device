@@ -30,6 +30,13 @@ jest.mock('react-error-boundary', () => ({
   useErrorBoundary: () => ({ showBoundary: jest.fn() }),
 }));
 
+const PLAIN_ENTRY = {
+  autoCorrect: false,
+  spellCheck: false,
+  autoComplete: 'off',
+  textContentType: 'none',
+};
+
 describe('ActivationScreen', () => {
   afterEach(() => {
     jest.useRealTimers();
@@ -73,6 +80,8 @@ describe('ActivationScreen', () => {
     });
 
     const handleInput = testRenderer!.root.findByType(TextInput);
+    // A handle is one word: no autocorrect, spelling or suggestions (#40).
+    expect(handleInput.props).toMatchObject(PLAIN_ENTRY);
     await ReactTestRenderer.act(async () => {
       handleInput.props.onChangeText('alice');
     });

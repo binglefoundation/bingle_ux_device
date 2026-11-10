@@ -359,6 +359,25 @@ describe('OnboardingScreen', () => {
     expect(allText(renderer)).toContain('Waiting for approval');
   });
 
+  it('offers no corrections or suggestions on the handle and invite code (#40)', async () => {
+    const plainEntry = {
+      autoCorrect: false,
+      spellCheck: false,
+      autoComplete: 'off',
+      textContentType: 'none',
+    };
+    const { renderer } = await render(makeFakes({ platform: 'android' }));
+    await toChooseHandle(renderer);
+    expect(
+      renderer.root.findByProps({ testID: 'onboarding-handle-input' }).props,
+    ).toMatchObject(plainEntry);
+
+    await press(renderer, 'onboarding-handle-continue');
+    expect(
+      renderer.root.findByProps({ testID: 'onboarding-invite-input' }).props,
+    ).toMatchObject(plainEntry);
+  });
+
   it('says free invites are unavailable on Android, keeping the paywall', async () => {
     const fakes = makeFakes({ platform: 'android' });
     fakes.registrar.checkInvite.mockRejectedValueOnce(
