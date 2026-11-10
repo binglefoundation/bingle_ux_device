@@ -268,6 +268,9 @@ const ChooseHandleView = ({ state, controller }: ViewProps<'chooseHandle'>) => {
         onChangeText={value => controller.editHandle(value)}
         autoCapitalize="none"
         autoCorrect={false}
+        spellCheck={false}
+        autoComplete="off"
+        textContentType="none"
         editable={!state.busy}
         testID="onboarding-handle-input"
       />
@@ -347,6 +350,9 @@ const InviteView = ({ state, controller }: ViewProps<'invite'>) => {
         onChangeText={value => controller.editInvite(value)}
         autoCapitalize="characters"
         autoCorrect={false}
+        spellCheck={false}
+        autoComplete="off"
+        textContentType="none"
         editable={!state.busy}
         testID="onboarding-invite-input"
       />
