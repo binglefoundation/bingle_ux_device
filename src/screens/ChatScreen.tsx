@@ -40,6 +40,7 @@ import {
 } from '../components/InfoBox';
 import { NatIndicator } from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
+import HandleText from '../components/HandleText';
 import { client, Message } from '../api/client';
 import { loadContentFilter } from '../api/contentFilter';
 import { getReportingConfig } from '../api/report';
@@ -123,6 +124,9 @@ const ChatScreen = ({ route, navigation }: any) => {
   const { isActive: isKeypairActive } = useAccount();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  // The back button sizes to its content; the right-hand column takes the
+  // same width, so the name between them stays centred (#42).
+  const [backWidth, setBackWidth] = useState<number | undefined>(undefined);
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
   const [reportingEnabled, setReportingEnabled] = useState(false);
@@ -603,6 +607,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
+          onLayout={event => setBackWidth(event.nativeEvent.layout.width)}
         >
           <BackIcon size={24} />
           <BingleIcon size={18} />
@@ -610,13 +615,9 @@ const ChatScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
-          <Text
-            style={styles.headerName}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
+          <HandleText style={styles.headerName} testID="chat-header-name">
             {name}
-          </Text>
+          </HandleText>
           <View style={styles.headerSubtitleRow}>
             <Text
               style={styles.headerSubtitle}
@@ -634,7 +635,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             </Text>
           </View>
         </View>
-        <View style={styles.headerRight}>
+        <View style={[styles.headerRight, { width: backWidth }]}>
           <NatIndicator natType={natType} size={20} />
           <TouchableOpacity
             style={styles.menuButton}

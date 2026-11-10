@@ -16,6 +16,7 @@ import {
 } from '../components/Icons';
 import { NatIndicator } from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
+import HandleText from '../components/HandleText';
 import { client, Conversation, Contact } from '../api/client';
 import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -249,11 +250,11 @@ const ConversationListScreen = ({ navigation }: any) => {
       <View style={styles.itemContent}>
         <View style={styles.itemHeader}>
           <View style={styles.nameContainer}>
-            <Text style={styles.name} numberOfLines={1}>
-              {item.contact.name}
-            </Text>
+            <HandleText style={styles.name}>{item.contact.name}</HandleText>
             {item.contact.name !== item.contact.handle && (
-              <Text style={styles.handleTitle}> @{item.contact.handle}</Text>
+              <HandleText style={styles.handleTitle}>
+                {`@${item.contact.handle}`}
+              </HandleText>
             )}
           </View>
           <View style={styles.timeContainer}>
@@ -277,15 +278,9 @@ const ConversationListScreen = ({ navigation }: any) => {
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
           <View style={styles.headerTitleText}>
-            <Text
-              style={styles.headerTitle}
-              numberOfLines={1}
-              ellipsizeMode="tail"
-            >
-              {' '}
-              {APP_NAME}
-              {myHandle ? ` (${myHandle})` : ''}
-            </Text>
+            <HandleText style={styles.headerTitle}>
+              {` ${APP_NAME}${myHandle ? ` (${myHandle})` : ''}`}
+            </HandleText>
             {network ? (
               <View style={styles.networkRow}>
                 <Text

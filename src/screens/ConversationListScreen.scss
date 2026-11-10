@@ -112,7 +112,7 @@
 .itemHeader {
   flex-direction: row;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 2px;
 }
 
@@ -123,8 +123,6 @@
 }
 
 .nameContainer {
-  flex-direction: row;
-  align-items: baseline;
   flex: 1;
   margin-right: 8px;
 }

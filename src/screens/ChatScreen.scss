@@ -23,7 +23,6 @@
 .backButton {
   flex-direction: row;
   align-items: center;
-  width: 140px;
 }
 
 .backText {
@@ -42,6 +41,7 @@
   font-size: 13px;
   font-weight: 600;
   margin-top: 2px;
+  text-align: center;
 }
 
 .headerSubtitleRow {
@@ -70,7 +70,6 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-end;
-  width: 140px;
 }
 
 .menuButton {
