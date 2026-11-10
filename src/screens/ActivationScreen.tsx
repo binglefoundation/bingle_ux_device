@@ -426,6 +426,11 @@ const ActivationScreen = ({
                 }
               }}
               autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              autoComplete="off"
+              textContentType="none"
+              testID="activation-handle-input"
             />
             {registerError && (
               <Text style={styles.errorText}>{registerError}</Text>
