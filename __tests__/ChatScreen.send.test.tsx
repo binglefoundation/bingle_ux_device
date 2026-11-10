@@ -80,6 +80,56 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     });
   };
 
+  // Issue #38: iOS applies a pending autocorrection when the field stops
+  // editing, not when Send is tapped. The mock blur stands in for UIKit: it
+  // reports the corrected text, then the blur.
+  it('sends the autocorrected text and leaves the composer empty', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+
+    const testRenderer = await renderChat();
+    const input = testRenderer.root.findByType(TextInput);
+    const instance = input.instance;
+    instance.isFocused.mockReturnValueOnce(true);
+    instance.blur.mockImplementationOnce(() => {
+      input.props.onChangeText('Hello grumpy');
+      input.props.onBlur();
+    });
+
+    await send(testRenderer, 'Hello grimpj');
+
+    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
+      'bob',
+      'Hello grumpy',
+    );
+    expect(instance.focus).toHaveBeenCalled();
+    const composer = testRenderer.root.findByType(TextInput);
+    expect(composer.props.value).toBe('');
+    // The field stays editable while sending, so nothing ends editing later
+    // and drops a correction into the emptied composer.
+    expect(composer.props.editable).toBeUndefined();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  it('sends the text as typed when the blur never arrives', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+
+    const testRenderer = await renderChat();
+    const instance = testRenderer.root.findByType(TextInput).instance;
+    instance.isFocused.mockReturnValueOnce(true);
+    instance.blur.mockImplementationOnce(() => undefined);
+
+    await send(testRenderer, 'hello there');
+
+    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
+      'bob',
+      'hello there',
+    );
+    expect(testRenderer.root.findByType(TextInput).props.value).toBe('');
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
   it('queues as pending when the NAT type reports NoConnection, without probing', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('NoConnection');
 

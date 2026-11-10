@@ -106,6 +106,9 @@ const isTransientSendError = (error: unknown): boolean => {
   );
 };
 
+// How long Send waits for the composer to blur before sending what it has.
+const BLUR_WAIT_MS = 300;
+
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth, height: viewportHeight } =
@@ -127,6 +130,11 @@ const ChatScreen = ({ route, navigation }: any) => {
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInputInstance>(null);
+  // The composer text as last typed or set, readable after an await in
+  // handleSend, where the inputText state it closed over is stale.
+  const latestTextRef = useRef('');
+  // Resolves the wait in commitPendingCorrection when the input blurs.
+  const blurWaiterRef = useRef<(() => void) | null>(null);
 
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -388,12 +396,42 @@ const ChatScreen = ({ route, navigation }: any) => {
   // (issue #100); a tap on the banner dismisses it.
   const { checkingForMessages, dismissCheckingForMessages } = useNudge();
 
+  const setComposerText = (text: string) => {
+    latestTextRef.current = text;
+    setInputText(text);
+  };
+
+  // Tapping Send doesn't accept a pending iOS autocorrection; ending editing
+  // does, and the corrected text arrives as a change before the blur. So blur,
+  // wait for it, then refocus, and send the text as corrected (#38).
+  const commitPendingCorrection = async (): Promise<string> => {
+    const input = inputRef.current;
+    if (input?.isFocused()) {
+      await new Promise<void>(resolve => {
+        const done = () => {
+          clearTimeout(timer);
+          blurWaiterRef.current = null;
+          resolve();
+        };
+        const timer = setTimeout(done, BLUR_WAIT_MS);
+        blurWaiterRef.current = done;
+        input.blur();
+      });
+      input.focus();
+    }
+    return latestTextRef.current;
+  };
+
   const handleSend = async () => {
     if (!inputText.trim() || isSending) {
       return;
     }
-    const textToSend = inputText.trim();
     setIsSending(true);
+    const textToSend = (await commitPendingCorrection()).trim();
+    if (!textToSend) {
+      setIsSending(false);
+      return;
+    }
     // Outbound content filter (issue #32): check the plaintext on-device before
     // it is encrypted and sent. A match is a hard block — nothing is sent or
     // queued, and the text stays in the composer so the user can edit it.
@@ -413,7 +451,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       showBoundary(error);
       return;
     }
-    setInputText('');
+    setComposerText('');
     try {
       // Decide queue-vs-send (bingle_rust #43). Cheap signals first: a
       // NoConnection NAT type — which the listening callback also sets when the
@@ -449,7 +487,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       await fetchData();
     } catch (error) {
       // A genuinely non-recoverable failure: restore the text and escalate.
-      setInputText(textToSend);
+      setComposerText(textToSend);
       showBoundary(error);
     } finally {
       setIsSending(false);
@@ -639,11 +677,11 @@ const ChatScreen = ({ route, navigation }: any) => {
               ref={inputRef}
               style={styles.inputField}
               value={inputText}
-              onChangeText={setInputText}
+              onChangeText={setComposerText}
+              onBlur={() => blurWaiterRef.current?.()}
               placeholder={`${APP_NAME} message`}
               multiline
               autoFocus={true}
-              editable={!isSending}
             />
             <TouchableOpacity
               onPress={handleSend}
