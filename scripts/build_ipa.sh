@@ -27,7 +27,9 @@ set -euo pipefail
 # --upload (with --appstore) then also uploads it to App Store Connect (issue
 # #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
 # with the App Manager or Admin role), so no password or API key is needed. The
-# .ipa stays in deliverables/ either way.
+# .ipa stays in deliverables/ either way. After the upload it sets the build's
+# TestFlight "What to Test" from release_notes/<version>.md with
+# scripts/asc_notes.js, when ASC_KEY_ID and ASC_ISSUER_ID are set (#175).
 #
 # The version is package.json `version` and the build number is the checkout's
 # commit count (issue #116; see scripts/select_network.sh). --build-number <n>
@@ -240,6 +242,18 @@ PLIST
     echo "" >&2
     echo "Error: the upload failed (see xcodebuild's message above). Check that an Apple Account with the App Manager or Admin role is signed in to Xcode > Settings > Accounts, and that build $BUILD_NUMBER hasn't been uploaded before. The .ipa is still at $IPA_PATH to upload by hand." >&2
     exit 1
+  fi
+
+  # Set the build's "What to Test" from release_notes/<version>.md (#175). The
+  # upload has succeeded by now, so a missing key or notes file only warns.
+  NOTES_ARGS=(--version "$VERSION" --build "$BUILD_NUMBER")
+  [[ "$NETWORK" == "testnet" ]] && NOTES_ARGS+=(--testnet)
+  if [[ ! -f "$PROJECT_DIR/release_notes/$VERSION.md" ]]; then
+    echo "No release_notes/$VERSION.md, so no \"What to Test\" was set; draft it with scripts/release_notes.sh."
+  elif [[ -z "${ASC_KEY_ID:-}" || -z "${ASC_ISSUER_ID:-}" ]]; then
+    echo "ASC_KEY_ID and ASC_ISSUER_ID aren't set, so no \"What to Test\" was set. Once they are: node scripts/asc_notes.js ${NOTES_ARGS[*]}"
+  elif ! node "$SCRIPT_DIR/asc_notes.js" "${NOTES_ARGS[@]}"; then
+    echo "Warning: the upload worked but \"What to Test\" wasn't set. Retry with: node scripts/asc_notes.js ${NOTES_ARGS[*]}" >&2
   fi
 fi
 
