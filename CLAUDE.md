@@ -33,6 +33,7 @@
 - The repository root checkout holds the canonical branch for the repo (`deployed`, `staging`, or `master`) and must not be altered directly.
 - Do all development in a worktree — the worktree is the prime working checkout.
 - This repo's prime working checkout is `.claude/worktrees/staging`.
+- This repo's root checkout holds `deployed`: the commit of the latest MainNet App Store upload (see `TESTFLIGHT_TESTING.md` "Upload"). Build and upload from `.claude/worktrees/staging`.
 
 ## Files
 
