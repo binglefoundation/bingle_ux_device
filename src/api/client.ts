@@ -270,6 +270,18 @@ type BingleJsiEvents = {
   onMessage: [any];
   onListening: [{ listening: boolean; nat_type: string }];
   onMailboxChecked: [{ read: number }];
+  onMailboxProgress: [MailboxProgressEvent];
+};
+
+/**
+ * A stage of a Mailbox check, as the engine reports it (bingle_rust #447):
+ * `read` counts the messages read so far in this check, and `retry_in_secs`
+ * comes only with `unreachable`.
+ */
+export type MailboxProgressEvent = {
+  stage: 'connecting' | 'reading' | 'unreachable';
+  read: number;
+  retry_in_secs?: number | null;
 };
 
 type NativeLogEvent = {
@@ -656,6 +668,13 @@ async function _initialize() {
     emitter.addListener('onMailboxChecked', (event: { read: number }) => {
       console.log('[Bingle/MailboxChecked]', event);
       DeviceEventEmitter.emit('bingle:onMailboxChecked', event);
+    });
+
+    // A Mailbox check moved on a stage, so the nudge banner can show it
+    // (issue #174).
+    emitter.addListener('onMailboxProgress', (event: MailboxProgressEvent) => {
+      console.log('[Bingle/MailboxProgress]', event);
+      DeviceEventEmitter.emit('bingle:onMailboxProgress', event);
     });
 
     // Android might not have setLogCallback implemented yet

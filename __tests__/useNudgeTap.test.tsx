@@ -15,10 +15,19 @@ import { client } from '../src/api/client';
 // can drive both the tap and the clear side.
 let latestDismiss: () => void = () => {};
 const Probe = ({ active }: { active: boolean }) => {
-  const { checkingForMessages, dismissCheckingForMessages } =
+  const { checkingForMessages, mailboxCheck, dismissCheckingForMessages } =
     useNudgeTap(active);
   latestDismiss = dismissCheckingForMessages;
-  return <Text>{checkingForMessages ? 'CHECKING' : 'IDLE'}</Text>;
+  return (
+    <>
+      <Text>{checkingForMessages ? 'CHECKING' : 'IDLE'}</Text>
+      <Text>
+        {mailboxCheck
+          ? `${mailboxCheck.stage}:${mailboxCheck.read}:${mailboxCheck.retryInSecs}`
+          : 'none'}
+      </Text>
+    </>
+  );
 };
 
 const textValues = (renderer: ReactTestRenderer.ReactTestRenderer) =>
@@ -104,7 +113,7 @@ const renderAndTap = async () => {
   return { renderer: renderer!, tap };
 };
 
-test('clears on any inbound message, from any contact (#100)', async () => {
+test('clears on any inbound message before the engine reports progress (#100)', async () => {
   const { renderer } = await renderAndTap();
 
   await ReactTestRenderer.act(async () => {
@@ -124,6 +133,130 @@ test('clears when the engine reports a finished Mailbox check (#100)', async () 
   // Nothing was waiting: the check read 0 messages, and that still clears it.
   await ReactTestRenderer.act(async () => {
     DeviceEventEmitter.emit('bingle:onMailboxChecked', { read: 0 });
+  });
+  expect(textValues(renderer)).toContain('IDLE');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+// Emit an engine progress event, as client.ts forwards it.
+const progress = async (event: {
+  stage: 'connecting' | 'reading' | 'unreachable';
+  read: number;
+  retry_in_secs?: number;
+}) => {
+  await ReactTestRenderer.act(async () => {
+    DeviceEventEmitter.emit('bingle:onMailboxProgress', event);
+  });
+};
+
+const message = async () => {
+  await ReactTestRenderer.act(async () => {
+    DeviceEventEmitter.emit('bingle:onMessage', {
+      sender_handle: 'someone',
+      message: { text: 'hi', delivery_route: 'StoreAndForward' },
+    });
+  });
+};
+
+test('starts at the app stage, then follows the engine stages (#174)', async () => {
+  const { renderer } = await renderAndTap();
+  expect(textValues(renderer)).toContain('starting:0:null');
+
+  await progress({ stage: 'connecting', read: 0 });
+  expect(textValues(renderer)).toContain('connecting:0:null');
+
+  await progress({ stage: 'reading', read: 0 });
+  expect(textValues(renderer)).toContain('reading:0:null');
+
+  await ReactTestRenderer.act(async () => {
+    DeviceEventEmitter.emit('bingle:onMailboxChecked', { read: 0 });
+  });
+  expect(textValues(renderer)).toContain('IDLE');
+  expect(textValues(renderer)).toContain('none');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+test('counts messages once the engine reports progress, and stays up (#174)', async () => {
+  const { renderer } = await renderAndTap();
+  await progress({ stage: 'connecting', read: 0 });
+  await progress({ stage: 'reading', read: 0 });
+
+  await message();
+  await message();
+  expect(textValues(renderer)).toContain('CHECKING');
+  expect(textValues(renderer)).toContain('reading:2:null');
+
+  // A later count from the engine never lowers the count.
+  await progress({ stage: 'reading', read: 1 });
+  expect(textValues(renderer)).toContain('reading:2:null');
+  await progress({ stage: 'reading', read: 3 });
+  expect(textValues(renderer)).toContain('reading:3:null');
+
+  await ReactTestRenderer.act(async () => {
+    DeviceEventEmitter.emit('bingle:onMailboxChecked', { read: 3 });
+  });
+  expect(textValues(renderer)).toContain('IDLE');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+test('shows an unreachable Mailbox with its retry, then recovers (#174)', async () => {
+  const { renderer } = await renderAndTap();
+  await progress({ stage: 'unreachable', read: 0, retry_in_secs: 40 });
+  expect(textValues(renderer)).toContain('unreachable:0:40');
+
+  await progress({ stage: 'connecting', read: 0 });
+  expect(textValues(renderer)).toContain('connecting:0:null');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+test('a second tap during a check keeps its stage and count (#174)', async () => {
+  const { renderer, tap } = await renderAndTap();
+  await progress({ stage: 'reading', read: 0 });
+  await message();
+
+  await tap();
+  expect(textValues(renderer)).toContain('reading:1:null');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+test('each engine event restarts the timeout (#174)', async () => {
+  jest.useFakeTimers();
+  const { renderer } = await renderAndTap();
+
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(CHECKING_FOR_MESSAGES_TIMEOUT_MS - 1);
+  });
+  await progress({ stage: 'connecting', read: 0 });
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(CHECKING_FOR_MESSAGES_TIMEOUT_MS - 1);
+  });
+  expect(textValues(renderer)).toContain('CHECKING');
+
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(1);
+  });
+  expect(textValues(renderer)).toContain('IDLE');
+
+  ReactTestRenderer.act(() => renderer.unmount());
+});
+
+test('an announced retry stretches the timeout past the retry (#174)', async () => {
+  jest.useFakeTimers();
+  const { renderer } = await renderAndTap();
+  await progress({ stage: 'unreachable', read: 0, retry_in_secs: 40 });
+
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(CHECKING_FOR_MESSAGES_TIMEOUT_MS + 40000 - 1);
+  });
+  expect(textValues(renderer)).toContain('CHECKING');
+
+  await ReactTestRenderer.act(async () => {
+    jest.advanceTimersByTime(1);
   });
   expect(textValues(renderer)).toContain('IDLE');
 

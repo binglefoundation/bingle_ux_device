@@ -398,7 +398,8 @@ const ChatScreen = ({ route, navigation }: any) => {
   // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
   // app level and rendered below the header. The app-wide nudge state clears it
   // (issue #100); a tap on the banner dismisses it.
-  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
+  const { checkingForMessages, mailboxCheck, dismissCheckingForMessages } =
+    useNudge();
 
   const setComposerText = (text: string) => {
     latestTextRef.current = text;
@@ -654,6 +655,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       {/* Nudge-tap affordance: below the status row, above the messages (#12). */}
       <CheckingForMessages
         visible={checkingForMessages}
+        progress={mailboxCheck}
         onDismiss={dismissCheckingForMessages}
       />
 

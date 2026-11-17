@@ -84,7 +84,8 @@ const ConversationListScreen = ({ navigation }: any) => {
 
   // The nudge-tap "checking for messages…" affordance (issue #12). The app-wide
   // nudge state clears it (issue #100); a tap on the banner dismisses it.
-  const { checkingForMessages, dismissCheckingForMessages } = useNudge();
+  const { checkingForMessages, mailboxCheck, dismissCheckingForMessages } =
+    useNudge();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -327,6 +328,7 @@ const ConversationListScreen = ({ navigation }: any) => {
       {/* Nudge-tap affordance: below the status row, above the list (#12). */}
       <CheckingForMessages
         visible={checkingForMessages}
+        progress={mailboxCheck}
         onDismiss={dismissCheckingForMessages}
       />
 
