@@ -198,6 +198,10 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
+  // Keep the recovery phrase in the state file, as before jsi 0.3.34. The
+  // engine's iOS default is the Keychain, which moves the phrase on first load;
+  // that waits for the Keychain screens (issues #141, #179).
+  key_storage: 'file',
   debug: true,
 };
 
