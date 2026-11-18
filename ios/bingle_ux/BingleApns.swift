@@ -16,7 +16,8 @@ import React
 //   AppDelegate) to JS as a `bingle:nudgeTap` event, which drives the
 //   "checking for messages…" affordance (issue #12).
 // - `setBadgeCount` sets the app icon badge to the unread count the app works
-//   out (issue #180); 0 clears it.
+//   out (issue #180); 0 clears it. It also stores the count for the
+//   Notification Service Extension, which adds to it while the app is closed.
 @objc(BingleApns)
 class BingleApns: RCTEventEmitter {
   private var hasListeners = false
@@ -77,6 +78,7 @@ class BingleApns: RCTEventEmitter {
 
   @objc func setBadgeCount(_ count: NSNumber) {
     let value = max(0, count.intValue)
+    BingleBadgeStore.store(value)
     DispatchQueue.main.async {
       if #available(iOS 16.0, *) {
         UNUserNotificationCenter.current().setBadgeCount(value) { error in
