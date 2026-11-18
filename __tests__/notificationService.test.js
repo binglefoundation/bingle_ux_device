@@ -48,6 +48,13 @@ describe('notification service extension', () => {
     );
   });
 
+  it('is embedded before the script phases, which would otherwise form a cycle', () => {
+    const app = nativeTarget('bingle_ux');
+    expect(app.indexOf('/* Embed Foundation Extensions */')).toBeLessThan(
+      app.indexOf('/* [CP] Embed Pods Frameworks */'),
+    );
+  });
+
   it('compiles the badge store into both the app and the extension', () => {
     const buildFiles = project.match(
       /\/\* BingleBadgeStore\.swift in Sources \*\/ = \{isa = PBXBuildFile;/g,

@@ -54,6 +54,11 @@ app.add_dependency(extension)
 embed = app.new_copy_files_build_phase('Embed Foundation Extensions')
 embed.symbol_dst_subfolder_spec = :plug_ins
 embed.add_file_reference(extension.product_reference, true).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+# Embed before the script phases: after [CP] Embed Pods Frameworks, the
+# archive build reports a dependency cycle.
+app.build_phases.delete(embed)
+resources_index = app.build_phases.index(app.resources_build_phase) or abort 'no Resources phase'
+app.build_phases.insert(resources_index + 1, embed)
 
 project.save
 puts "Added #{NAME}"
