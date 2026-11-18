@@ -21,9 +21,16 @@
 const { execFileSync } = require('child_process');
 
 // GHSA id -> justification. See binglefoundation/bingle_ux_rn#54.
-// Currently empty: the braces advisory (GHSA-vfj7-8cjw-p6xm) is no longer
-// reported against braces 3.0.3, so its entry was pruned.
-const ALLOWLIST = {};
+// The braces advisory (GHSA-vfj7-8cjw-p6xm) is no longer reported against
+// braces 3.0.3, so its entry was pruned.
+const ALLOWLIST = {
+  'GHSA-fc5q-39xc-vjpf':
+    'picomatch ReDoS on repeated extglobs; every version (<= 4.0.7) is ' +
+    'affected and none is patched. Build-time only: jest, metro and ' +
+    "react-native's codegen (via tinyglobby) match file paths with it; " +
+    'nothing in the app bundle requires it. Remove when a patched picomatch ' +
+    'is published.',
+};
 
 const BLOCKING = new Set(['high', 'critical']);
 
