@@ -212,6 +212,10 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   // engine's iOS default is the Keychain, which moves the phrase on first load;
   // that waits for the Keychain screens (issues #141, #179).
   key_storage: 'file',
+  // Deliver queued messages with the engine's shared sender (bingle_rust
+  // #283), which wakes as soon as a message is queued and forwards to the
+  // Mailbox when the peer was just unreachable. Every send is queued (#43).
+  send_pending_messages: true,
   debug: true,
 };
 
@@ -1232,8 +1236,8 @@ class JsiBingleClient implements BingleClient {
 
   // Whether the transport is up for sending (bingle_rust #31/#43). Returns false
   // when not listening or NatType == NoConnection (no probe), otherwise reflects
-  // Algorand-node reachability. `forceRecheck` bypasses the ~5s native cache and
-  // also nudges the drain loop to re-attempt pending sends.
+  // Algorand-node reachability. The engine ignores `forceRecheck`; queuing a
+  // message is what wakes the sender (#43).
   async networkAvailable(forceRecheck: boolean) {
     await ensureInitialized();
     return BingleJsi.networkAvailable(forceRecheck);

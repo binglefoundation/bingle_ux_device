@@ -91,23 +91,6 @@ type MetadataPopoverState = {
   left: number;
 };
 
-// A live send that fails for a transient/connectivity reason is recoverable: we
-// fall back to the pending queue (the background drain loop keeps retrying
-// delivery) rather than tearing the whole screen down through the ErrorBoundary.
-//
-// This deliberately covers delivery failures where the transport *looked* up
-// (e.g. NATRestricted) but the peer never responded — the reliable DTLS
-// transport reports these as "no ACK_COMPLETE received…", "Sending is failing",
-// or a wrapped "Retryable error" (bingle_rust #40/#41). Those are the normal
-// "recipient offline" case and must queue as a pending bubble, not raise an
-// error+retry popup (issue #14). Only genuinely unexpected errors escalate.
-const isTransientSendError = (error: unknown): boolean => {
-  const message = error instanceof Error ? error.message : String(error);
-  return /NoBlockchain|HostUnreachable|unreachable|offline|network|timeout|timed out|ACK_COMPLETE|Sending is failing|Retryable|send failed|send_to_peer|NoConnection|no corner node|not delivered|no route/i.test(
-    message,
-  );
-};
-
 // How long Send waits for the composer to blur before sending what it has.
 const BLUR_WAIT_MS = 300;
 
@@ -267,11 +250,6 @@ const ChatScreen = ({ route, navigation }: any) => {
         if (event.nat_type) {
           setNatType(event.nat_type);
         }
-
-        // Transport just came back up — force a fresh reachability check so the
-        // JSI drain loop re-attempts any pending sends without waiting for its
-        // cache (bingle_rust #43, recovery path).
-        client.networkAvailable(true).catch(() => {});
       },
     );
 
@@ -495,37 +473,11 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
     setComposerText('');
     try {
-      // Decide queue-vs-send (bingle_rust #43). Cheap signals first: a
-      // NoConnection NAT type — which the listening callback also sets when the
-      // transport stops listening — means the transport is down, so we queue
-      // without probing. Otherwise confirm Algorand-node reachability before
-      // attempting a live send.
-      let transportDown = natType === 'NoConnection';
-      if (!transportDown) {
-        try {
-          transportDown = !(await client.networkAvailable(false));
-        } catch {
-          // Can't determine reachability — prefer queuing so nothing is lost.
-          transportDown = true;
-        }
-      }
-
-      if (transportDown) {
-        // Offline: queue as pending. The background drain loop delivers it once
-        // connectivity returns, and it shows as a pending bubble — no popup.
-        await client.queueMessage(handle, textToSend);
-      } else {
-        try {
-          await client.sendMessageToHandle(handle, textToSend);
-        } catch (error) {
-          if (!isTransientSendError(error)) {
-            throw error;
-          }
-          // The transport looked up but the live send hit a transient failure;
-          // fall back to the pending queue rather than surfacing an error.
-          await client.queueMessage(handle, textToSend);
-        }
-      }
+      // Always queue (#43). Queuing returns at once and the message shows as a
+      // pending bubble; the engine's sender delivers it, live or through the
+      // Mailbox. A live send here blocked on the handle lookup, route and
+      // handshake, over 20 s for a new chat.
+      await client.queueMessage(handle, textToSend);
       await fetchData();
     } catch (error) {
       // A genuinely non-recoverable failure: restore the text and escalate.
