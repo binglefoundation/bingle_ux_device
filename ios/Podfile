@@ -31,6 +31,17 @@ target 'bingle_ux' do
       :ccache_enabled => true
     )
 
+    # React Native's step above rewrites the app's privacy manifest, ordering
+    # its API entries by where it first meets each one, and that order varies
+    # between installs. Sort the entries and their reasons so every pod install
+    # writes the same file and an App Store build finds the checkout clean.
+    privacy_path = File.join(__dir__, 'bingle_ux', 'PrivacyInfo.xcprivacy')
+    privacy_info = Xcodeproj::Plist.read_from_path(privacy_path)
+    privacy_info['NSPrivacyAccessedAPITypes'] = (privacy_info['NSPrivacyAccessedAPITypes'] || [])
+      .map { |api| api.merge('NSPrivacyAccessedAPITypeReasons' => (api['NSPrivacyAccessedAPITypeReasons'] || []).uniq.sort) }
+      .sort_by { |api| api['NSPrivacyAccessedAPIType'] }
+    Xcodeproj::Plist.write_to_path(privacy_info, privacy_path)
+
     # ccache overrides CC/CXX with a wrapper script, which Xcode's explicit
     # modules can't recognize ("Explicit modules is enabled but the compiler
     # was not recognized"). ccache and explicit modules don't compose, so turn
