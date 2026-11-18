@@ -17,7 +17,7 @@ jest.mock('react-error-boundary', () => ({
   useErrorBoundary: () => ({ showBoundary: mockShowBoundary }),
 }));
 
-describe('ChatScreen send decision (offline queue vs live send)', () => {
+describe('ChatScreen send (always queued, #43)', () => {
   beforeEach(() => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
@@ -97,10 +97,7 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
 
     await send(testRenderer, 'Hello grimpj');
 
-    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
-      'bob',
-      'Hello grumpy',
-    );
+    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'Hello grumpy');
     expect(instance.focus).toHaveBeenCalled();
     const composer = testRenderer.root.findByType(TextInput);
     expect(composer.props.value).toBe('');
@@ -121,108 +118,59 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
 
     await send(testRenderer, 'hello there');
 
-    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
-      'bob',
-      'hello there',
-    );
+    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
     expect(testRenderer.root.findByType(TextInput).props.value).toBe('');
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  it('queues as pending when the NAT type reports NoConnection, without probing', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('NoConnection');
+  it.each(['FullCone', 'NATRestricted', 'NoConnection'])(
+    'queues without a live send or a probe when the NAT type is %p',
+    async nat => {
+      jest.spyOn(client, 'getNatType').mockResolvedValue(nat);
 
-    const testRenderer = await renderChat();
-    await send(testRenderer, 'hello there');
+      const testRenderer = await renderChat();
+      (client.networkAvailable as jest.Mock).mockClear();
+      await send(testRenderer, 'hello there');
 
-    // Offline: the message is queued (shows as a pending bubble), the live send
-    // path is skipped, and the cheap NoConnection signal means no reachability
-    // probe is needed.
-    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
-    expect(client.sendMessageToHandle).not.toHaveBeenCalled();
-    expect(client.networkAvailable).not.toHaveBeenCalled();
-    // No error popup.
-    expect(mockShowBoundary).not.toHaveBeenCalled();
+      // Queuing returns at once and the message shows as a pending bubble; the
+      // engine's sender delivers it, live or through the Mailbox.
+      expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
+      expect(client.sendMessageToHandle).not.toHaveBeenCalled();
+      expect(client.networkAvailable).not.toHaveBeenCalled();
+      expect(mockShowBoundary).not.toHaveBeenCalled();
 
-    ReactTestRenderer.act(() => testRenderer.unmount());
-  });
+      ReactTestRenderer.act(() => testRenderer.unmount());
+    },
+  );
 
-  it('queues as pending when the transport is up but the network probe reports unavailable', async () => {
+  it('shows the queued message once it is queued', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-    (client.networkAvailable as jest.Mock).mockResolvedValue(false);
+    const pending = {
+      id: 'm1',
+      sender: 'me',
+      text: 'hello there',
+      sentAt: new Date().toISOString(),
+      isPending: true,
+    };
+    (client.queueMessage as jest.Mock).mockImplementation(async () => {
+      (client.getMessages as jest.Mock).mockResolvedValue([pending]);
+    });
 
     const testRenderer = await renderChat();
     await send(testRenderer, 'hello there');
 
-    expect(client.networkAvailable).toHaveBeenCalledWith(false);
-    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
-    expect(client.sendMessageToHandle).not.toHaveBeenCalled();
-    expect(mockShowBoundary).not.toHaveBeenCalled();
-
-    ReactTestRenderer.act(() => testRenderer.unmount());
-  });
-
-  it('sends live when the transport is up and the network is reachable', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-
-    const testRenderer = await renderChat();
-    await send(testRenderer, 'hello there');
-
-    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
-      'bob',
-      'hello there',
+    const bubbles = testRenderer.root.findAll(
+      node => node.props.testID === 'message-bubble-m1',
     );
-    expect(client.queueMessage).not.toHaveBeenCalled();
-    expect(mockShowBoundary).not.toHaveBeenCalled();
+    expect(bubbles.length).toBeGreaterThan(0);
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  it('falls back to queuing (no popup) when a live send hits a transient failure', async () => {
+  it('restores the text and escalates when queuing fails', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
-      new Error('HostUnreachable'),
-    );
-
-    const testRenderer = await renderChat();
-    await send(testRenderer, 'hello there');
-
-    expect(client.sendMessageToHandle).toHaveBeenCalledTimes(1);
-    // Recoverable: fall back to the pending queue rather than surfacing an error.
-    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
-    expect(mockShowBoundary).not.toHaveBeenCalled();
-
-    ReactTestRenderer.act(() => testRenderer.unmount());
-  });
-
-  // Issue #14: NAT looks connected (NATRestricted) but the peer never responds.
-  // The reliable transport rejects with these signatures; each must queue as a
-  // pending bubble, not raise the error+retry popup.
-  it.each([
-    'no ACK_COMPLETE received after 3 retries for tx_id=115',
-    '[DtlsReliablePacketTransport::send] timed out waiting 2s for ACK_COMPLETE tx_id=115',
-    'Sending is failing',
-    'Retryable error: [DtlsReliablePacketTransport::send] no ACK_COMPLETE received after 3 retries',
-  ])('queues (no popup) when a live send fails with %p', async errorMessage => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('NATRestricted');
-    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
-      new Error(errorMessage),
-    );
-
-    const testRenderer = await renderChat();
-    await send(testRenderer, 'hello there');
-
-    expect(client.sendMessageToHandle).toHaveBeenCalledTimes(1);
-    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'hello there');
-    expect(mockShowBoundary).not.toHaveBeenCalled();
-
-    ReactTestRenderer.act(() => testRenderer.unmount());
-  });
-
-  it('escalates a genuinely fatal live send error to the ErrorBoundary', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
-    (client.sendMessageToHandle as jest.Mock).mockRejectedValue(
+    (client.queueMessage as jest.Mock).mockRejectedValue(
       new Error('corrupt state'),
     );
 
@@ -230,8 +178,7 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     await send(testRenderer, 'hello');
 
     expect(mockShowBoundary).toHaveBeenCalledTimes(1);
-    // A fatal failure is not silently re-queued.
-    expect(client.queueMessage).not.toHaveBeenCalled();
+    expect(testRenderer.root.findByType(TextInput).props.value).toBe('hello');
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
@@ -268,10 +215,7 @@ describe('ChatScreen send decision (offline queue vs live send)', () => {
     const testRenderer = await renderChat();
     await send(testRenderer, 'what the fuuuck');
 
-    expect(client.sendMessageToHandle).toHaveBeenCalledWith(
-      'bob',
-      'what the fuuuck',
-    );
+    expect(client.queueMessage).toHaveBeenCalledWith('bob', 'what the fuuuck');
     expect(Alert.alert).not.toHaveBeenCalled();
 
     ReactTestRenderer.act(() => testRenderer.unmount());
