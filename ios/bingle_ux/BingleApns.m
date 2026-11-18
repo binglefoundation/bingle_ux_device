@@ -6,5 +6,6 @@
 @interface RCT_EXTERN_MODULE (BingleApns, RCTEventEmitter)
 
 RCT_EXTERN_METHOD(requestPermission)
+RCT_EXTERN_METHOD(setBadgeCount:(nonnull NSNumber *)count)
 
 @end

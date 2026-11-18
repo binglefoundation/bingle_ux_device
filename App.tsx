@@ -39,6 +39,7 @@ import { AccountContext } from './src/context/AccountContext';
 import { NudgeContext } from './src/context/NudgeContext';
 import { usePushRegistration } from './src/hooks/usePushRegistration';
 import { useNudgeTap } from './src/hooks/useNudgeTap';
+import { useUnreadBadge } from './src/hooks/useUnreadBadge';
 import styles from './src/styles/App.scss';
 
 const Stack = createNativeStackNavigator();
@@ -88,6 +89,9 @@ function App() {
   // its status row and clear it when a new message lands. Only meaningful once
   // ACTIVE.
   const nudge = useNudgeTap(isActivated === true);
+
+  // Keep the app icon badge at the unread count (issue #180) once ACTIVE.
+  useUnreadBadge(isActivated === true);
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run

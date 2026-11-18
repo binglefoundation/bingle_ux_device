@@ -17,6 +17,7 @@ import {
   Keyboard,
   Animated,
   Alert,
+  AppState,
   useWindowDimensions,
   GestureResponderEvent,
   Pressable,
@@ -192,6 +193,42 @@ const ChatScreen = ({ route, navigation }: any) => {
   }, [handle, showBoundary]);
 
   const menu = useAppMenu(isKeypairActive, showBoundary);
+
+  // Reading a conversation marks it read (issue #180): when it opens or new
+  // messages load while it's on screen, and when the user comes back to it
+  // from another screen or the background. Not while the app is in the
+  // background or another screen covers it.
+  const markRead = useCallback(() => {
+    if (
+      AppState.currentState !== 'active' ||
+      navigation.isFocused?.() === false
+    ) {
+      return;
+    }
+    client
+      .markConversationRead(handle)
+      .catch(error => console.info('Failed to mark conversation read:', error));
+  }, [handle, navigation]);
+
+  useEffect(() => {
+    markRead();
+  }, [messages, markRead]);
+
+  useEffect(() => {
+    const appStateSubscription = AppState.addEventListener(
+      'change',
+      nextState => {
+        if (nextState === 'active') {
+          markRead();
+        }
+      },
+    );
+    const unsubscribeFocus = navigation.addListener?.('focus', markRead);
+    return () => {
+      appStateSubscription.remove();
+      unsubscribeFocus?.();
+    };
+  }, [markRead, navigation]);
 
   useEffect(() => {
     // Focus the input field when the screen appears
