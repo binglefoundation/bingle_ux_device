@@ -198,6 +198,10 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
+  // Keep the recovery phrase in the state file, as before jsi 0.3.34. The
+  // engine's iOS default is the Keychain, which moves the phrase on first load;
+  // that waits for the Keychain screens (issues #141, #179).
+  key_storage: 'file',
   debug: true,
 };
 
@@ -270,6 +274,18 @@ type BingleJsiEvents = {
   onMessage: [any];
   onListening: [{ listening: boolean; nat_type: string }];
   onMailboxChecked: [{ read: number }];
+  onMailboxProgress: [MailboxProgressEvent];
+};
+
+/**
+ * A stage of a Mailbox check, as the engine reports it (bingle_rust #447):
+ * `read` counts the messages read so far in this check, and `retry_in_secs`
+ * comes only with `unreachable`.
+ */
+export type MailboxProgressEvent = {
+  stage: 'connecting' | 'reading' | 'unreachable';
+  read: number;
+  retry_in_secs?: number | null;
 };
 
 type NativeLogEvent = {
@@ -656,6 +672,13 @@ async function _initialize() {
     emitter.addListener('onMailboxChecked', (event: { read: number }) => {
       console.log('[Bingle/MailboxChecked]', event);
       DeviceEventEmitter.emit('bingle:onMailboxChecked', event);
+    });
+
+    // A Mailbox check moved on a stage, so the nudge banner can show it
+    // (issue #174).
+    emitter.addListener('onMailboxProgress', (event: MailboxProgressEvent) => {
+      console.log('[Bingle/MailboxProgress]', event);
+      DeviceEventEmitter.emit('bingle:onMailboxProgress', event);
     });
 
     // Android might not have setLogCallback implemented yet

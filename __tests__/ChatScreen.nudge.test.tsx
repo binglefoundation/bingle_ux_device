@@ -59,6 +59,7 @@ describe('ChatScreen nudge affordance', () => {
   it('shows the banner while checking, hides it otherwise', async () => {
     const idle = await renderChat({
       checkingForMessages: false,
+      mailboxCheck: null,
       dismissCheckingForMessages: jest.fn(),
     });
     expect(banner(idle)).toBe(false);
@@ -66,6 +67,7 @@ describe('ChatScreen nudge affordance', () => {
 
     const checking = await renderChat({
       checkingForMessages: true,
+      mailboxCheck: null,
       dismissCheckingForMessages: jest.fn(),
     });
     expect(banner(checking)).toBe(true);
@@ -76,6 +78,7 @@ describe('ChatScreen nudge affordance', () => {
     const dismiss = jest.fn();
     const testRenderer = await renderChat({
       checkingForMessages: true,
+      mailboxCheck: null,
       dismissCheckingForMessages: dismiss,
     });
 
@@ -87,6 +90,27 @@ describe('ChatScreen nudge affordance', () => {
     });
 
     expect(dismiss).toHaveBeenCalledTimes(1);
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  it('shows the Mailbox check stage in the banner (#174)', async () => {
+    const mailboxCheck = {
+      stage: 'reading' as const,
+      read: 2,
+      retryInSecs: null,
+    };
+    const testRenderer = await renderChat({
+      checkingForMessages: true,
+      mailboxCheck,
+      dismissCheckingForMessages: jest.fn(),
+    });
+
+    const shown = testRenderer.root.findByType(CheckingForMessages);
+    expect(shown.props.progress).toEqual(mailboxCheck);
+    expect(
+      shown.findByProps({ testID: 'checking-for-messages-text' }).props
+        .children,
+    ).toBe('received 2 messages…');
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 });
