@@ -15,6 +15,8 @@ import React
 // - It likewise forwards a tapped nudge (`bingleNudgeTapNotification`, posted by
 //   AppDelegate) to JS as a `bingle:nudgeTap` event, which drives the
 //   "checking for messages…" affordance (issue #12).
+// - `setBadgeCount` sets the app icon badge to the unread count the app works
+//   out (issue #180); 0 clears it.
 @objc(BingleApns)
 class BingleApns: RCTEventEmitter {
   private var hasListeners = false
@@ -69,6 +71,21 @@ class BingleApns: RCTEventEmitter {
       guard granted else { return }
       DispatchQueue.main.async {
         UIApplication.shared.registerForRemoteNotifications()
+      }
+    }
+  }
+
+  @objc func setBadgeCount(_ count: NSNumber) {
+    let value = max(0, count.intValue)
+    DispatchQueue.main.async {
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(value) { error in
+          if let error = error {
+            NSLog("[BingleApns] setBadgeCount failed: \(error)")
+          }
+        }
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = value
       }
     }
   }

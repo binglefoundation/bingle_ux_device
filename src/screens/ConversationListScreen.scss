@@ -154,6 +154,37 @@
   line-height: 20px;
 }
 
+.messagePreviewUnread {
+  color: $ios-black;
+}
+
+.previewRow {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.previewText {
+  flex: 1;
+}
+
+.unreadBadge {
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  padding-horizontal: 6px;
+  margin-left: 8px;
+  margin-top: 2px;
+  background-color: $ios-blue;
+  align-items: center;
+  justify-content: center;
+}
+
+.unreadBadgeText {
+  font-size: 13px;
+  font-weight: 600;
+  color: $ios-white;
+}
+
 .emptyContainer {
   padding: 60px 40px;
   align-items: center;

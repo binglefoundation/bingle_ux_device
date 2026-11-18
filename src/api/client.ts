@@ -19,6 +19,7 @@ import RNFS from 'react-native-fs';
 
 import { getEffectiveMessaging, sfModeToGates } from './messagingSettings';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
+import { isUnread, ReadStateStore } from './readState';
 
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
@@ -107,7 +108,12 @@ export interface Message {
 export interface Conversation {
   contact: Contact;
   lastMessage?: Message;
+  // Received messages not yet read (issue #180); absent for a search result.
+  unreadCount?: number;
 }
+
+/** Emitted on DeviceEventEmitter when a conversation is marked read (#180). */
+export const READ_STATE_CHANGED_EVENT = 'bingle:readStateChanged';
 
 /** Build/version details for the native Bingle core (from BingleJsi.version()). */
 export interface VersionInfo {
@@ -155,6 +161,10 @@ export interface BingleClient {
   getBlockedContacts(): Promise<Contact[]>;
   getMessages(handle: string): Promise<Message[]>;
   getConversations(): Promise<Conversation[]>;
+  /** Mark a conversation read up to now (issue #180). */
+  markConversationRead(handle: string): Promise<void>;
+  /** The number of unread received messages across every conversation. */
+  getUnreadTotal(): Promise<number>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
   networkAvailable(forceRecheck: boolean): Promise<boolean>;
@@ -252,6 +262,11 @@ function sentTime(message: NativeStoredMessage): number {
   return message.sent_time ?? message.delivered_time ?? message.timestamp;
 }
 
+// Epoch millis this client received a message.
+function receivedTime(message: NativeStoredMessage): number {
+  return message.delivered_time ?? message.timestamp;
+}
+
 // Epoch millis this client received a message, or null for one it sent.
 function deliveredTime(
   message: NativeStoredMessage,
@@ -260,7 +275,7 @@ function deliveredTime(
   if (isSentMessage) {
     return null;
   }
-  return message.delivered_time ?? message.timestamp;
+  return receivedTime(message);
 }
 
 function toIso(millis: number | null): string | null {
@@ -762,7 +777,15 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   }
 };
 
+// The unread state is kept per network, like the identity state (issue #180).
+async function getReadStateFilePath() {
+  await ensureInitialized();
+  return `${getStateDir()}/read_state_${networkFileSuffix(selectedNetwork)}.json`;
+}
+
 class JsiBingleClient implements BingleClient {
+  private readonly readState = new ReadStateStore(getReadStateFilePath);
+
   async getKeypairStatus() {
     await ensureInitialized();
     try {
@@ -1027,7 +1050,8 @@ class JsiBingleClient implements BingleClient {
   }
 
   async getConversations() {
-    const { all: allMessages, status, contacts } = await getMessagesSnapshot();
+    const [{ all: allMessages, status, contacts }, readState] =
+      await Promise.all([getMessagesSnapshot(), this.readState.get()]);
     const normalizedMyHandle = normalizeHandleForKey(status.handle);
     const normalizedContacts = contacts.map(c => ({
       id: c.id,
@@ -1139,9 +1163,16 @@ class JsiBingleClient implements BingleClient {
           };
         }
 
+        const unreadCount = contactMessages.filter(
+          m =>
+            normalizeHandleForKey(m.sender_handle) !== normalizedMyHandle &&
+            isUnread(readState, normalizedHandle, receivedTime(m)),
+        ).length;
+
         return {
           contact,
           lastMessage,
+          unreadCount,
         };
       })
       .sort((a, b) => {
@@ -1154,6 +1185,19 @@ class JsiBingleClient implements BingleClient {
           : 0;
         return timeB - timeA;
       });
+  }
+
+  async markConversationRead(handle: string) {
+    await this.readState.markRead(normalizeHandleForKey(handle));
+    DeviceEventEmitter.emit(READ_STATE_CHANGED_EVENT);
+  }
+
+  async getUnreadTotal() {
+    const conversations = await this.getConversations();
+    return conversations.reduce(
+      (total, conversation) => total + (conversation.unreadCount ?? 0),
+      0,
+    );
   }
 
   async sendMessageToHandle(handle: string, text: string) {

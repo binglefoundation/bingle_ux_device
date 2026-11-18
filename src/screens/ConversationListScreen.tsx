@@ -17,7 +17,12 @@ import {
 import { NatIndicator } from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
 import HandleText from '../components/HandleText';
-import { client, Conversation, Contact } from '../api/client';
+import {
+  client,
+  Conversation,
+  Contact,
+  READ_STATE_CHANGED_EVENT,
+} from '../api/client';
 import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
@@ -109,6 +114,14 @@ const ConversationListScreen = ({ navigation }: any) => {
       },
     );
 
+    // Reading a conversation changes its unread count (issue #180).
+    const readStateSubscription = DeviceEventEmitter.addListener(
+      READ_STATE_CHANGED_EVENT,
+      () => {
+        fetchData();
+      },
+    );
+
     const listeningSubscription = DeviceEventEmitter.addListener(
       'bingle:onListening',
       (event: { listening: boolean; nat_type: string }) => {
@@ -125,6 +138,7 @@ const ConversationListScreen = ({ navigation }: any) => {
 
     return () => {
       subscription.remove();
+      readStateSubscription.remove();
       listeningSubscription.remove();
     };
   }, [showBoundary]);
@@ -265,9 +279,26 @@ const ConversationListScreen = ({ navigation }: any) => {
             <Text style={styles.chevron}>›</Text>
           </View>
         </View>
-        <Text style={styles.messagePreview} numberOfLines={2}>
-          {item.lastMessage ? item.lastMessage.text : 'Tap to chat'}
-        </Text>
+        <View style={styles.previewRow}>
+          <Text
+            style={[
+              styles.messagePreview,
+              styles.previewText,
+              !!item.unreadCount && styles.messagePreviewUnread,
+            ]}
+            numberOfLines={2}
+          >
+            {item.lastMessage ? item.lastMessage.text : 'Tap to chat'}
+          </Text>
+          {!!item.unreadCount && (
+            <View
+              style={styles.unreadBadge}
+              testID={`conversation-unread-${item.contact.handle}`}
+            >
+              <Text style={styles.unreadBadgeText}>{item.unreadCount}</Text>
+            </View>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );
