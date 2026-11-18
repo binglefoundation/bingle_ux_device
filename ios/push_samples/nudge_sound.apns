@@ -1,0 +1,7 @@
+{
+  "aps": {
+    "alert": { "title": "Bingle", "body": "You have a new message" },
+    "sound": "bingle_nudge.caf"
+  },
+  "type": "nudge"
+}
