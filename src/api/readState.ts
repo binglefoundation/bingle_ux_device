@@ -85,6 +85,20 @@ export class ReadStateStore {
     await this.save(state);
   }
 
+  /** Forget the read state and delete its file (the account was deleted, #45).
+   * The next read starts afresh from then. */
+  async clear(): Promise<void> {
+    this.state = null;
+    try {
+      const path = await this.filePath();
+      if (await RNFS.exists(path)) {
+        await RNFS.unlink(path);
+      }
+    } catch (e) {
+      console.warn('Failed to delete unread state:', e);
+    }
+  }
+
   private async load(): Promise<ReadState> {
     const path = await this.filePath();
     let state: ReadState | null = null;

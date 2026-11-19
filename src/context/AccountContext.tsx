@@ -11,11 +11,14 @@ export type Account = {
   myHandle: string | null;
   /** True once the keypair has reached the ACTIVE state. */
   isActive: boolean;
+  /** Return to first run after the account was deleted (issue #45). */
+  onAccountDeleted: () => void;
 };
 
 export const AccountContext = createContext<Account>({
   myHandle: null,
   isActive: false,
+  onAccountDeleted: () => {},
 });
 
 export const useAccount = (): Account => useContext(AccountContext);

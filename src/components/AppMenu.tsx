@@ -24,6 +24,8 @@ interface AppMenuProps {
   onBlock?: () => void;
   /** Label for the block item, e.g. "Block bob". */
   blockLabel?: string;
+  /** Opens Delete my account (issue #45); omit to hide the item. */
+  onDeleteAccount?: () => void;
 }
 
 /**
@@ -39,6 +41,7 @@ const AppMenu: React.FC<AppMenuProps> = ({
   onAbout,
   onBlock,
   blockLabel,
+  onDeleteAccount,
 }) => {
   const {
     isMenuVisible,
@@ -158,6 +161,28 @@ const AppMenu: React.FC<AppMenuProps> = ({
                     style={[styles.menuItemText, styles.menuItemDestructive]}
                   >
                     {blockLabel ?? 'Block'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+            {onDeleteAccount ? (
+              <>
+                <View style={styles.menuDivider} />
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    if (isRestarting || isExportingKey) {
+                      return;
+                    }
+                    setIsMenuVisible(false);
+                    onDeleteAccount();
+                  }}
+                  testID={`${testIDPrefix}-menu-option-delete-account`}
+                >
+                  <Text
+                    style={[styles.menuItemText, styles.menuItemDestructive]}
+                  >
+                    Delete my account
                   </Text>
                 </TouchableOpacity>
               </>

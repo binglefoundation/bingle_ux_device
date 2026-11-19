@@ -54,7 +54,11 @@ describe('full handles on screen', () => {
     await ReactTestRenderer.act(async () => {
       renderer = ReactTestRenderer.create(
         <AccountContext.Provider
-          value={{ myHandle: MY_HANDLE, isActive: true }}
+          value={{
+            myHandle: MY_HANDLE,
+            isActive: true,
+            onAccountDeleted: () => {},
+          }}
         >
           {element}
         </AccountContext.Provider>,

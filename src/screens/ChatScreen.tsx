@@ -717,6 +717,11 @@ const ChatScreen = ({ route, navigation }: any) => {
         testIDPrefix="chat"
         onSettings={() => navigation.navigate('Settings')}
         onAbout={() => navigation.navigate('About')}
+        onDeleteAccount={
+          client.canDeleteAccount()
+            ? () => navigation.navigate('DeleteAccount')
+            : undefined
+        }
         onBlock={blockEnabled ? handleBlock : undefined}
         blockLabel={`Block ${handle}`}
       />

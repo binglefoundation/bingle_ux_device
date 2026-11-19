@@ -163,6 +163,15 @@ export interface BingleClient {
   getConversations(): Promise<Conversation[]>;
   /** Mark a conversation read up to now (issue #180). */
   markConversationRead(handle: string): Promise<void>;
+  /** Whether the engine can delete the account (react-native-bingle-jsi
+   * 0.3.35 and later, issue #45). */
+  canDeleteAccount(): boolean;
+  /** Delete the account (issue #45): the engine opts it out of the Bingle DApp
+   * and clears this device; the client clears its unread state and the icon
+   * badge. Rejects with nothing changed when the on-chain
+   * step fails, and a retry resumes a part-way failure. The next call
+   * initialises the engine afresh, into first run. */
+  deleteAccount(): Promise<void>;
   /** The number of unread received messages across every conversation. */
   getUnreadTotal(): Promise<number>;
   sendMessageToHandle(handle: string, text: string): Promise<void>;
@@ -220,6 +229,8 @@ const defaultConfig: Partial<BingleJsiConfig> = {
 };
 
 let initPromise: Promise<void> | null = null;
+// Whether _initialize has added the native event listeners in this runtime.
+let nativeListenersRegistered = false;
 // The network ("mainnet" / "testnet") read from the loaded node config file at
 // init time. Populated by _initialize; surfaced via client.getNetwork().
 let selectedNetwork: string | null = null;
@@ -618,8 +629,11 @@ async function _initialize() {
       messaging.storeAndForwardPollIntervalSecs,
   } as BingleJsiConfig;
 
-  // Forward backend log messages to the JS console via native events
-  if (NativeModules.BingleJsi) {
+  // Forward backend log messages to the JS console via native events. Once per
+  // JavaScript runtime: deleting the account initialises again (#45), and a
+  // second set of listeners would deliver every event twice.
+  if (NativeModules.BingleJsi && !nativeListenersRegistered) {
+    nativeListenersRegistered = true;
     const emitter = new NativeEventEmitter<BingleJsiEvents>(
       NativeModules.BingleJsi,
     );
@@ -705,7 +719,7 @@ async function _initialize() {
       await BingleJsi.setLogCallback('INFO');
       console.log(' Log callback registered.');
     }
-  } else {
+  } else if (!NativeModules.BingleJsi) {
     console.warn('BingleJsi native module not found; event listeners skipped.');
   }
 
@@ -785,6 +799,13 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
 async function getReadStateFilePath() {
   await ensureInitialized();
   return `${getStateDir()}/read_state_${networkFileSuffix(selectedNetwork)}.json`;
+}
+
+// `deleteAccount` is new in react-native-bingle-jsi 0.3.35 (bingle_rust #100):
+// an older build doesn't have it, so the app detects it.
+function deleteAccountMethod(): (() => Promise<void>) | undefined {
+  return (BingleJsi as unknown as { deleteAccount?: () => Promise<void> })
+    .deleteAccount;
 }
 
 class JsiBingleClient implements BingleClient {
@@ -1194,6 +1215,29 @@ class JsiBingleClient implements BingleClient {
   async markConversationRead(handle: string) {
     await this.readState.markRead(normalizeHandleForKey(handle));
     DeviceEventEmitter.emit(READ_STATE_CHANGED_EVENT);
+  }
+  canDeleteAccount() {
+    return typeof deleteAccountMethod() === 'function';
+  }
+
+  async deleteAccount() {
+    await ensureInitialized();
+    const remove = deleteAccountMethod();
+    if (typeof remove !== 'function') {
+      throw new Error('Deleting an account needs a newer app build.');
+    }
+    await remove.call(BingleJsi);
+    await this.readState.clear();
+    const apns = NativeModules.BingleApns as
+      { setBadgeCount?(count: number): void } | undefined;
+    if (Platform.OS === 'ios' && typeof apns?.setBadgeCount === 'function') {
+      // Also resets the count the notification extension adds to (#180).
+      apns.setBadgeCount(0);
+    }
+    // The engine stopped and deleted its state file: initialise afresh on the
+    // next call, into first run. Last, as clearing the read state above
+    // resolves its path through the current initialisation.
+    initPromise = null;
   }
 
   async getUnreadTotal() {

@@ -421,6 +421,11 @@ const ConversationListScreen = ({ navigation }: any) => {
         testIDPrefix="conversation"
         onSettings={() => navigation.navigate('Settings')}
         onAbout={() => navigation.navigate('About')}
+        onDeleteAccount={
+          client.canDeleteAccount()
+            ? () => navigation.navigate('DeleteAccount')
+            : undefined
+        }
       />
     </View>
   );
