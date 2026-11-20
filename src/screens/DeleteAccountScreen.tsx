@@ -16,7 +16,9 @@ import styles from './DeleteAccountScreen.scss';
 /**
  * What to tell the user when deleting fails. Every failure is safe to retry:
  * the engine changes nothing until the on-chain step succeeds, and a retry
- * resumes a part-way failure (bingle_rust #100).
+ * resumes a part-way failure (bingle_rust #100). The iOS bridge's message names
+ * the failure; the Android bridge sends only UniFFI's `reason=…`, so Android
+ * falls through to the generic text.
  */
 export const deleteErrorText = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);
@@ -29,7 +31,8 @@ export const deleteErrorText = (error: unknown): string => {
   if (/InternalError/i.test(message)) {
     return 'Your handle was removed, but clearing this device failed. Try again to finish.';
   }
-  return `Couldn't delete your account: ${message}. Try again.`;
+  const reason = message.replace(/^reason=/, '');
+  return `Couldn't delete your account: ${reason}. Try again.`;
 };
 
 /**

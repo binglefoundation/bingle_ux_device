@@ -172,4 +172,10 @@ describe('DeleteAccountScreen', () => {
     );
     expect(deleteErrorText(new Error('boom'))).toContain('boom');
   });
+
+  it('drops the reason= prefix the Android bridge sends', () => {
+    expect(deleteErrorText(new Error('reason=node timed out'))).toBe(
+      "Couldn't delete your account: node timed out. Try again.",
+    );
+  });
 });
