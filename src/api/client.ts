@@ -59,6 +59,31 @@ export class InvalidPassphraseError extends Error {
   }
 }
 
+// Thrown by generateKeypair and importKeypair when the new key would replace a
+// different key the user syncs through iCloud Keychain, which removes that
+// account from every device on their Apple Account (bingle_rust #452, issue
+// #179). Nothing changed; retry with replaceSyncedKey once the user agrees.
+export class SyncedKeyWouldBeReplacedError extends Error {
+  constructor(readonly storedAddress: string) {
+    super('A different synced account key is stored');
+    this.name = 'SyncedKeyWouldBeReplaced';
+  }
+}
+
+// The engine's refusal, as the iOS bridge words it
+// (`SyncedKeyWouldBeReplaced(storedAddress: "…")`), or null for any other error.
+const syncedKeyRefusal = (error: any): SyncedKeyWouldBeReplacedError | null => {
+  const message: unknown = error?.message;
+  if (
+    typeof message !== 'string' ||
+    !message.includes('SyncedKeyWouldBeReplaced')
+  ) {
+    return null;
+  }
+  const match = /stored_?[aA]ddress(?:: "|=)([A-Z2-7]+)/.exec(message);
+  return new SyncedKeyWouldBeReplacedError(match?.[1] ?? '');
+};
+
 export interface Contact {
   id: string;
   name: string;
@@ -137,9 +162,14 @@ export interface BingleClient {
     address?: string;
     handle?: string;
   }>;
-  generateKeypair(): Promise<void>;
-  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3). */
-  importKeypair(passphrase: string): Promise<void>;
+  /** Create an account key on the device. Rejects with
+   * SyncedKeyWouldBeReplacedError, changing nothing, when a different key the
+   * user syncs through iCloud Keychain is stored, unless replaceSyncedKey
+   * (issue #179). */
+  generateKeypair(replaceSyncedKey?: boolean): Promise<void>;
+  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3).
+   * replaceSyncedKey as for generateKeypair. */
+  importKeypair(passphrase: string, replaceSyncedKey?: boolean): Promise<void>;
   /** The address and status on this network of the account a 25-word passphrase belongs to,
    * without adopting it (#135). Rejects a malformed phrase as importKeypair does. */
   inspectPassphrase(
@@ -854,11 +884,15 @@ class JsiBingleClient implements BingleClient {
     }
   }
 
-  async generateKeypair() {
+  async generateKeypair(replaceSyncedKey = false) {
     await ensureInitialized();
     try {
-      await BingleJsi.generateKeypair();
+      await BingleJsi.generateKeypair(replaceSyncedKey);
     } catch (error: any) {
+      const refusal = syncedKeyRefusal(error);
+      if (refusal !== null) {
+        throw refusal;
+      }
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
@@ -871,12 +905,16 @@ class JsiBingleClient implements BingleClient {
   // current keypair (issue #3). Whitespace is normalised (mnemonics are
   // lowercase, space-separated words); the passphrase is never logged. An
   // invalid mnemonic surfaces as InvalidPassphraseError for the UI.
-  async importKeypair(passphrase: string) {
+  async importKeypair(passphrase: string, replaceSyncedKey = false) {
     await ensureInitialized();
     const normalized = normalizePassphrase(passphrase);
     try {
-      await BingleJsi.importKeypair(normalized);
+      await BingleJsi.importKeypair(normalized, replaceSyncedKey);
     } catch (error: any) {
+      const refusal = syncedKeyRefusal(error);
+      if (refusal !== null) {
+        throw refusal;
+      }
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');

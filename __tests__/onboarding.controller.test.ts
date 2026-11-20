@@ -786,6 +786,38 @@ describe('OnboardingController backup and restore', () => {
     expect(fakes.keySync.choose).not.toHaveBeenCalled();
   });
 
+  it('goes back to Welcome when the user keeps their synced key instead of creating an account (#179)', async () => {
+    const fakes = makeFakes();
+    const kept = new Error('The synced account key was kept');
+    kept.name = 'ReplaceCancelled';
+    fakes.account.createAccount.mockRejectedValueOnce(kept);
+    const controller = makeController(fakes);
+    await controller.start();
+    const welcome = controller.getState();
+    expect(welcome.screen).toBe('welcome');
+    await controller.createAccount();
+    expect(controller.getState()).toEqual(welcome);
+  });
+
+  it('stays on the restore screen when the user keeps their synced key (#179)', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    const kept = new Error('The synced account key was kept');
+    kept.name = 'ReplaceCancelled';
+    fakes.restore.restore.mockRejectedValueOnce(kept);
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(controller.getState()).toEqual({
+      screen: 'restore',
+      busy: false,
+      error: null,
+      keySync: true,
+    });
+    expect(fakes.onRestored).not.toHaveBeenCalled();
+    expect(fakes.keySync.choose).not.toHaveBeenCalled();
+  });
+
   it('restores an existing account and clears any progress', async () => {
     const fakes = makeFakes({
       storeInstall: true,

@@ -97,4 +97,35 @@ describe('client key storage (issue #141)', () => {
     await client.setKeySync(false);
     expect(BingleJsi.setDeviceOnly).toHaveBeenLastCalledWith(true);
   });
+
+  it("doesn't replace a synced key unless asked, and names the stored account when refused (#179)", async () => {
+    const { client, BingleJsi } = setup('ios');
+    await client.generateKeypair();
+    expect(BingleJsi.generateKeypair).toHaveBeenLastCalledWith(false);
+    await client.generateKeypair(true);
+    expect(BingleJsi.generateKeypair).toHaveBeenLastCalledWith(true);
+
+    BingleJsi.generateKeypair.mockRejectedValueOnce(
+      new Error('SyncedKeyWouldBeReplaced(storedAddress: "ABC234XYZ")'),
+    );
+    await expect(client.generateKeypair()).rejects.toMatchObject({
+      name: 'SyncedKeyWouldBeReplaced',
+      storedAddress: 'ABC234XYZ',
+    });
+  });
+
+  it('reports a refused import as the synced key, not a bad phrase (#179)', async () => {
+    const { client, BingleJsi } = setup('ios');
+    const phrase = Array.from({ length: 25 }, () => 'abandon').join(' ');
+    BingleJsi.importKeypair.mockRejectedValueOnce(
+      new Error('SyncedKeyWouldBeReplaced(storedAddress: "ABC234XYZ")'),
+    );
+    await expect(client.importKeypair(phrase)).rejects.toMatchObject({
+      name: 'SyncedKeyWouldBeReplaced',
+      storedAddress: 'ABC234XYZ',
+    });
+    expect(BingleJsi.importKeypair).toHaveBeenLastCalledWith(phrase, false);
+    await client.importKeypair(phrase, true);
+    expect(BingleJsi.importKeypair).toHaveBeenLastCalledWith(phrase, true);
+  });
 });

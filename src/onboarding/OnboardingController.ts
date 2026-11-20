@@ -146,6 +146,10 @@ const utf8Length = (text: string): number =>
     );
   }, 0);
 
+// The user kept a synced account key that creating or restoring would have replaced (#179).
+const cancelledReplace = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'ReplaceCancelled';
+
 // A retryable failure that persisted through every attempt; the flow shows the network error
 // state and the user retries.
 class Offline extends Error {}
@@ -257,6 +261,7 @@ export class OnboardingController {
     if (platform === null) {
       return;
     }
+    const before = this.#state;
     this.#set({ screen: 'loading' });
     try {
       const address =
@@ -265,6 +270,11 @@ export class OnboardingController {
       this.#draft = { address, handle: '', beta };
       this.#chooseHandle('', null);
     } catch (error) {
+      if (cancelledReplace(error)) {
+        // The user kept their synced account key (#179): nothing changed.
+        this.#set(before);
+        return;
+      }
       console.warn('Could not create the account:', error);
       this.#set({ screen: 'failed', reason: 'refused' });
     }
@@ -524,6 +534,11 @@ export class OnboardingController {
       }
       await this.#deps.restore.restore(phrase);
     } catch (error) {
+      if (cancelledReplace(error)) {
+        // The user kept their synced account key (#179): nothing changed.
+        this.#set({ screen: 'restore', busy: false, error: null, keySync });
+        return;
+      }
       this.#set({
         screen: 'restore',
         busy: false,

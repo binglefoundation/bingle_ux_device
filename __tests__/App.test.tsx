@@ -4,7 +4,7 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Alert, AppState, DeviceEventEmitter, Text } from 'react-native';
+import { AppState, DeviceEventEmitter, Text } from 'react-native';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import App from '../App';
 import ActivationScreen from '../src/screens/ActivationScreen';
@@ -847,7 +847,7 @@ describe('key storage', () => {
     });
   });
 
-  test('warns before another account replaces a synced key', async () => {
+  test('goes on to first run from a synced key too: replacing it asks later (#179)', async () => {
     jest
       .spyOn(client, 'getKeypairStatus')
       .mockResolvedValue({ status: 'None' });
@@ -857,21 +857,12 @@ describe('key storage', () => {
         device_only: false,
       }),
     );
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
     const testRenderer = await render();
     await ReactTestRenderer.act(async () => {
       testRenderer.root
         .findByProps({ testID: 'stored-key-use-another' })
         .props.onPress();
-    });
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(0);
-
-    // Confirming goes on to first run.
-    const buttons = alert.mock.calls[0][2]!;
-    await ReactTestRenderer.act(async () => {
-      buttons.find(b => b.text === 'Use a different account')!.onPress!();
     });
     await flush();
     expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(1);

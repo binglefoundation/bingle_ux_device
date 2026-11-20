@@ -1,12 +1,13 @@
 // A key an earlier install left in the Keychain (issue #141), found when there is no account:
 // the app was reinstalled, or this is a new device with the key synced through iCloud Keychain.
-// Continuing uses it without the recovery phrase. Another account would replace it, and a synced
-// key on every device signed in to the Apple Account, so that path warns first.
+// Continuing uses it without the recovery phrase. Creating or restoring another account instead
+// asks before it replaces a synced key (#179, src/api/syncedKeyGuard.ts).
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { client } from '../api/client';
 import { APP_NAME } from '../branding';
+import { shortAddress } from '../api/syncedKeyGuard';
 import { LinkButton, PrimaryButton } from '../components/KeyStorageButtons';
 import styles from './KeyStorage.scss';
 
@@ -15,12 +16,6 @@ export interface StoredKey {
   // Kept in iCloud Keychain, so on the user's other devices too.
   readonly synced: boolean;
 }
-
-// The start and end of an address, enough to recognise it.
-export const shortAddress = (address: string): string =>
-  address.length <= 12
-    ? address
-    : `${address.slice(0, 6)}…${address.slice(-6)}`;
 
 const StoredKeyScreen = ({
   storedKey,
@@ -50,25 +45,6 @@ const StoredKeyScreen = ({
     }
   };
 
-  const useAnother = () => {
-    if (!storedKey.synced) {
-      onUseAnother();
-      return;
-    }
-    Alert.alert(
-      'Use a different account?',
-      `This account's key is kept in iCloud Keychain. Creating or restoring a different account removes it from every device signed in to your Apple Account, and you'll need its recovery phrase to use it again.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Use a different account',
-          style: 'destructive',
-          onPress: onUseAnother,
-        },
-      ],
-    );
-  };
-
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -95,7 +71,7 @@ const StoredKeyScreen = ({
           />
           <LinkButton
             title="Use a different account"
-            onPress={useAnother}
+            onPress={onUseAnother}
             disabled={busy}
             testID="stored-key-use-another"
           />

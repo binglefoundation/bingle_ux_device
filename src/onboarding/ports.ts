@@ -9,7 +9,8 @@ export interface OnboardingAccount {
   available(): boolean;
   // The local account's address, or null when there is none.
   currentAddress(): Promise<string | null>;
-  // Creates the account offline and stores it; returns its address.
+  // Creates the account offline and stores it; returns its address. Rejects with an error named
+  // `ReplaceCancelled` when the user keeps a synced key it would have replaced (#179).
   createAccount(): Promise<string>;
   // Checks a registration group against the expected template, including `register(handle)`
   // with exactly this handle, and signs the client's transactions with the account's key; base64
@@ -109,5 +110,7 @@ export interface AccountRestore {
   // Whether the phrase's account is registered on this build's network, without saving its key
   // (#135). Rejects a malformed phrase as `restore` does.
   registered(phrase: string): Promise<boolean>;
+  // Rejects with an error named `ReplaceCancelled` when the user keeps a synced key it would
+  // have replaced (#179).
   restore(phrase: string): Promise<void>;
 }
