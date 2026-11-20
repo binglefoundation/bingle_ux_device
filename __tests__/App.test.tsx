@@ -824,6 +824,58 @@ describe('key storage', () => {
     });
   });
 
+  test('keeps the stored key screen until the restored account opens', async () => {
+    const status = jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    jest
+      .spyOn(client, 'keyStorageStatus')
+      .mockResolvedValue(
+        keyStorage({ stored_address: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' }),
+      );
+    let resolveStatus: (value: {
+      status: 'ACTIVE';
+      address: string;
+      handle: string;
+    }) => void = () => {};
+    jest.spyOn(client, 'restoreStoredKey').mockImplementation(async () => {
+      status.mockReturnValue(
+        new Promise(resolve => {
+          resolveStatus = resolve;
+        }),
+      );
+    });
+
+    const testRenderer = await render();
+    ReactTestRenderer.act(() => {
+      testRenderer.root
+        .findByProps({ testID: 'stored-key-continue' })
+        .props.onPress();
+    });
+    await flush();
+
+    // The status check is still in flight: no onboarding or activation screen in between.
+    expect(testRenderer.root.findAllByType(OnboardingScreen)).toHaveLength(0);
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(0);
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'stored-key-continue' }),
+    ).not.toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      resolveStatus({
+        status: 'ACTIVE',
+        address: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        handle: 'alice',
+      });
+    });
+    await flush();
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
   test('goes on to first run when the user picks another account over a device-only key', async () => {
     jest
       .spyOn(client, 'getKeypairStatus')

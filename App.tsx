@@ -477,9 +477,11 @@ function App() {
         ) : storedKey !== null && !isActivated ? (
           <StoredKeyScreen
             storedKey={storedKey}
-            onRestored={() => {
+            onRestored={async () => {
+              // Clear the stored key only once the account is known: cleared first, onboarding
+              // shows while the status check is in flight.
+              await checkActivation();
               setStoredKey(null);
-              checkActivation();
             }}
             onUseAnother={() => {
               storedKeyDeclinedRef.current = true;
