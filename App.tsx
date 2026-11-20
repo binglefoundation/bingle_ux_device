@@ -33,6 +33,9 @@ import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
 import KeySyncScreen from './src/screens/KeySyncScreen';
 import StoredKeyScreen, { type StoredKey } from './src/screens/StoredKeyScreen';
+import RestoredStateScreen from './src/screens/RestoredStateScreen';
+import { isProtectedDataAvailable } from './src/api/protectedData';
+import { useProtectedData } from './src/hooks/useProtectedData';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from './src/api/client';
 import { termsAcceptanceRequired } from './src/api/terms';
@@ -76,6 +79,9 @@ function App() {
   // offered before onboarding until the user picks another account.
   const [storedKey, setStoredKey] = useState<StoredKey | null>(null);
   const storedKeyDeclinedRef = useRef(false);
+  // A state file restored from a backup, which opens only with the recovery
+  // phrase (#142).
+  const [restoredState, setRestoredState] = useState(false);
   const onboardingRef = useRef<OnboardingController | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
@@ -102,6 +108,14 @@ function App() {
 
   // Keep the app icon badge at the unread count (issue #180) once ACTIVE.
   useUnreadBadge(isActivated === true);
+
+  // Wipe the state file's key as the device locks, and load a state file that
+  // a locked launch couldn't open once it unlocks (#142).
+  useProtectedData(() => {
+    if (isActivatedRef.current === null) {
+      checkActivation();
+    }
+  });
 
   // Start the native engine once the keypair is ACTIVE. Idempotent so it is safe
   // to call from every path that reaches ACTIVE (initial launch and first-run
@@ -204,8 +218,35 @@ function App() {
     await checkActivation();
   };
 
+  // Whether the state file is open (#142). A launch while the device was locked
+  // (a background launch) couldn't read its key: load it again once unlocked,
+  // and until then stay on the spinner rather than treat the empty state as a
+  // new user. A state file restored from a backup needs the recovery phrase.
+  const stateFileOpen = async (): Promise<boolean> => {
+    let fileStatus;
+    try {
+      fileStatus = await client.stateFileStatus();
+      if (fileStatus === 'locked' && (await isProtectedDataAvailable())) {
+        await client.reloadState();
+        fileStatus = await client.stateFileStatus();
+      }
+    } catch (error) {
+      console.warn('Could not check the state file:', error);
+      return true;
+    }
+    if (fileStatus === 'locked') {
+      console.log('State file locked; waiting for the unlock.');
+      return false;
+    }
+    setRestoredState(fileStatus === 'recovery_phrase_required');
+    return fileStatus !== 'recovery_phrase_required';
+  };
+
   const checkActivation = async () => {
     console.log('Checking activation status...');
+    if (!(await stateFileOpen())) {
+      return;
+    }
     let keypairStatus;
     try {
       keypairStatus = await client.getKeypairStatus();
@@ -406,6 +447,13 @@ function App() {
           <UpgradeRequiredScreen />
         ) : termsRequired === true ? (
           <TermsScreen onAccepted={() => setTermsRequired(false)} />
+        ) : restoredState ? (
+          <RestoredStateScreen
+            onDone={() => {
+              setRestoredState(false);
+              checkActivation();
+            }}
+          />
         ) : blockchainError ? (
           <BlockchainErrorScreen onRecovered={checkActivation} />
         ) : isActivated === null ||

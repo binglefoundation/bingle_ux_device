@@ -872,3 +872,102 @@ describe('key storage', () => {
     });
   });
 });
+
+// The sealed state file (issue #142): a launch while the device was locked, and
+// a state file restored from a backup.
+describe('sealed state file', () => {
+  const render = async () => {
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+    return testRenderer!;
+  };
+
+  const active = () =>
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+
+  test('waits on the spinner while the state file is locked, without asking for an account', async () => {
+    const status = active();
+    jest.spyOn(client, 'stateFileStatus').mockResolvedValue('locked');
+    const protectedData = require('../src/api/protectedData');
+    jest
+      .spyOn(protectedData, 'isProtectedDataAvailable')
+      .mockResolvedValue(false);
+    const reload = jest.spyOn(client, 'reloadState');
+
+    const testRenderer = await render();
+
+    expect(status).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(0);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('loads a locked state file again once the device is unlocked', async () => {
+    active();
+    const fileStatus = jest
+      .spyOn(client, 'stateFileStatus')
+      .mockResolvedValueOnce('locked')
+      .mockResolvedValue('sealed');
+    const reload = jest
+      .spyOn(client, 'reloadState')
+      .mockResolvedValue(undefined);
+
+    const testRenderer = await render();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(fileStatus).toHaveBeenCalledTimes(2);
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('asks for the recovery phrase to open a restored state file, then goes on', async () => {
+    active();
+    const fileStatus = jest
+      .spyOn(client, 'stateFileStatus')
+      .mockResolvedValue('recovery_phrase_required');
+    const open = jest
+      .spyOn(client, 'openStateWithRecoveryPhrase')
+      .mockImplementation(async () => {
+        fileStatus.mockResolvedValue('sealed');
+      });
+
+    const testRenderer = await render();
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'restored-state-screen' }),
+    ).not.toHaveLength(0);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'restored-state-input' })
+        .props.onChangeText('the phrase');
+    });
+    await ReactTestRenderer.act(async () => {
+      await testRenderer.root
+        .findByProps({ testID: 'restored-state-open' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(open).toHaveBeenCalledWith('the phrase');
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+});

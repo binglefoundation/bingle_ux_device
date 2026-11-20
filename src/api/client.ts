@@ -7,6 +7,7 @@ import {
   DeliveryRoute as JsiDeliveryRoute,
   KeyStorageStatus,
   MessagingSettings,
+  StateFileStatus,
 } from 'react-native-bingle-jsi';
 
 import {
@@ -25,7 +26,7 @@ import { isUnread, ReadStateStore } from './readState';
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
 export type { MessagingSettings };
-export type { KeyStorageStatus };
+export type { KeyStorageStatus, StateFileStatus };
 
 export type KeypairStatus =
   | 'ACTIVE'
@@ -232,6 +233,23 @@ export interface BingleClient {
   /** Use the key an earlier install left in the Keychain (a reinstall, or a
    * new device with iCloud Keychain sync) without entering the phrase. */
   restoreStoredKey(): Promise<void>;
+  /** What the engine's load of the state file found (issue #142). Check it
+   * before treating an empty state as a new user: "locked" means load again
+   * once the device unlocks, and "recovery_phrase_required" means a state file
+   * restored from a backup that opens only with the recovery phrase. */
+  stateFileStatus(): Promise<StateFileStatus>;
+  /** Load the state file again: after a launch while the device was locked. */
+  reloadState(): Promise<void>;
+  /** Open a state file restored from a backup with the account's recovery
+   * phrase. A phrase that doesn't open it rejects with InvalidPassphraseError
+   * and changes nothing. */
+  openStateWithRecoveryPhrase(phrase: string): Promise<void>;
+  /** Save, then wipe the state file's key from memory, as the device locks.
+   * Does nothing before the engine is initialised. */
+  forgetStateKey(): Promise<void>;
+  /** Delete a restored state file that the user can't open, so the app starts
+   * afresh without its messages. The next call initialises the engine again. */
+  discardStateFile(): Promise<void>;
   /**
    * App-lifecycle notifications for the native engine (bingle_rust PR #51).
    * foregrounding refreshes the relay listener registration so inbound recovers
@@ -269,6 +287,10 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   // first load. Android keeps it in the state file: the engine refuses the
   // Keychain store anywhere but iOS.
   key_storage: Platform.OS === 'ios' ? 'keychain' : 'file',
+  // Seal the state file, messages included, under a key in this device's
+  // Keychain and the recovery phrase (issue #142); the engine seals an existing
+  // plain file on first load. It needs the Keychain store, so iOS only.
+  encrypt_state: Platform.OS === 'ios',
   // Deliver queued messages with the engine's shared sender (bingle_rust
   // #283), which wakes as soon as a message is queued and forwards to the
   // Mailbox when the peer was just unreachable. Every send is queued (#43).
@@ -1004,6 +1026,52 @@ class JsiBingleClient implements BingleClient {
   async restoreStoredKey() {
     await ensureInitialized();
     await BingleJsi.restoreStoredKey();
+  }
+
+  async stateFileStatus() {
+    await ensureInitialized();
+    return BingleJsi.stateFileStatus();
+  }
+
+  async reloadState() {
+    await ensureInitialized();
+    await BingleJsi.load(getLocalStateFilePath());
+  }
+
+  async openStateWithRecoveryPhrase(phrase: string) {
+    await ensureInitialized();
+    const normalized = normalizePassphrase(phrase);
+    try {
+      await BingleJsi.openStateWithRecoveryPhrase(normalized);
+    } catch (error: any) {
+      if (error?.message?.includes('RecoveryPhraseRequired')) {
+        throw new InvalidPassphraseError(
+          "That recovery phrase doesn't open these messages. Check the words and their order.",
+        );
+      }
+      if (error?.message?.includes('invalid passphrase')) {
+        throw new InvalidPassphraseError(INVALID_MNEMONIC_MESSAGE);
+      }
+      throw error;
+    }
+  }
+
+  async forgetStateKey() {
+    if (initPromise === null) {
+      return;
+    }
+    await initPromise;
+    await BingleJsi.forgetStateKey();
+  }
+
+  async discardStateFile() {
+    await ensureInitialized();
+    const localStateFile = getLocalStateFilePath();
+    if (await RNFS.exists(localStateFile)) {
+      await RNFS.unlink(localStateFile);
+    }
+    // Initialise afresh on the next call, which seeds an empty state.
+    initPromise = null;
   }
 
   async getNatType() {
