@@ -5,6 +5,7 @@ import {
   KeypairStatus as JsiKeypairStatus,
   ContactSource,
   DeliveryRoute as JsiDeliveryRoute,
+  KeyStorageStatus,
   MessagingSettings,
 } from 'react-native-bingle-jsi';
 
@@ -24,6 +25,7 @@ import { isUnread, ReadStateStore } from './readState';
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
 export type { MessagingSettings };
+export type { KeyStorageStatus };
 
 export type KeypairStatus =
   | 'ACTIVE'
@@ -56,6 +58,31 @@ export class InvalidPassphraseError extends Error {
     this.name = 'InvalidPassphrase';
   }
 }
+
+// Thrown by generateKeypair and importKeypair when the new key would replace a
+// different key the user syncs through iCloud Keychain, which removes that
+// account from every device on their Apple Account (bingle_rust #452, issue
+// #179). Nothing changed; retry with replaceSyncedKey once the user agrees.
+export class SyncedKeyWouldBeReplacedError extends Error {
+  constructor(readonly storedAddress: string) {
+    super('A different synced account key is stored');
+    this.name = 'SyncedKeyWouldBeReplaced';
+  }
+}
+
+// The engine's refusal, as the iOS bridge words it
+// (`SyncedKeyWouldBeReplaced(storedAddress: "…")`), or null for any other error.
+const syncedKeyRefusal = (error: any): SyncedKeyWouldBeReplacedError | null => {
+  const message: unknown = error?.message;
+  if (
+    typeof message !== 'string' ||
+    !message.includes('SyncedKeyWouldBeReplaced')
+  ) {
+    return null;
+  }
+  const match = /stored_?[aA]ddress(?:: "|=)([A-Z2-7]+)/.exec(message);
+  return new SyncedKeyWouldBeReplacedError(match?.[1] ?? '');
+};
 
 export interface Contact {
   id: string;
@@ -135,9 +162,14 @@ export interface BingleClient {
     address?: string;
     handle?: string;
   }>;
-  generateKeypair(): Promise<void>;
-  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3). */
-  importKeypair(passphrase: string): Promise<void>;
+  /** Create an account key on the device. Rejects with
+   * SyncedKeyWouldBeReplacedError, changing nothing, when a different key the
+   * user syncs through iCloud Keychain is stored, unless replaceSyncedKey
+   * (issue #179). */
+  generateKeypair(replaceSyncedKey?: boolean): Promise<void>;
+  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3).
+   * replaceSyncedKey as for generateKeypair. */
+  importKeypair(passphrase: string, replaceSyncedKey?: boolean): Promise<void>;
   /** The address and status on this network of the account a 25-word passphrase belongs to,
    * without adopting it (#135). Rejects a malformed phrase as importKeypair does. */
   inspectPassphrase(
@@ -185,6 +217,21 @@ export interface BingleClient {
    *  `prefix`, exact match first, then the oldest. Empty when none match. */
   handleLookupMatches(prefix: string, limit?: number): Promise<HandleMatch[]>;
   getExportedKey(): Promise<ExportedKey>;
+  /** What the key store reports about the recovery phrase (issue #141): the
+   * sync choice, the backup confirmation and a key left by an earlier install.
+   * Null where the phrase stays in the state file (Android). */
+  keyStorageStatus(): Promise<KeyStorageStatus | null>;
+  /** The user's choice between iCloud Keychain sync (true) and this device
+   * only (false), recorded so it isn't asked again (issue #141). Turning sync
+   * off removes the key from the user's other devices, and the engine refuses
+   * it until the phrase is backed up. */
+  setKeySync(sync: boolean): Promise<void>;
+  /** Record that the user confirmed the recovery phrase is backed up. Does
+   * nothing where the phrase stays in the state file. */
+  markPhraseBackedUp(): Promise<void>;
+  /** Use the key an earlier install left in the Keychain (a reinstall, or a
+   * new device with iCloud Keychain sync) without entering the phrase. */
+  restoreStoredKey(): Promise<void>;
   /**
    * App-lifecycle notifications for the native engine (bingle_rust PR #51).
    * foregrounding refreshes the relay listener registration so inbound recovers
@@ -217,10 +264,11 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
-  // Keep the recovery phrase in the state file, as before jsi 0.3.34. The
-  // engine's iOS default is the Keychain, which moves the phrase on first load;
-  // that waits for the Keychain screens (issues #141, #179).
-  key_storage: 'file',
+  // The recovery phrase lives in the iOS Keychain, out of the state file and
+  // device backups (issue #141); the engine moves an existing phrase there on
+  // first load. Android keeps it in the state file: the engine refuses the
+  // Keychain store anywhere but iOS.
+  key_storage: Platform.OS === 'ios' ? 'keychain' : 'file',
   // Deliver queued messages with the engine's shared sender (bingle_rust
   // #283), which wakes as soon as a message is queued and forwards to the
   // Mailbox when the peer was just unreachable. Every send is queued (#43).
@@ -836,11 +884,17 @@ class JsiBingleClient implements BingleClient {
     }
   }
 
-  async generateKeypair() {
+  async generateKeypair(replaceSyncedKey = false) {
     await ensureInitialized();
     try {
-      await BingleJsi.generateKeypair();
+      await (replaceSyncedKey
+        ? BingleJsi.generateKeypairReplacing(true)
+        : BingleJsi.generateKeypair());
     } catch (error: any) {
+      const refusal = syncedKeyRefusal(error);
+      if (refusal !== null) {
+        throw refusal;
+      }
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
@@ -853,12 +907,18 @@ class JsiBingleClient implements BingleClient {
   // current keypair (issue #3). Whitespace is normalised (mnemonics are
   // lowercase, space-separated words); the passphrase is never logged. An
   // invalid mnemonic surfaces as InvalidPassphraseError for the UI.
-  async importKeypair(passphrase: string) {
+  async importKeypair(passphrase: string, replaceSyncedKey = false) {
     await ensureInitialized();
     const normalized = normalizePassphrase(passphrase);
     try {
-      await BingleJsi.importKeypair(normalized);
+      await (replaceSyncedKey
+        ? BingleJsi.importKeypairReplacing(normalized, true)
+        : BingleJsi.importKeypair(normalized));
     } catch (error: any) {
+      const refusal = syncedKeyRefusal(error);
+      if (refusal !== null) {
+        throw refusal;
+      }
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
@@ -913,48 +973,37 @@ class JsiBingleClient implements BingleClient {
     }
   }
 
+  // The phrase comes from the engine's memory (bingle_rust #466): with the
+  // Keychain store the state file doesn't hold it.
   async getExportedKey() {
     await ensureInitialized();
-    const localStateFile = getLocalStateFilePath();
-
-    await BingleJsi.save(localStateFile);
-
-    let rawState: string;
-    try {
-      rawState = await RNFS.readFile(localStateFile, 'utf8');
-    } catch (error) {
-      throw new Error(`Unable to read key export file: ${String(error)}`);
-    }
-
-    let parsedState: {
-      keypair?: {
-        id?: unknown;
-        passphrase?: unknown;
-      } | null;
-    };
-
-    try {
-      parsedState = JSON.parse(rawState);
-    } catch {
-      throw new Error('Unable to parse key export data');
-    }
-
-    const id = parsedState.keypair?.id;
-    const passphrase = parsedState.keypair?.passphrase;
-
-    if (
-      typeof id !== 'string' ||
-      typeof passphrase !== 'string' ||
-      !id ||
-      !passphrase.trim()
-    ) {
+    const { id, passphrase } = await BingleJsi.exportKeypair();
+    if (!id || !passphrase.trim()) {
       throw new Error('No keypair available for export');
     }
+    return { id, passphrase };
+  }
 
-    return {
-      id,
-      passphrase,
-    };
+  async keyStorageStatus() {
+    await ensureInitialized();
+    const status = await BingleJsi.keyStorageStatus();
+    return status.backend === 'keychain' ? status : null;
+  }
+
+  async setKeySync(sync: boolean) {
+    await ensureInitialized();
+    await BingleJsi.setDeviceOnly(!sync);
+  }
+
+  async markPhraseBackedUp() {
+    if ((await this.keyStorageStatus()) !== null) {
+      await BingleJsi.markPhraseBackedUp();
+    }
+  }
+
+  async restoreStoredKey() {
+    await ensureInitialized();
+    await BingleJsi.restoreStoredKey();
   }
 
   async getNatType() {

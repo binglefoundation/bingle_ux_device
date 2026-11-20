@@ -696,3 +696,179 @@ describe('Terms of Use gate (issue #35)', () => {
     });
   });
 });
+
+// Key storage (issue #141): the iCloud Keychain choice at launch, and a key an
+// earlier install left in the Keychain.
+describe('key storage', () => {
+  const keyStorage = (
+    over: Partial<{
+      device_only: boolean;
+      sync_choice_pending: boolean;
+      stored_address: string | null;
+    }> = {},
+  ) => ({
+    backend: 'keychain' as const,
+    device_only: true,
+    sync_choice_pending: false,
+    phrase_backed_up: false,
+    reinstall_detected: false,
+    stored_address: null,
+    install_count: 2,
+    last_install_at: null,
+    ...over,
+  });
+
+  const render = async () => {
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+    return testRenderer!;
+  };
+
+  test('asks for the iCloud Keychain choice before the inbox while none is recorded', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest
+      .spyOn(client, 'keyStorageStatus')
+      .mockResolvedValue(keyStorage({ sync_choice_pending: true }));
+    const setKeySync = jest
+      .spyOn(client, 'setKeySync')
+      .mockResolvedValue(undefined);
+
+    const testRenderer = await render();
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'key-sync-screen' }),
+    ).not.toHaveLength(0);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    // Preselected to sync; the user keeps it on this device.
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'key-sync-screen-choice-device' })
+        .props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await testRenderer.root
+        .findByProps({ testID: 'key-sync-screen-continue' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(setKeySync).toHaveBeenCalledWith(false);
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('goes straight to the inbox once the choice is recorded', async () => {
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(client, 'keyStorageStatus').mockResolvedValue(keyStorage());
+
+    const testRenderer = await render();
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('offers a key an earlier install left, and continues with it', async () => {
+    const status = jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    jest
+      .spyOn(client, 'keyStorageStatus')
+      .mockResolvedValue(
+        keyStorage({ stored_address: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' }),
+      );
+    const restore = jest
+      .spyOn(client, 'restoreStoredKey')
+      .mockImplementation(async () => {
+        status.mockResolvedValue({
+          status: 'ACTIVE',
+          address: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+          handle: 'alice',
+        });
+      });
+
+    const testRenderer = await render();
+    expect(
+      testRenderer.root.findByProps({ testID: 'stored-key-address' }).props
+        .children,
+    ).toBe('ABCDEF…UVWXYZ');
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      await testRenderer.root
+        .findByProps({ testID: 'stored-key-continue' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(restore).toHaveBeenCalled();
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('goes on to first run when the user picks another account over a device-only key', async () => {
+    jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    jest
+      .spyOn(client, 'keyStorageStatus')
+      .mockResolvedValue(keyStorage({ stored_address: 'STORED_ADDRESS' }));
+
+    const testRenderer = await render();
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'stored-key-use-another' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(1);
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('goes on to first run from a synced key too: replacing it asks later (#179)', async () => {
+    jest
+      .spyOn(client, 'getKeypairStatus')
+      .mockResolvedValue({ status: 'None' });
+    jest.spyOn(client, 'keyStorageStatus').mockResolvedValue(
+      keyStorage({
+        stored_address: 'STORED_ADDRESS',
+        device_only: false,
+      }),
+    );
+
+    const testRenderer = await render();
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'stored-key-use-another' })
+        .props.onPress();
+    });
+    await flush();
+    expect(testRenderer.root.findAllByType(ActivationScreen)).toHaveLength(1);
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+});

@@ -2,6 +2,7 @@
 import { Platform } from 'react-native';
 import type { ApplicationBuildConfig } from '../api/applicationBuildConfig';
 import { client } from '../api/client';
+import { withSyncedKeyConsent } from '../api/syncedKeyGuard';
 import { createIosRegistration } from '../registration/ios/iosRegistration';
 import { IosPlatform } from './iosPlatform';
 import { JsiOnboardingAccount } from './jsiAccount';
@@ -36,7 +37,14 @@ export const createOnboarding = (
     restore: {
       registered: async phrase =>
         (await client.inspectPassphrase(phrase)).status === 'ACTIVE',
-      restore: phrase => client.importKeypair(phrase),
+      // Replacing a key synced through iCloud Keychain asks first (#179).
+      restore: phrase =>
+        withSyncedKeyConsent(replace => client.importKeypair(phrase, replace)),
+    },
+    keySync: {
+      available: async () => (await client.keyStorageStatus()) !== null,
+      choose: sync => client.setKeySync(sync),
+      markBackedUp: () => client.markPhraseBackedUp(),
     },
     storeInstall: isStoreInstall(config),
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),

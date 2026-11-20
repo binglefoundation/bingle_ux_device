@@ -9,7 +9,8 @@ export interface OnboardingAccount {
   available(): boolean;
   // The local account's address, or null when there is none.
   currentAddress(): Promise<string | null>;
-  // Creates the account offline and stores it; returns its address.
+  // Creates the account offline and stores it; returns its address. Rejects with an error named
+  // `ReplaceCancelled` when the user keeps a synced key it would have replaced (#179).
   createAccount(): Promise<string>;
   // Checks a registration group against the expected template, including `register(handle)`
   // with exactly this handle, and signs the client's transactions with the account's key; base64
@@ -92,10 +93,24 @@ export interface ProgressStore {
   clear(): Promise<void>;
 }
 
+// Where the recovery phrase is kept (#141). iOS keeps it in the Keychain, and the user chooses
+// between iCloud Keychain sync and this device only. A new key stays on this device until they
+// choose, and the app asks again at launch while no choice is recorded.
+export interface KeySync {
+  // Whether this device offers the choice: false where the phrase stays in the state file.
+  available(): Promise<boolean>;
+  // Records the user's choice: sync through iCloud Keychain (true), or this device only (false).
+  choose(sync: boolean): Promise<void>;
+  // Records that the user confirmed the phrase is backed up.
+  markBackedUp(): Promise<void>;
+}
+
 // Restoring an existing account from its recovery phrase (src/api/client.ts).
 export interface AccountRestore {
   // Whether the phrase's account is registered on this build's network, without saving its key
   // (#135). Rejects a malformed phrase as `restore` does.
   registered(phrase: string): Promise<boolean>;
+  // Rejects with an error named `ReplaceCancelled` when the user keeps a synced key it would
+  // have replaced (#179).
   restore(phrase: string): Promise<void>;
 }

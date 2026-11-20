@@ -3,6 +3,7 @@
 // registration service builds.
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from '../api/client';
+import { withSyncedKeyConsent } from '../api/syncedKeyGuard';
 import type { OnboardingAccount } from './ports';
 import type { UnsignedGroup } from './registrar';
 
@@ -23,9 +24,10 @@ export class JsiOnboardingAccount implements OnboardingAccount {
     return status.address;
   }
 
-  // A generated keypair needs no funding or chain access (#344).
+  // A generated keypair needs no funding or chain access (#344). Replacing a
+  // key synced through iCloud Keychain asks first (#179).
   async createAccount(): Promise<string> {
-    await client.generateKeypair();
+    await withSyncedKeyConsent(replace => client.generateKeypair(replace));
     const address = await this.currentAddress();
     if (address === null) {
       throw new Error('The new account was not saved');

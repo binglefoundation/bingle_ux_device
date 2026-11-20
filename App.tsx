@@ -31,6 +31,8 @@ import { progressFile } from './src/onboarding/progressFile';
 import ErrorScreen from './src/screens/ErrorScreen';
 import BlockchainErrorScreen from './src/screens/BlockchainErrorScreen';
 import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
+import KeySyncScreen from './src/screens/KeySyncScreen';
+import StoredKeyScreen, { type StoredKey } from './src/screens/StoredKeyScreen';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from './src/api/client';
 import { termsAcceptanceRequired } from './src/api/terms';
@@ -67,6 +69,13 @@ function App() {
   // recovery phrase backup is outstanding, or the registration landed while the
   // app was offline. Onboarding resumes it before the inbox.
   const [onboardingPending, setOnboardingPending] = useState(false);
+  // No iCloud Keychain choice is recorded for the account key (#141): asked
+  // before the inbox.
+  const [keySyncPending, setKeySyncPending] = useState(false);
+  // With no account, a key an earlier install left in the Keychain (#141),
+  // offered before onboarding until the user picks another account.
+  const [storedKey, setStoredKey] = useState<StoredKey | null>(null);
+  const storedKeyDeclinedRef = useRef(false);
   const onboardingRef = useRef<OnboardingController | null>(null);
   const engineStartedRef = useRef(false);
   // Last seen AppState, so the lifecycle listener can tell a real
@@ -121,12 +130,45 @@ function App() {
     }
   };
 
+  // Whether to ask for the iCloud Keychain choice (#141). A failed read asks
+  // nothing now; the next launch reads again.
+  const refreshKeySyncPending = async () => {
+    try {
+      const keyStorage = await client.keyStorageStatus();
+      setKeySyncPending(keyStorage?.sync_choice_pending === true);
+    } catch (error) {
+      console.warn('Could not read the key storage:', error);
+    }
+  };
+
+  // A key left in the Keychain by an earlier install (#141), when there is no
+  // account and the user hasn't chosen another.
+  const findStoredKey = async () => {
+    if (storedKeyDeclinedRef.current) {
+      setStoredKey(null);
+      return;
+    }
+    try {
+      const keyStorage = await client.keyStorageStatus();
+      const address = keyStorage?.stored_address ?? null;
+      setStoredKey(
+        keyStorage !== null && address !== null
+          ? { address, synced: !keyStorage.device_only }
+          : null,
+      );
+    } catch (error) {
+      console.warn('Could not read the key storage:', error);
+      setStoredKey(null);
+    }
+  };
+
   // Called by the activation screen once registration makes the keypair ACTIVE.
   // Without starting the engine here the app would show the conversation list
   // but never begin listening (no TrianglePing -> never Registered).
   const handleActivated = async () => {
     setIsActivated(true);
     setOnboardingPending(false);
+    await refreshKeySyncPending();
     // Resolve the handle once, now that the account is ACTIVE (registered). This is a
     // one-time read; the native side serves it from its memo with no blockchain call.
     try {
@@ -152,6 +194,7 @@ function App() {
     onboardingRef.current = null;
     setMyHandle(null);
     setOnboardingPending(false);
+    setKeySyncPending(false);
     setIsActivated(null);
     try {
       await progressFile().clear();
@@ -204,9 +247,13 @@ function App() {
         } catch (error) {
           console.warn('Could not read onboarding progress:', error);
         }
+        await refreshKeySyncPending();
         setIsActivated(true);
         await startEngine();
       } else {
+        if (keypairStatus.status === 'None') {
+          await findStoredKey();
+        }
         setIsActivated(false);
       }
     }
@@ -379,6 +426,20 @@ function App() {
               style={styles.loadingSpinner}
             />
           </SafeAreaView>
+        ) : storedKey !== null && !isActivated ? (
+          <StoredKeyScreen
+            storedKey={storedKey}
+            onRestored={() => {
+              setStoredKey(null);
+              checkActivation();
+            }}
+            onUseAnother={() => {
+              storedKeyDeclinedRef.current = true;
+              setStoredKey(null);
+            }}
+          />
+        ) : isActivated && !onboardingPending && keySyncPending ? (
+          <KeySyncScreen onDone={() => setKeySyncPending(false)} />
         ) : (!isActivated || onboardingPending) && onboarding !== null ? (
           <OnboardingScreen controller={onboarding} />
         ) : !isActivated ? (

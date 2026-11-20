@@ -21,6 +21,10 @@ import {
   InvalidPassphraseError,
 } from '../api/client';
 import { BLOCKCHAIN_RETRY_INTERVAL } from '../constants';
+import {
+  ReplaceCancelledError,
+  withSyncedKeyConsent,
+} from '../api/syncedKeyGuard';
 import { BingleIcon } from '../components/Icons';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
@@ -92,13 +96,15 @@ const ActivationScreen = ({
   const handleGenerate = async () => {
     setLoading(true);
     try {
-      await client.generateKeypair();
+      await withSyncedKeyConsent(replace => client.generateKeypair(replace));
       const data = await client.getKeypairStatus();
       setStatus(data.status);
       setRequiredAlgo(data.requiredAlgo);
       setAddress(data.address);
     } catch (error: any) {
-      if (error?.message === 'NoBlockchain') {
+      if (error instanceof ReplaceCancelledError) {
+        // The user kept their synced account key (#179): nothing changed.
+      } else if (error?.message === 'NoBlockchain') {
         onBlockchainError();
       } else {
         showBoundary(error);
@@ -113,14 +119,18 @@ const ActivationScreen = ({
     setImportError(null);
     setLoading(true);
     try {
-      await client.importKeypair(importPassphrase);
+      await withSyncedKeyConsent(replace =>
+        client.importKeypair(importPassphrase, replace),
+      );
       setImportPassphrase('');
       setImporting(false);
       // The imported account may already be funded/registered; let refreshStatus
       // drive the UI (funding screen, register screen, or straight to Chats).
       await refreshStatus();
     } catch (error: any) {
-      if (error?.message === 'NoBlockchain') {
+      if (error instanceof ReplaceCancelledError) {
+        // The user kept their synced account key (#179): nothing changed.
+      } else if (error?.message === 'NoBlockchain') {
         onBlockchainError();
       } else if (error instanceof InvalidPassphraseError) {
         setImportError(error.message);

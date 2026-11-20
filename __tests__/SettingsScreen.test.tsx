@@ -299,4 +299,108 @@ describe('SettingsScreen', () => {
 
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
+  describe('account key (issue #141)', () => {
+    const keyStorage = (deviceOnly: boolean, backedUp: boolean) => ({
+      backend: 'keychain' as const,
+      device_only: deviceOnly,
+      sync_choice_pending: false,
+      phrase_backed_up: backedUp,
+      reinstall_detected: false,
+      stored_address: 'ADDR',
+      install_count: 1,
+      last_install_at: null,
+    });
+
+    it('hides the section where the phrase stays in the state file', async () => {
+      jest.spyOn(client, 'keyStorageStatus').mockResolvedValue(null);
+      const { renderer } = await render(editableEffective);
+      expect(
+        renderer.root.findAllByProps({ testID: 'settings-key-storage' }),
+      ).toHaveLength(0);
+    });
+
+    it('turns iCloud Keychain sync on without asking', async () => {
+      jest
+        .spyOn(client, 'keyStorageStatus')
+        .mockResolvedValue(keyStorage(true, false));
+      const setKeySync = jest
+        .spyOn(client, 'setKeySync')
+        .mockResolvedValue(undefined);
+      const { renderer } = await render(editableEffective);
+      const toggle = () =>
+        renderer.root.findByProps({ testID: 'settings-key-sync-switch' });
+      expect(toggle().props.value).toBe(false);
+
+      await ReactTestRenderer.act(async () => {
+        toggle().props.onValueChange(true);
+      });
+      await flush();
+
+      expect(setKeySync).toHaveBeenCalledWith(true);
+      expect(toggle().props.value).toBe(true);
+    });
+
+    it('confirms the phrase is saved before turning sync off', async () => {
+      jest
+        .spyOn(client, 'keyStorageStatus')
+        .mockResolvedValue(keyStorage(false, false));
+      const setKeySync = jest
+        .spyOn(client, 'setKeySync')
+        .mockResolvedValue(undefined);
+      const marked = jest
+        .spyOn(client, 'markPhraseBackedUp')
+        .mockResolvedValue(undefined);
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const { renderer } = await render(editableEffective);
+
+      await ReactTestRenderer.act(async () => {
+        renderer.root
+          .findByProps({ testID: 'settings-key-sync-switch' })
+          .props.onValueChange(false);
+      });
+      expect(setKeySync).not.toHaveBeenCalled();
+
+      const buttons = alert.mock.calls[0][2] as AlertButton[];
+      await ReactTestRenderer.act(async () => {
+        buttons.find(b => b.text === "I've saved my phrase")!.onPress!();
+      });
+      await flush();
+
+      expect(marked).toHaveBeenCalled();
+      expect(setKeySync).toHaveBeenCalledWith(false);
+      expect(
+        renderer.root.findByProps({ testID: 'settings-key-sync-switch' }).props
+          .value,
+      ).toBe(false);
+    });
+
+    it('keeps sync on and says so when the change fails', async () => {
+      jest
+        .spyOn(client, 'keyStorageStatus')
+        .mockResolvedValue(keyStorage(false, true));
+      jest.spyOn(client, 'setKeySync').mockRejectedValue(new Error('keychain'));
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const { renderer } = await render(editableEffective);
+
+      await ReactTestRenderer.act(async () => {
+        renderer.root
+          .findByProps({ testID: 'settings-key-sync-switch' })
+          .props.onValueChange(false);
+      });
+      const buttons = alert.mock.calls[0][2] as AlertButton[];
+      await ReactTestRenderer.act(async () => {
+        buttons.find(b => b.text === "I've saved my phrase")!.onPress!();
+      });
+      await flush();
+
+      expect(
+        renderer.root.findByProps({ testID: 'settings-key-sync-switch' }).props
+          .value,
+      ).toBe(true);
+      expect(
+        renderer.root.findByProps({ testID: 'settings-error' }),
+      ).toBeTruthy();
+    });
+  });
 });

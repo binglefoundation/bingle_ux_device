@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
-import { client, Contact } from '../api/client';
+import { client, Contact, KeyStorageStatus } from '../api/client';
 import { isLocalBlockEnabled } from '../api/blocking';
 import {
   getEffectiveMessaging,
@@ -68,6 +68,10 @@ const SettingsScreen = ({ navigation }: any) => {
   // Self-service block list (issue #34); null when the build disables it.
   const [blocked, setBlocked] = useState<Contact[] | null>(null);
 
+  // Where the account key is kept (issue #141); null where the phrase stays in
+  // the state file (Android).
+  const [keyStorage, setKeyStorage] = useState<KeyStorageStatus | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,6 +102,12 @@ const SettingsScreen = ({ navigation }: any) => {
         return;
       }
       setBlocked(blockList);
+      // A failed read hides the section rather than the screen.
+      const keys = await client.keyStorageStatus().catch(() => null);
+      if (cancelled) {
+        return;
+      }
+      setKeyStorage(keys);
       setLoading(false);
     };
     load();
@@ -185,6 +195,53 @@ const SettingsScreen = ({ navigation }: any) => {
     }
   };
 
+  const applyKeySync = async (sync: boolean, current: KeyStorageStatus) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (!sync && !current.phrase_backed_up) {
+        await client.markPhraseBackedUp();
+      }
+      await client.setKeySync(sync);
+      setKeyStorage({
+        ...current,
+        device_only: !sync,
+        sync_choice_pending: false,
+        phrase_backed_up: current.phrase_backed_up || !sync,
+      });
+    } catch (e) {
+      console.warn('Failed to change where the account key is kept:', e);
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Turning sync off deletes the synced copy, which removes it from the user's
+  // other devices, so it needs the recovery phrase saved first (#141).
+  const onToggleKeySync = (sync: boolean) => {
+    const current = keyStorage;
+    if (current === null || busy) {
+      return;
+    }
+    if (sync) {
+      applyKeySync(true, current);
+      return;
+    }
+    Alert.alert(
+      'Keep your account key on this iPhone only?',
+      "The copy in iCloud Keychain is deleted, which removes it from your other devices once they sync; a device that doesn't sync again keeps its copy. Without iCloud Keychain, your recovery phrase is the only way to restore your account if you lose this iPhone, so make sure you've saved it (Export Key in the menu).",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: "I've saved my phrase",
+          style: 'destructive',
+          onPress: () => applyKeySync(false, current),
+        },
+      ],
+    );
+  };
+
   const onUnblock = (contact: Contact) => {
     Alert.alert(
       `Unblock ${contact.handle}?`,
@@ -267,6 +324,32 @@ const SettingsScreen = ({ navigation }: any) => {
               />
             </View>
           </View>
+
+          {keyStorage ? (
+            <View style={styles.section} testID="settings-key-storage">
+              <Text style={styles.sectionTitle}>Account key</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelColumn}>
+                  <Text style={styles.rowLabel}>
+                    Back up with iCloud Keychain
+                  </Text>
+                  <Text style={styles.rowDescription}>
+                    Your account key is kept in the iPhone's Keychain, never in
+                    device backups. With this on, iCloud Keychain keeps an
+                    end-to-end encrypted copy, so your other Apple devices and a
+                    new iPhone signed in to your Apple Account can use it.
+                  </Text>
+                </View>
+                <Switch
+                  value={!keyStorage.device_only}
+                  onValueChange={onToggleKeySync}
+                  disabled={busy}
+                  trackColor={{ true: '#32a87d' }}
+                  testID="settings-key-sync-switch"
+                />
+              </View>
+            </View>
+          ) : null}
 
           {blocked ? (
             <View style={styles.section}>
