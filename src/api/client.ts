@@ -887,7 +887,9 @@ class JsiBingleClient implements BingleClient {
   async generateKeypair(replaceSyncedKey = false) {
     await ensureInitialized();
     try {
-      await BingleJsi.generateKeypair(replaceSyncedKey);
+      await (replaceSyncedKey
+        ? BingleJsi.generateKeypairReplacing(true)
+        : BingleJsi.generateKeypair());
     } catch (error: any) {
       const refusal = syncedKeyRefusal(error);
       if (refusal !== null) {
@@ -909,7 +911,9 @@ class JsiBingleClient implements BingleClient {
     await ensureInitialized();
     const normalized = normalizePassphrase(passphrase);
     try {
-      await BingleJsi.importKeypair(normalized, replaceSyncedKey);
+      await (replaceSyncedKey
+        ? BingleJsi.importKeypairReplacing(normalized, true)
+        : BingleJsi.importKeypair(normalized));
     } catch (error: any) {
       const refusal = syncedKeyRefusal(error);
       if (refusal !== null) {

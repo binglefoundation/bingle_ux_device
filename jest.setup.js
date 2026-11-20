@@ -100,6 +100,15 @@ jest.mock('react-native-bingle-jsi', () => ({
       { id: 'MOCK_ALGO_ID', canonical_handle: 'Mock_Handle', exact: false },
     ]),
     generateKeypair: jest.fn(async () => undefined),
+    // Replacing a synced Keychain key (bingle_rust #452).
+    generateKeypairReplacing: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
+    importKeypairReplacing: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
     importKeypair: jest.fn(async () => ({
       id: 'MOCK_ALGO_ID',
       passphrase: 'mock passphrase',

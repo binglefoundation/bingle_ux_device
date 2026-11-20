@@ -32,7 +32,7 @@ describe('client importKeypair', () => {
     await client.importKeypair(messy);
 
     expect(BingleJsi.importKeypair).toHaveBeenCalledTimes(1);
-    expect(BingleJsi.importKeypair).toHaveBeenCalledWith(words25, false);
+    expect(BingleJsi.importKeypair).toHaveBeenCalledWith(words25);
   });
 
   it('maps a backend rejection to InvalidPassphraseError', async () => {
