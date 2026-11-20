@@ -116,6 +116,34 @@ jest.mock('react-native-bingle-jsi', () => ({
     backgrounding: jest.fn(async () => undefined),
     setStoreAndForward: jest.fn(async () => undefined),
     setNotify: jest.fn(async () => undefined),
+    // Key storage (bingle_rust #385, #466) and the sealed state file (#459).
+    keyStorageStatus: jest.fn(async () => ({
+      backend: 'keychain',
+      device_only: true,
+      sync_choice_pending: false,
+      phrase_backed_up: true,
+      reinstall_detected: false,
+      stored_address: null,
+      install_count: 1,
+      last_install_at: null,
+    })),
+    setDeviceOnly: jest.fn(async () => undefined),
+    markPhraseBackedUp: jest.fn(async () => undefined),
+    restoreStoredKey: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
+    exportKeypair: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
+    stateFileStatus: jest.fn(async () => 'sealed'),
+    forgetStateKey: jest.fn(async () => undefined),
+    openStateWithRecoveryPhrase: jest.fn(async () => ({
+      id: 'MOCK_ALGO_ID',
+      passphrase: 'mock passphrase',
+    })),
+    load: jest.fn(async () => undefined),
     messagingSettings: jest.fn(async () => ({
       store_and_forward_send: false,
       store_and_forward_receive: false,

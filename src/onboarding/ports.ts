@@ -92,6 +92,18 @@ export interface ProgressStore {
   clear(): Promise<void>;
 }
 
+// Where the recovery phrase is kept (#141). iOS keeps it in the Keychain, and the user chooses
+// between iCloud Keychain sync and this device only. A new key stays on this device until they
+// choose, and the app asks again at launch while no choice is recorded.
+export interface KeySync {
+  // Whether this device offers the choice: false where the phrase stays in the state file.
+  available(): Promise<boolean>;
+  // Records the user's choice: sync through iCloud Keychain (true), or this device only (false).
+  choose(sync: boolean): Promise<void>;
+  // Records that the user confirmed the phrase is backed up.
+  markBackedUp(): Promise<void>;
+}
+
 // Restoring an existing account from its recovery phrase (src/api/client.ts).
 export interface AccountRestore {
   // Whether the phrase's account is registered on this build's network, without saving its key

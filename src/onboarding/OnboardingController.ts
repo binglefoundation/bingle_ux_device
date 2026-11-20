@@ -5,6 +5,7 @@
 // error or a restart resumes on the next launch.
 import type {
   AccountRestore,
+  KeySync,
   OnboardingAccount,
   OnboardingProgress,
   ProgressStore,
@@ -59,6 +60,8 @@ export type OnboardingState =
       readonly screen: 'restore';
       readonly busy: boolean;
       readonly error: string | null;
+      // Sync the restored key through iCloud Keychain (#141); null where there is no choice.
+      readonly keySync: boolean | null;
     }
   | {
       readonly screen: 'chooseHandle';
@@ -94,6 +97,8 @@ export type OnboardingState =
       readonly stage: 'show' | 'confirm';
       readonly confirmIndexes: readonly number[];
       readonly error: boolean;
+      // Sync the key through iCloud Keychain (#141); null where there is no choice.
+      readonly keySync: boolean | null;
     }
   | { readonly screen: 'done' };
 
@@ -103,6 +108,7 @@ export interface OnboardingDeps {
   readonly platform: RegistrationPlatform | null;
   readonly progress: ProgressStore;
   readonly restore: AccountRestore;
+  readonly keySync: KeySync;
   // Installed from the App Store or Google Play (not a development build).
   readonly storeInstall: boolean;
   readonly sleep: (ms: number) => Promise<void>;
@@ -156,6 +162,8 @@ export class OnboardingController {
   #retry: () => Promise<void> = () => this.start();
   // Where Cancel on the restore screen returns to.
   #beforeRestore: OnboardingState = { screen: 'loading' };
+  // Whether the backup and restore screens offer the iCloud Keychain choice (#141).
+  #keySyncOffered = false;
 
   constructor(deps: OnboardingDeps) {
     this.#deps = deps;
@@ -176,6 +184,10 @@ export class OnboardingController {
   async start(): Promise<void> {
     this.#set({ screen: 'loading' });
     const { account, platform, registrar } = this.#deps;
+    this.#keySyncOffered = await this.#deps.keySync.available().catch(error => {
+      console.warn('Could not read the key storage:', error);
+      return false;
+    });
     if (platform === null || registrar === null || !account.available()) {
       this.#set({ screen: 'unavailable' });
       return;
@@ -465,7 +477,12 @@ export class OnboardingController {
   openRestore(): void {
     if (this.#state.screen !== 'restore') {
       this.#beforeRestore = this.#state;
-      this.#set({ screen: 'restore', busy: false, error: null });
+      this.#set({
+        screen: 'restore',
+        busy: false,
+        error: null,
+        keySync: this.#keySyncOffered ? true : null,
+      });
     }
   }
 
@@ -475,11 +492,25 @@ export class OnboardingController {
     }
   }
 
+  // The iCloud Keychain choice on the backup and restore screens (#141), applied when the step
+  // finishes.
+  setKeySync(sync: boolean): void {
+    const state = this.#state;
+    if (
+      (state.screen === 'backup' || state.screen === 'restore') &&
+      state.keySync !== null
+    ) {
+      this.#set({ ...state, keySync: sync });
+    }
+  }
+
   async restore(phrase: string): Promise<void> {
-    if (this.#state.screen !== 'restore' || phrase.trim().length === 0) {
+    const state = this.#state;
+    if (state.screen !== 'restore' || phrase.trim().length === 0) {
       return;
     }
-    this.#set({ screen: 'restore', busy: true, error: null });
+    const keySync = state.keySync;
+    this.#set({ screen: 'restore', busy: true, error: null, keySync });
     try {
       // A store install only restores accounts that exist: creating one is the explicit "Create
       // an account" path, so a phrase whose account isn't registered here is refused before its
@@ -500,9 +531,11 @@ export class OnboardingController {
           error instanceof Error && error.name === 'InvalidPassphrase'
             ? error.message
             : 'Your account could not be restored. Check your connection and try again.',
+        keySync,
       });
       return;
     }
+    await this.#applyKeySync(keySync);
     await this.#deps.progress.clear();
     this.#draft = null;
     this.#deps.onRestored();
@@ -548,13 +581,34 @@ export class OnboardingController {
       this.#set({ ...state, error: true });
       return;
     }
+    try {
+      await this.#deps.keySync.markBackedUp();
+    } catch (error) {
+      console.warn('Could not record the backup:', error);
+    }
+    await this.#applyKeySync(state.keySync);
     await this.#finish();
   }
 
-  // Skip is allowed, except for beta registrations.
+  // Skip is allowed, except for beta registrations. The iCloud Keychain choice still applies.
   async skipBackup(): Promise<void> {
-    if (this.#state.screen === 'backup' && !this.#state.mandatory) {
+    const state = this.#state;
+    if (state.screen === 'backup' && !state.mandatory) {
+      await this.#applyKeySync(state.keySync);
       await this.#finish();
+    }
+  }
+
+  // Records the iCloud Keychain choice. A failure leaves it unrecorded, so the app asks again
+  // at the next launch.
+  async #applyKeySync(sync: boolean | null): Promise<void> {
+    if (sync === null) {
+      return;
+    }
+    try {
+      await this.#deps.keySync.choose(sync);
+    } catch (error) {
+      console.warn('Could not record the iCloud Keychain choice:', error);
     }
   }
 
@@ -935,6 +989,7 @@ export class OnboardingController {
       stage: 'show',
       confirmIndexes: this.#pickIndexes(words.length),
       error: false,
+      keySync: this.#keySyncOffered ? true : null,
     });
   }
 

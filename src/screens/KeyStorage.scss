@@ -1,0 +1,100 @@
+@use '../styles/variables' as *;
+
+// Shared by the key storage screens (issues #141, #142): the launch-time iCloud Keychain choice,
+// a key an earlier install left in the Keychain, and opening a restored state file.
+
+.container {
+  flex: 1;
+  background-color: $ios-white;
+}
+
+.scrollContent {
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+}
+
+.section {
+  width: 100%;
+  max-width: 400px;
+  align-items: center;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.description {
+  font-size: 17px;
+  text-align: center;
+  margin-bottom: 24px;
+  color: #333;
+}
+
+.address {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: $ios-black;
+}
+
+.note {
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: $ios-gray;
+}
+
+.button {
+  background-color: $ios-blue;
+  padding-horizontal: 32px;
+  padding-vertical: 14px;
+  border-radius: 12px;
+  min-width: 220px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.buttonDisabled {
+  opacity: 0.4;
+}
+
+.buttonText {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.linkButton {
+  padding-vertical: 8px;
+  margin-bottom: 8px;
+}
+
+.linkText {
+  color: $ios-blue;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.phraseInput {
+  width: 100%;
+  min-height: 120px;
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+
+.errorText {
+  font-size: 15px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: $ios-red;
+}

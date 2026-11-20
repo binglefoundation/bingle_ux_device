@@ -74,15 +74,6 @@ describe('client messaging config (issues #18 / #52)', () => {
     );
   });
 
-  it('keeps the recovery phrase in the state file (#141)', async () => {
-    const { client, initBingleJsi } = setup();
-
-    await client.getNatType();
-
-    // The Keychain move waits for its screens (#141, #179).
-    expect(initBingleJsi.mock.calls[0][0].key_storage).toBe('file');
-  });
-
   it('delivers queued messages with the shared sender (#43)', async () => {
     const { client, initBingleJsi } = setup();
 

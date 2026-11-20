@@ -137,6 +137,7 @@ export const makeFakes = (
     address?: string | null;
     progress?: OnboardingProgress | null;
     storeInstall?: boolean;
+    keySync?: boolean;
   } = {},
 ) => ({
   registrar: fakeRegistrar(options.modes),
@@ -147,6 +148,12 @@ export const makeFakes = (
     // Whether the phrase's account is registered on this network (#135).
     registered: jest.fn(async (_phrase: string) => true),
     restore: jest.fn(async () => undefined),
+  },
+  // The iCloud Keychain choice (#141); offered unless `keySync` is false.
+  keySync: {
+    available: jest.fn(async () => options.keySync ?? true),
+    choose: jest.fn(async (_sync: boolean) => undefined),
+    markBackedUp: jest.fn(async () => undefined),
   },
   storeInstall: options.storeInstall ?? false,
   sleep: jest.fn(async () => undefined),

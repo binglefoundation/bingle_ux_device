@@ -5,6 +5,7 @@ import {
   KeypairStatus as JsiKeypairStatus,
   ContactSource,
   DeliveryRoute as JsiDeliveryRoute,
+  KeyStorageStatus,
   MessagingSettings,
 } from 'react-native-bingle-jsi';
 
@@ -24,6 +25,7 @@ import { isUnread, ReadStateStore } from './readState';
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
 export type { MessagingSettings };
+export type { KeyStorageStatus };
 
 export type KeypairStatus =
   | 'ACTIVE'
@@ -185,6 +187,21 @@ export interface BingleClient {
    *  `prefix`, exact match first, then the oldest. Empty when none match. */
   handleLookupMatches(prefix: string, limit?: number): Promise<HandleMatch[]>;
   getExportedKey(): Promise<ExportedKey>;
+  /** What the key store reports about the recovery phrase (issue #141): the
+   * sync choice, the backup confirmation and a key left by an earlier install.
+   * Null where the phrase stays in the state file (Android). */
+  keyStorageStatus(): Promise<KeyStorageStatus | null>;
+  /** The user's choice between iCloud Keychain sync (true) and this device
+   * only (false), recorded so it isn't asked again (issue #141). Turning sync
+   * off removes the key from the user's other devices, and the engine refuses
+   * it until the phrase is backed up. */
+  setKeySync(sync: boolean): Promise<void>;
+  /** Record that the user confirmed the recovery phrase is backed up. Does
+   * nothing where the phrase stays in the state file. */
+  markPhraseBackedUp(): Promise<void>;
+  /** Use the key an earlier install left in the Keychain (a reinstall, or a
+   * new device with iCloud Keychain sync) without entering the phrase. */
+  restoreStoredKey(): Promise<void>;
   /**
    * App-lifecycle notifications for the native engine (bingle_rust PR #51).
    * foregrounding refreshes the relay listener registration so inbound recovers
@@ -217,10 +234,11 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
-  // Keep the recovery phrase in the state file, as before jsi 0.3.34. The
-  // engine's iOS default is the Keychain, which moves the phrase on first load;
-  // that waits for the Keychain screens (issues #141, #179).
-  key_storage: 'file',
+  // The recovery phrase lives in the iOS Keychain, out of the state file and
+  // device backups (issue #141); the engine moves an existing phrase there on
+  // first load. Android keeps it in the state file: the engine refuses the
+  // Keychain store anywhere but iOS.
+  key_storage: Platform.OS === 'ios' ? 'keychain' : 'file',
   // Deliver queued messages with the engine's shared sender (bingle_rust
   // #283), which wakes as soon as a message is queued and forwards to the
   // Mailbox when the peer was just unreachable. Every send is queued (#43).
@@ -913,48 +931,37 @@ class JsiBingleClient implements BingleClient {
     }
   }
 
+  // The phrase comes from the engine's memory (bingle_rust #466): with the
+  // Keychain store the state file doesn't hold it.
   async getExportedKey() {
     await ensureInitialized();
-    const localStateFile = getLocalStateFilePath();
-
-    await BingleJsi.save(localStateFile);
-
-    let rawState: string;
-    try {
-      rawState = await RNFS.readFile(localStateFile, 'utf8');
-    } catch (error) {
-      throw new Error(`Unable to read key export file: ${String(error)}`);
-    }
-
-    let parsedState: {
-      keypair?: {
-        id?: unknown;
-        passphrase?: unknown;
-      } | null;
-    };
-
-    try {
-      parsedState = JSON.parse(rawState);
-    } catch {
-      throw new Error('Unable to parse key export data');
-    }
-
-    const id = parsedState.keypair?.id;
-    const passphrase = parsedState.keypair?.passphrase;
-
-    if (
-      typeof id !== 'string' ||
-      typeof passphrase !== 'string' ||
-      !id ||
-      !passphrase.trim()
-    ) {
+    const { id, passphrase } = await BingleJsi.exportKeypair();
+    if (!id || !passphrase.trim()) {
       throw new Error('No keypair available for export');
     }
+    return { id, passphrase };
+  }
 
-    return {
-      id,
-      passphrase,
-    };
+  async keyStorageStatus() {
+    await ensureInitialized();
+    const status = await BingleJsi.keyStorageStatus();
+    return status.backend === 'keychain' ? status : null;
+  }
+
+  async setKeySync(sync: boolean) {
+    await ensureInitialized();
+    await BingleJsi.setDeviceOnly(!sync);
+  }
+
+  async markPhraseBackedUp() {
+    if ((await this.keyStorageStatus()) !== null) {
+      await BingleJsi.markPhraseBackedUp();
+    }
+  }
+
+  async restoreStoredKey() {
+    await ensureInitialized();
+    await BingleJsi.restoreStoredKey();
   }
 
   async getNatType() {

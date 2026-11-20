@@ -718,6 +718,74 @@ describe('OnboardingController backup and restore', () => {
     expect(fakes.onFinished).toHaveBeenCalled();
   });
 
+  it('offers iCloud Keychain sync on the backup step, preselected, and applies it with the backup', async () => {
+    const { fakes, controller } = await toBackup(true);
+    expect(controller.getState()).toMatchObject({ keySync: true });
+    controller.confirmWritten();
+    await controller.confirmBackup(['word1', 'word2', 'word3']);
+    expect(fakes.keySync.markBackedUp).toHaveBeenCalled();
+    expect(fakes.keySync.choose).toHaveBeenCalledWith(true);
+    expect(fakes.onFinished).toHaveBeenCalled();
+  });
+
+  it('keeps the key on this device when the user chooses so, even when skipping the backup', async () => {
+    const { fakes, controller } = await toBackup(false);
+    controller.setKeySync(false);
+    expect(controller.getState()).toMatchObject({ keySync: false });
+    await controller.skipBackup();
+    expect(fakes.keySync.choose).toHaveBeenCalledWith(false);
+    expect(fakes.keySync.markBackedUp).not.toHaveBeenCalled();
+    expect(fakes.onFinished).toHaveBeenCalled();
+  });
+
+  it('finishes when the choice cannot be recorded, so the app asks again at launch', async () => {
+    const { fakes, controller } = await toBackup(false);
+    fakes.keySync.choose.mockRejectedValueOnce(new Error('keychain'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await controller.skipBackup();
+    expect(fakes.onFinished).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('offers no choice where the phrase stays in the state file', async () => {
+    const fakes = makeFakes({ keySync: false, storeInstall: true });
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    expect(controller.getState()).toMatchObject({ keySync: null });
+    controller.setKeySync(true);
+    expect(controller.getState()).toMatchObject({ keySync: null });
+    await controller.restore(PHRASE);
+    expect(fakes.keySync.choose).not.toHaveBeenCalled();
+    expect(fakes.onRestored).toHaveBeenCalled();
+  });
+
+  it('applies the restore screen choice once the account is restored', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    controller.setKeySync(false);
+    await controller.restore(PHRASE);
+    expect(fakes.keySync.choose).toHaveBeenCalledWith(false);
+    expect(fakes.onRestored).toHaveBeenCalled();
+  });
+
+  it('records no choice when the restore fails', async () => {
+    const fakes = makeFakes({ storeInstall: true });
+    fakes.restore.restore.mockRejectedValueOnce(new Error('offline'));
+    const controller = makeController(fakes);
+    await controller.start();
+    controller.openRestore();
+    await controller.restore(PHRASE);
+    expect(controller.getState()).toMatchObject({
+      screen: 'restore',
+      keySync: true,
+    });
+    expect(fakes.keySync.choose).not.toHaveBeenCalled();
+  });
+
   it('restores an existing account and clears any progress', async () => {
     const fakes = makeFakes({
       storeInstall: true,
@@ -802,6 +870,7 @@ describe('OnboardingController backup and restore', () => {
       busy: false,
       error:
         'That recovery phrase is not valid — check the words and their order.',
+      keySync: true,
     });
   });
 
@@ -853,6 +922,7 @@ describe('OnboardingController backup and restore', () => {
       screen: 'restore',
       busy: false,
       error: 'A recovery phrase has 25 words — you entered 3.',
+      keySync: true,
     });
     controller.cancelRestore();
     expect(controller.getState().screen).toBe('welcome');

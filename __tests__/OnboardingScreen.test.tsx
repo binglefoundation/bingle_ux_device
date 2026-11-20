@@ -265,8 +265,30 @@ describe('OnboardingScreen', () => {
     expect(has(renderer, 'onboarding-backup')).toBe(true);
     expect(allText(renderer)).toContain('recovery phrase');
     expect(allText(renderer)).toContain('word25');
+    expect(has(renderer, 'onboarding-backup-key-sync')).toBe(true);
     await press(renderer, 'onboarding-backup-skip');
     expect(fakes.onFinished).toHaveBeenCalled();
+  });
+
+  it('offers the iCloud Keychain choice on the backup and restore screens (#141)', async () => {
+    const fakes = makeFakes({ platform: 'ios' });
+    const { renderer } = await render(fakes);
+    await press(renderer, 'onboarding-restore');
+    record(renderer);
+    expect(has(renderer, 'onboarding-restore-key-sync')).toBe(true);
+    await press(renderer, 'onboarding-restore-key-sync-device');
+    await type(renderer, 'onboarding-restore-input', 'twenty five words');
+    await press(renderer, 'onboarding-restore-submit');
+    expect(fakes.keySync.choose).toHaveBeenCalledWith(false);
+  });
+
+  it('shows the backup step without the choice where there is none', async () => {
+    const fakes = makeFakes({ platform: 'ios', keySync: false });
+    const { renderer } = await render(fakes);
+    await toChooseHandle(renderer);
+    await press(renderer, 'onboarding-handle-continue');
+    expect(has(renderer, 'onboarding-backup')).toBe(true);
+    expect(has(renderer, 'onboarding-backup-key-sync')).toBe(false);
   });
 
   it('cannot skip the backup of a beta registration, and confirms words', async () => {

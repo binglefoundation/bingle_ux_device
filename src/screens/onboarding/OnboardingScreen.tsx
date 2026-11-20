@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from '../../branding';
 import { BingleIcon } from '../../components/Icons';
+import { KeySyncChoice } from '../../components/KeySyncChoice';
 import type {
   HandleCheck,
   InviteError,
@@ -196,6 +197,14 @@ const RestoreView = ({ state, controller }: ViewProps<'restore'>) => {
       />
       {state.error !== null && (
         <Text style={styles.errorText}>{state.error}</Text>
+      )}
+      {state.keySync !== null && (
+        <KeySyncChoice
+          sync={state.keySync}
+          onChange={sync => controller.setKeySync(sync)}
+          disabled={state.busy}
+          testID="onboarding-restore-key-sync"
+        />
       )}
       <Button
         title="Restore"
@@ -431,6 +440,13 @@ const BackupView = ({ state, controller }: ViewProps<'backup'>) => {
             </View>
           ))}
         </View>
+        {state.keySync !== null && (
+          <KeySyncChoice
+            sync={state.keySync}
+            onChange={sync => controller.setKeySync(sync)}
+            testID="onboarding-backup-key-sync"
+          />
+        )}
         {mandatoryNote}
         <Button
           title="I've written it down"

@@ -38,6 +38,11 @@ export const createOnboarding = (
         (await client.inspectPassphrase(phrase)).status === 'ACTIVE',
       restore: phrase => client.importKeypair(phrase),
     },
+    keySync: {
+      available: async () => (await client.keyStorageStatus()) !== null,
+      choose: sync => client.setKeySync(sync),
+      markBackedUp: () => client.markPhraseBackedUp(),
+    },
     storeInstall: isStoreInstall(config),
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     random: Math.random,
