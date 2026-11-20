@@ -105,9 +105,9 @@ const DeleteAccountScreen = ({ navigation }: any) => {
           device
         </Text>
         <Text style={styles.paragraph}>
-          Your Algorand account, and any ALGO or Bingle$ in it, stay on the
-          blockchain. Only someone with your recovery phrase can use them, so if
-          you might want them later, use Export Key in the menu first.
+          Your blockchain address stays funded on the blockchain. Only someone
+          with your recovery phrase can use it, so if you might want it later,
+          use Export Key in the menu first.
         </Text>
 
         <Text style={styles.label}>

@@ -81,6 +81,16 @@ describe('DeleteAccountScreen', () => {
     expect(queryById('delete-account-mismatch')).toHaveLength(0);
   });
 
+  it('says the blockchain address stays funded, as the privacy policy does', async () => {
+    const { renderer } = await render();
+    const text = renderer.root
+      .findAllByType(Text)
+      .map(node => [].concat(node.props.children).join(''))
+      .join(' ');
+    expect(text).toContain('Your blockchain address stays funded');
+    expect(text).not.toMatch(/Algorand account|ALGO|Bingle\$/);
+  });
+
   it('does nothing when the button is pressed before the handle matches', async () => {
     const remove = jest.spyOn(client, 'deleteAccount');
     const { confirm } = await render();
