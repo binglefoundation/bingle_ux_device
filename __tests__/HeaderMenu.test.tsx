@@ -11,7 +11,11 @@ import * as report from '../src/api/report';
 
 // The screens read handle + ACTIVE state from AccountContext; provide an active
 // account so the menu (Restart / Export Key) is enabled.
-const activeAccount = { myHandle: 'alice', isActive: true };
+const activeAccount = {
+  myHandle: 'alice',
+  isActive: true,
+  onAccountDeleted: () => {},
+};
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -319,6 +323,46 @@ describe('Header menu actions', () => {
     });
   });
 
+  it.each([true, false])(
+    'offers Delete my account when the engine can delete (%p), opening its screen',
+    async canDelete => {
+      jest.spyOn(client, 'canDeleteAccount').mockReturnValue(canDelete);
+      const navigation = { navigate: jest.fn() };
+      let renderer: ReactTestRenderer.ReactTestRenderer;
+
+      await ReactTestRenderer.act(async () => {
+        renderer = ReactTestRenderer.create(
+          <AccountContext.Provider value={activeAccount}>
+            <ConversationListScreen navigation={navigation} />
+          </AccountContext.Provider>,
+        );
+      });
+
+      ReactTestRenderer.act(() => {
+        renderer!.root
+          .findByProps({ testID: 'conversation-header-menu-button' })
+          .props.onPress();
+      });
+
+      const items = renderer!.root.findAll(
+        node =>
+          node.props.testID === 'conversation-menu-option-delete-account' &&
+          typeof node.props.onPress === 'function',
+      );
+      expect(items.length > 0).toBe(canDelete);
+      if (canDelete) {
+        ReactTestRenderer.act(() => {
+          items[0].props.onPress();
+        });
+        expect(navigation.navigate).toHaveBeenCalledWith('DeleteAccount');
+      }
+
+      ReactTestRenderer.act(() => {
+        renderer!.unmount();
+      });
+    },
+  );
+
   it('opens the About screen from the chat menu', async () => {
     const navigation = { goBack: jest.fn(), navigate: jest.fn() };
     const route = { params: { handle: 'alice', name: 'Alice' } };
@@ -358,7 +402,11 @@ describe('Header menu actions', () => {
   it('keeps Restart disabled from chat menu when keypair is not active', async () => {
     // ACTIVE state is sourced from AccountContext now; provide an inactive account
     // so the menu options (Restart / Export Key) stay disabled.
-    const inactiveAccount = { myHandle: null, isActive: false };
+    const inactiveAccount = {
+      myHandle: null,
+      isActive: false,
+      onAccountDeleted: () => {},
+    };
     const stopMock = jest.spyOn(BingleJsi as any, 'stop');
     const startMock = jest.spyOn(BingleJsi, 'start');
     const navigation = { goBack: jest.fn() };

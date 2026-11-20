@@ -1,0 +1,124 @@
+@use '../styles/variables' as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+}
+
+.header {
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-horizontal: 8px;
+  padding-bottom: 2px;
+  border-bottom-width: 0.5px;
+  border-bottom-color: $ios-separator;
+}
+
+.backButton {
+  flex-direction: row;
+  align-items: center;
+  width: 96px;
+}
+
+.backText {
+  color: $ios-blue;
+  font-size: 17px;
+  margin-left: -2px;
+}
+
+.headerTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-black;
+}
+
+.headerSpacer {
+  width: 96px;
+}
+
+.body {
+  flex: 1;
+}
+
+.bodyContent {
+  padding-horizontal: 20px;
+  padding-top: 20px;
+}
+
+.warning {
+  font-size: 17px;
+  font-weight: 600;
+  color: $ios-red;
+  margin-bottom: 12px;
+}
+
+.paragraph {
+  font-size: 15px;
+  color: $ios-black;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.bullet {
+  font-size: 15px;
+  color: $ios-black;
+  margin-left: 8px;
+  margin-bottom: 4px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 600;
+  color: $ios-black;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+.input {
+  border-width: 1px;
+  border-color: $ios-separator;
+  border-radius: 8px;
+  padding-horizontal: 12px;
+  padding-vertical: 10px;
+  font-size: 17px;
+  color: $ios-black;
+  background-color: $ios-white;
+}
+
+.hint {
+  font-size: 13px;
+  color: $ios-gray;
+  margin-top: 6px;
+}
+
+.error {
+  font-size: 14px;
+  color: $ios-red;
+  margin-top: 12px;
+}
+
+.deleteButton {
+  margin-top: 20px;
+  background-color: $ios-red;
+  border-radius: 10px;
+  padding-vertical: 14px;
+  align-items: center;
+}
+
+.deleteButtonDisabled {
+  opacity: 0.4;
+}
+
+.deleteButtonText {
+  color: $ios-white;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.deletingRow {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}

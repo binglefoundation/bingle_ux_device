@@ -24,6 +24,7 @@ import {
   loadApplicationBuildConfig,
 } from './src/api/applicationBuildConfig';
 import OnboardingScreen from './src/screens/onboarding/OnboardingScreen';
+import DeleteAccountScreen from './src/screens/DeleteAccountScreen';
 import { createOnboarding } from './src/onboarding/createOnboarding';
 import type { OnboardingController } from './src/onboarding/OnboardingController';
 import { progressFile } from './src/onboarding/progressFile';
@@ -141,6 +142,23 @@ function App() {
     } catch (error) {
       console.error('Failed to start BingleJsi after activation:', error);
     }
+  };
+
+  // The account was deleted (issue #45): forget it and return to first run.
+  // The client initialises the engine afresh on its next call, which finds no
+  // keypair, so checkActivation routes to onboarding or activation.
+  const handleAccountDeleted = async () => {
+    engineStartedRef.current = false;
+    onboardingRef.current = null;
+    setMyHandle(null);
+    setOnboardingPending(false);
+    setIsActivated(null);
+    try {
+      await progressFile().clear();
+    } catch (error) {
+      console.warn('Could not clear onboarding progress:', error);
+    }
+    await checkActivation();
   };
 
   const checkActivation = async () => {
@@ -373,7 +391,11 @@ function App() {
           </NavigationContainer>
         ) : (
           <AccountContext.Provider
-            value={{ myHandle, isActive: isActivated === true }}
+            value={{
+              myHandle,
+              isActive: isActivated === true,
+              onAccountDeleted: handleAccountDeleted,
+            }}
           >
             <NudgeContext.Provider value={nudge}>
               <NavigationContainer>
@@ -410,6 +432,11 @@ function App() {
                     name="Terms"
                     component={TermsScreen}
                     options={{ presentation: 'modal' }}
+                  />
+                  <Stack.Screen
+                    name="DeleteAccount"
+                    component={DeleteAccountScreen}
+                    options={{ presentation: 'modal', gestureEnabled: false }}
                   />
                 </Stack.Navigator>
               </NavigationContainer>

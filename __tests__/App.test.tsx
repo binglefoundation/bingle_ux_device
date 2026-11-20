@@ -67,14 +67,18 @@ jest.mock('../src/api/terms', () => ({
 }));
 
 // Stub the conversation list to a recognisable, dependency-free component so the
-// ACTIVE branch renders deterministically under the test renderer.
+// ACTIVE branch renders deterministically under the test renderer. It keeps
+// the account context it last saw, so a test can call its callbacks.
+const mockLastAccount: { current: any } = { current: null };
 jest.mock('../src/screens/ConversationListScreen', () => {
   const actualReact = require('react');
   const { Text: RNText } = require('react-native');
-  return {
-    __esModule: true,
-    default: () => actualReact.createElement(RNText, null, 'CONVO_LIST'),
+  const { useAccount } = require('../src/context/AccountContext');
+  const ConversationListStub = () => {
+    mockLastAccount.current = useAccount();
+    return actualReact.createElement(RNText, null, 'CONVO_LIST');
   };
+  return { __esModule: true, default: ConversationListStub };
 });
 
 // Onboarding progress (#89) lives on disk; none unless a test says otherwise.
@@ -461,6 +465,39 @@ test("passes the build's funding mode to the activation screen (issue #106)", as
       testRenderer!.unmount();
     });
   }
+});
+
+// Delete my account (issue #45): the app forgets the account, clears its
+// onboarding progress and returns to first run.
+test('returns to first run after the account is deleted', async () => {
+  const status = jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+    status: 'ACTIVE',
+    requiredAlgo: 1,
+    address: 'TEST_ADDRESS',
+    handle: 'alice',
+  });
+  jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+  let testRenderer: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    testRenderer = ReactTestRenderer.create(<App />);
+  });
+  await flush();
+  expect(textValues(testRenderer!)).toContain('CONVO_LIST');
+  expect(mockLastAccount.current.myHandle).toBe('alice');
+
+  status.mockResolvedValue({ status: 'None' } as any);
+  await ReactTestRenderer.act(async () => {
+    await mockLastAccount.current.onAccountDeleted();
+  });
+  await flush();
+
+  expect(textValues(testRenderer!)).not.toContain('CONVO_LIST');
+  expect(testRenderer!.root.findAllByType(ActivationScreen)).toHaveLength(1);
+  expect(progressFile().clear).toHaveBeenCalled();
+
+  ReactTestRenderer.act(() => {
+    testRenderer!.unmount();
+  });
 });
 
 describe('app-store onboarding (issue #89)', () => {
