@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
 import { loadApplicationBuildConfig, ApnsEnv } from './applicationBuildConfig';
+import { deviceFilePath } from './deviceStorage';
 
 export type { ApnsEnv };
 
@@ -56,27 +57,21 @@ interface PushRegistration {
   token: string;
 }
 
-function stateDir(): string {
-  return Platform.OS === 'ios'
-    ? `${RNFS.LibraryDirectoryPath}/Application Support`
-    : RNFS.DocumentDirectoryPath;
-}
-
 // The last registration the gateway accepted. The bingle_jsi bridge has no KV
-// store, so persist it with react-native-fs in the same per-platform state dir
-// the client uses (src/api/client.ts getStateDir).
-function registrationFilePath(): string {
-  return `${stateDir()}/notify_registration.json`;
+// store, so persist it with react-native-fs. The push token belongs to this
+// device, so it is kept in device_only/, never backed up (#143).
+function registrationFilePath(): Promise<string> {
+  return deviceFilePath('notify_registration.json');
 }
 
 // Before #146 only the token was saved. It can't tell which account it was
 // registered for, so it's removed and the device registers again.
-function legacyTokenFilePath(): string {
-  return `${stateDir()}/notify_last_token.txt`;
+function legacyTokenFilePath(): Promise<string> {
+  return deviceFilePath('notify_last_token.txt');
 }
 
 async function readLastRegistration(): Promise<PushRegistration | null> {
-  const path = registrationFilePath();
+  const path = await registrationFilePath();
   if (!(await RNFS.exists(path))) {
     return null;
   }
@@ -93,16 +88,12 @@ async function readLastRegistration(): Promise<PushRegistration | null> {
 async function writeLastRegistration(
   registration: PushRegistration,
 ): Promise<void> {
-  const dir = stateDir();
-  if (!(await RNFS.exists(dir))) {
-    await RNFS.mkdir(dir);
-  }
   await RNFS.writeFile(
-    registrationFilePath(),
+    await registrationFilePath(),
     JSON.stringify(registration),
     'utf8',
   );
-  const legacy = legacyTokenFilePath();
+  const legacy = await legacyTokenFilePath();
   if (await RNFS.exists(legacy)) {
     await RNFS.unlink(legacy);
   }

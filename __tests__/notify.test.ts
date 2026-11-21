@@ -118,7 +118,7 @@ describe('notify push registration', () => {
     await registerPushToken('device-tok', 'sandbox');
 
     expect(rnfs.writeFile).toHaveBeenCalledWith(
-      expect.stringContaining('notify_registration.json'),
+      expect.stringContaining('/device_only/notify_registration.json'),
       savedRegistration(),
       'utf8',
     );

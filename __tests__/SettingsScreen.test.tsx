@@ -4,6 +4,7 @@ import { Alert, AlertButton, Text } from 'react-native';
 import SettingsScreen from '../src/screens/SettingsScreen';
 import { client } from '../src/api/client';
 import * as blocking from '../src/api/blocking';
+import * as deviceStorage from '../src/api/deviceStorage';
 import * as messaging from '../src/api/messagingSettings';
 import { EffectiveMessaging } from '../src/api/messagingSettings';
 
@@ -398,6 +399,55 @@ describe('SettingsScreen', () => {
         renderer.root.findByProps({ testID: 'settings-key-sync-switch' }).props
           .value,
       ).toBe(true);
+      expect(
+        renderer.root.findByProps({ testID: 'settings-error' }),
+      ).toBeTruthy();
+    });
+  });
+
+  describe('device backups (issue #143)', () => {
+    const backupsSwitch = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+      renderer.root.findByProps({ testID: 'settings-backups-switch' });
+
+    it('hides the section where there is no choice', async () => {
+      jest.spyOn(deviceStorage, 'includeInBackups').mockResolvedValue(null);
+      const { renderer } = await render(editableEffective);
+      expect(
+        renderer.root.findAllByProps({ testID: 'settings-backups' }),
+      ).toHaveLength(0);
+    });
+
+    it('turns device backups on', async () => {
+      jest.spyOn(deviceStorage, 'includeInBackups').mockResolvedValue(false);
+      const setIncludeInBackups = jest
+        .spyOn(deviceStorage, 'setIncludeInBackups')
+        .mockResolvedValue(undefined);
+      const { renderer } = await render(editableEffective);
+      expect(backupsSwitch(renderer).props.value).toBe(false);
+
+      await ReactTestRenderer.act(async () => {
+        backupsSwitch(renderer).props.onValueChange(true);
+      });
+      await flush();
+
+      expect(setIncludeInBackups).toHaveBeenCalledWith(true);
+      expect(backupsSwitch(renderer).props.value).toBe(true);
+    });
+
+    it('keeps the setting and says so when the change fails', async () => {
+      jest.spyOn(deviceStorage, 'includeInBackups').mockResolvedValue(true);
+      jest
+        .spyOn(deviceStorage, 'setIncludeInBackups')
+        .mockRejectedValue(new Error('denied'));
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { renderer } = await render(editableEffective);
+
+      await ReactTestRenderer.act(async () => {
+        backupsSwitch(renderer).props.onValueChange(false);
+      });
+      await flush();
+
+      expect(backupsSwitch(renderer).props.value).toBe(true);
       expect(
         renderer.root.findByProps({ testID: 'settings-error' }),
       ).toBeTruthy();

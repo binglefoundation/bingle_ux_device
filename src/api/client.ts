@@ -20,6 +20,7 @@ import {
 import RNFS from 'react-native-fs';
 
 import { getEffectiveMessaging, sfModeToGates } from './messagingSettings';
+import { prepareDeviceStorage } from './deviceStorage';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
 import { isUnread, ReadStateStore } from './readState';
 
@@ -647,6 +648,11 @@ async function _initialize() {
   if (!(await RNFS.exists(statePath))) {
     await RNFS.mkdir(statePath);
   }
+
+  // Protection class, the device backup choice and device_only/ (#37, #143).
+  // Before the state file is seeded below, so a new install is told apart from
+  // an existing one.
+  await prepareDeviceStorage();
 
   if (!(await RNFS.exists(localStateFile))) {
     // One-time migration: adopt a legacy single-file state so users upgrading
