@@ -2,15 +2,16 @@
  * Unread state (issue #180, badge part 1).
  *
  * Each conversation keeps the time it was last read. A received message is
- * unread when this client received it after that time. The state lives in a
- * small per-network file next to the identity state, so it survives restarts
- * and mainnet and testnet keep their own.
+ * unread when this client received it after that time. The state is an app
+ * record in the engine's state file (#196), so it is sealed with the contacts
+ * and messages, survives restarts, and is kept per network like the identity
+ * state. It replaced a plain `read_state_<network>.json` file.
  *
- * `since` is when this file was first written. Messages received before it
+ * `since` is when the state was first written. Messages received before it
  * count as read, so the first launch of a build with unread tracking doesn't
  * mark the whole history unread.
  */
-import RNFS from 'react-native-fs';
+import type { AppRecordStore } from './appRecords';
 
 export interface ReadState {
   /** Epoch millis the state was created; older messages count as read. */
@@ -35,7 +36,7 @@ export function isUnread(
 
 // Keep only well-formed entries; anything else is dropped rather than failing
 // the load.
-function sanitize(raw: unknown): ReadState | null {
+export function sanitizeReadState(raw: unknown): ReadState | null {
   if (typeof raw !== 'object' || raw === null) {
     return null;
   }
@@ -54,15 +55,14 @@ function sanitize(raw: unknown): ReadState | null {
 }
 
 /**
- * Loads, caches and saves the read state. The file path is resolved on first
- * use, as it depends on the network the engine loaded.
+ * Loads, caches and saves the read state in its app record.
  */
 export class ReadStateStore {
   private state: ReadState | null = null;
   private loading: Promise<ReadState> | null = null;
 
   constructor(
-    private readonly filePath: () => Promise<string>,
+    private readonly record: AppRecordStore<ReadState>,
     private readonly now: () => number = Date.now,
   ) {}
 
@@ -85,47 +85,42 @@ export class ReadStateStore {
     await this.save(state);
   }
 
-  /** Forget the read state and delete its file (the account was deleted, #45).
-   * The next read starts afresh from then. */
+  /** Forget the read state and remove its record (the account was deleted,
+   * #45). The next read starts afresh from then. */
   async clear(): Promise<void> {
     this.state = null;
     try {
-      const path = await this.filePath();
-      if (await RNFS.exists(path)) {
-        await RNFS.unlink(path);
-      }
+      await this.record.remove();
     } catch (e) {
       console.warn('Failed to delete unread state:', e);
     }
   }
 
   private async load(): Promise<ReadState> {
-    const path = await this.filePath();
     let state: ReadState | null = null;
+    let readFailed = false;
     try {
-      if (await RNFS.exists(path)) {
-        state = sanitize(JSON.parse(await RNFS.readFile(path, 'utf8')));
-      }
+      state = await this.record.read();
     } catch (e) {
       console.warn('Failed to read unread state:', e);
+      readFailed = true;
     }
     if (!state) {
-      // A missing or unreadable file starts afresh from now, so the existing
-      // history counts as read rather than all unread.
+      // A missing record starts afresh from now, so the existing history counts
+      // as read rather than all unread. After a failed read the fresh state is
+      // kept in memory only: saving it would hide a file not yet migrated.
       state = { since: this.now(), lastRead: {} };
-      await this.save(state, path);
+      if (!readFailed) {
+        await this.save(state);
+      }
     }
     this.state = state;
     return state;
   }
 
-  private async save(state: ReadState, path?: string): Promise<void> {
+  private async save(state: ReadState): Promise<void> {
     try {
-      await RNFS.writeFile(
-        path ?? (await this.filePath()),
-        JSON.stringify(state),
-        'utf8',
-      );
+      await this.record.write(state);
     } catch (e) {
       // The in-memory state stays correct for this run; it is retried on the
       // next change.

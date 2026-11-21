@@ -241,11 +241,21 @@ describe('report', () => {
   });
 
   describe('sendReport', () => {
+    // The report log's app record (#196).
+    let reportLog: string | null = null;
+
     beforeEach(() => {
       (RNFS.exists as jest.Mock).mockReset();
       (RNFS.readFile as jest.Mock).mockReset();
       (RNFS.writeFile as jest.Mock).mockReset();
       jest.spyOn(client, 'queueMessage').mockResolvedValue(undefined);
+      reportLog = null;
+      jest.spyOn(client, 'appRecord').mockImplementation(async () => reportLog);
+      jest
+        .spyOn(client, 'setAppRecord')
+        .mockImplementation(async (_name: string, json: string) => {
+          reportLog = json;
+        });
     });
     afterEach(() => jest.restoreAllMocks());
 
@@ -275,16 +285,18 @@ describe('report', () => {
         type: 'bingle_report',
         message: { id: 'reported', signature: 'sig-reported' },
       });
-      const [path, written] = (RNFS.writeFile as jest.Mock).mock.calls[0];
-      expect(path).toMatch(/report_log_testnet\.json$/);
-      expect(JSON.parse(written)).toEqual([{ messageId: 'reported', at: T0 }]);
+      expect(client.setAppRecord).toHaveBeenCalledWith(
+        'report_log',
+        expect.any(String),
+      );
+      expect(JSON.parse(reportLog!)).toEqual([
+        { messageId: 'reported', at: T0 },
+      ]);
     });
 
     it('refuses a duplicate without sending', async () => {
-      (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      (RNFS.readFile as jest.Mock).mockResolvedValue(
-        JSON.stringify([{ messageId: 'reported', at: T0 - MINUTE }]),
-      );
+      (RNFS.exists as jest.Mock).mockResolvedValue(false);
+      reportLog = JSON.stringify([{ messageId: 'reported', at: T0 - MINUTE }]);
 
       await expect(
         sendReport('testnet', 'bingle_reports', payload()),

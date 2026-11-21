@@ -11,7 +11,7 @@
  * Reporting is enabled by the build's `reporting_policy` (on/off only) plus a
  * configured `report_handle`; see applicationBuildConfig.ts.
  */
-import RNFS from 'react-native-fs';
+import { appRecordStore } from './appRecords';
 
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
 import { client, getStateDir, Message } from './client';
@@ -216,33 +216,40 @@ interface ReportLogEntry {
   at: number;
 }
 
-// The log of sent reports lives next to the per-network identity state, like
-// the messaging prefs, so mainnet and testnet are limited independently.
+// The file the log of sent reports was kept in before #196, next to the
+// per-network identity state. The log is now an app record in that state file,
+// so mainnet and testnet are still limited independently.
 function reportLogPath(network: string | null): string {
   const suffix =
     network && network.trim().length > 0 ? network.trim() : 'unknown';
   return `${getStateDir()}/report_log_${suffix}.json`;
 }
 
+// Well-formed entries only; anything else is dropped.
+const sanitizeReportLog = (parsed: unknown): ReportLogEntry[] | null =>
+  Array.isArray(parsed)
+    ? parsed.filter(
+        (e): e is ReportLogEntry =>
+          e !== null &&
+          typeof e === 'object' &&
+          typeof e.messageId === 'string' &&
+          typeof e.at === 'number',
+      )
+    : null;
+
+const reportLogRecord = (network: string | null) =>
+  appRecordStore<ReportLogEntry[]>(
+    'report_log',
+    () => reportLogPath(network),
+    sanitizeReportLog,
+    client,
+  );
+
 export async function loadReportLog(
   network: string | null,
 ): Promise<ReportLogEntry[]> {
-  const path = reportLogPath(network);
   try {
-    if (!(await RNFS.exists(path))) {
-      return [];
-    }
-    const parsed = JSON.parse(await RNFS.readFile(path, 'utf8'));
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed.filter(
-      (e): e is ReportLogEntry =>
-        e !== null &&
-        typeof e === 'object' &&
-        typeof e.messageId === 'string' &&
-        typeof e.at === 'number',
-    );
+    return (await reportLogRecord(network).read()) ?? [];
   } catch (e) {
     console.warn('Failed to read report log:', e);
     return [];
@@ -296,7 +303,7 @@ export async function sendReport(
     ...log,
     { messageId: payload.message.id, at: payload.reported_at },
   ].slice(-500);
-  await RNFS.writeFile(reportLogPath(network), JSON.stringify(next), 'utf8');
+  await reportLogRecord(network).write(next);
 }
 
 export class ReportBlockedError extends Error {
