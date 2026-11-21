@@ -29,7 +29,7 @@ export interface AppRecordStore<T> {
 }
 
 const parse = (name: string, json: string | null): unknown => {
-  if (json === null) {
+  if (json == null) {
     return null;
   }
   try {
@@ -52,7 +52,7 @@ const migrate = async (
     return json;
   }
   let migrated = json;
-  if (json === null) {
+  if (json == null) {
     const text = await RNFS.readFile(legacyFile, 'utf8');
     if (parse(name, text) !== null) {
       await records.setAppRecord(name, text);

@@ -837,9 +837,10 @@ async function _initialize() {
 }
 
 // The engine's app records (#196), for use once it is initialised: start-up
-// reads them directly, since the client's own methods wait for start-up.
+// reads them directly, since the client's own methods wait for start-up. The
+// iOS bridge resolves a missing record as undefined rather than null.
 const engineRecords: AppRecords = {
-  appRecord: name => BingleJsi.appRecord(name),
+  appRecord: async name => (await BingleJsi.appRecord(name)) ?? null,
   setAppRecord: (name, json) => BingleJsi.setAppRecord(name, json),
   removeAppRecord: name => BingleJsi.removeAppRecord(name),
 };

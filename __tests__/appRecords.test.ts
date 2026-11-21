@@ -57,6 +57,17 @@ describe('app records', () => {
     expect(files.has(LEGACY)).toBe(false);
   });
 
+  test('moves the old file when a missing record reads as undefined', async () => {
+    // The iOS bridge resolves a missing record as undefined, not null.
+    (records.appRecord as jest.Mock).mockResolvedValue(undefined);
+    files.set(LEGACY, '{"since":5}');
+
+    expect(await store().read()).toEqual({ since: 5 });
+
+    expect(saved.get('read_state')).toBe('{"since":5}');
+    expect(files.has(LEGACY)).toBe(false);
+  });
+
   test('a record wins over an old file left behind, which is deleted', async () => {
     saved.set('read_state', '{"since":9}');
     files.set(LEGACY, '{"since":5}');

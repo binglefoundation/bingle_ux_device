@@ -65,8 +65,9 @@ describe('client saved messaging settings (#196)', () => {
     jsi.initBingleJsi.mockImplementation(async () => {
       events.push('initBingleJsi');
     });
+    // Like the iOS bridge, a missing record resolves as undefined.
     jsi.BingleJsi.appRecord.mockImplementation(async (name: string) =>
-      name === 'messaging_settings' ? record : null,
+      name === 'messaging_settings' && record !== null ? record : undefined,
     );
     jsi.BingleJsi.setAppRecord.mockImplementation(
       async (_name: string, json: string) => {
