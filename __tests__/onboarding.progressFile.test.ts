@@ -23,7 +23,7 @@ describe('progressFile', () => {
     const progress = { address: 'ADDR', handle: 'fred', beta: false };
     await mainnet().write(progress);
     const [path, text] = fs.writeFile.mock.calls[0];
-    expect(path).toMatch(/\/onboarding_progress_mainnet\.json$/);
+    expect(path).toMatch(/\/device_only\/onboarding_progress_mainnet\.json$/);
     const store = mainnet();
     fs.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     fs.readFile.mockResolvedValueOnce(text);
@@ -36,22 +36,28 @@ describe('progressFile', () => {
     await mainnet().write(progress);
     await progressFile(async () => null).write(progress);
     expect(fs.writeFile.mock.calls.map(([path]) => path)).toEqual([
-      expect.stringMatching(/\/onboarding_progress_testnet\.json$/),
-      expect.stringMatching(/\/onboarding_progress_mainnet\.json$/),
-      expect.stringMatching(/\/onboarding_progress_unknown\.json$/),
+      expect.stringMatching(
+        /\/device_only\/onboarding_progress_testnet\.json$/,
+      ),
+      expect.stringMatching(
+        /\/device_only\/onboarding_progress_mainnet\.json$/,
+      ),
+      expect.stringMatching(
+        /\/device_only\/onboarding_progress_unknown\.json$/,
+      ),
     ]);
   });
 
   it('removes the old shared file once, without reading it', async () => {
     fs.exists.mockImplementation(async (path: string) =>
-      path.endsWith('/onboarding_progress.json'),
+      path.endsWith('/device_only/onboarding_progress.json'),
     );
     const store = mainnet();
     await expect(store.read()).resolves.toBeNull();
     await store.read();
     expect(fs.unlink).toHaveBeenCalledTimes(1);
     expect(fs.unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/\/onboarding_progress\.json$/),
+      expect.stringMatching(/\/device_only\/onboarding_progress\.json$/),
     );
     expect(fs.readFile).not.toHaveBeenCalled();
     fs.exists.mockImplementation(async () => true);
@@ -73,7 +79,9 @@ describe('progressFile', () => {
     fs.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await mainnet().clear();
     expect(fs.unlink).toHaveBeenCalledWith(
-      expect.stringMatching(/\/onboarding_progress_mainnet\.json$/),
+      expect.stringMatching(
+        /\/device_only\/onboarding_progress_mainnet\.json$/,
+      ),
     );
   });
 });

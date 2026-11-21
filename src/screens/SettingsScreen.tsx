@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { client, Contact, KeyStorageStatus } from '../api/client';
 import { isLocalBlockEnabled } from '../api/blocking';
+import { includeInBackups, setIncludeInBackups } from '../api/deviceStorage';
 import {
   getEffectiveMessaging,
   loadUserPrefs,
@@ -72,6 +73,10 @@ const SettingsScreen = ({ navigation }: any) => {
   // the state file (Android).
   const [keyStorage, setKeyStorage] = useState<KeyStorageStatus | null>(null);
 
+  // Whether Bingler's data goes into device backups (issue #143); null where
+  // there is no such choice (Android).
+  const [backups, setBackups] = useState<boolean | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,6 +113,11 @@ const SettingsScreen = ({ navigation }: any) => {
         return;
       }
       setKeyStorage(keys);
+      const backupChoice = await includeInBackups().catch(() => null);
+      if (cancelled) {
+        return;
+      }
+      setBackups(backupChoice);
       setLoading(false);
     };
     load();
@@ -211,6 +221,23 @@ const SettingsScreen = ({ navigation }: any) => {
       });
     } catch (e) {
       console.warn('Failed to change where the account key is kept:', e);
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onToggleBackups = async (include: boolean) => {
+    if (backups === null || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await setIncludeInBackups(include);
+      setBackups(include);
+    } catch (e) {
+      console.warn('Failed to change the device backup setting:', e);
       setError('Could not apply that change. Please try again.');
     } finally {
       setBusy(false);
@@ -346,6 +373,32 @@ const SettingsScreen = ({ navigation }: any) => {
                   disabled={busy}
                   trackColor={{ true: '#32a87d' }}
                   testID="settings-key-sync-switch"
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {backups !== null ? (
+            <View style={styles.section} testID="settings-backups">
+              <Text style={styles.sectionTitle}>Device backups</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelColumn}>
+                  <Text style={styles.rowLabel}>Include in device backups</Text>
+                  <Text style={styles.rowDescription}>
+                    With this on, your conversations, contacts and settings go
+                    into this iPhone's backups, such as iCloud Backup, still
+                    encrypted: a restored backup opens them after you enter your
+                    recovery phrase. With it off, they stay on this iPhone only,
+                    and a new or restored iPhone starts without them. Backups
+                    already made keep what they have.
+                  </Text>
+                </View>
+                <Switch
+                  value={backups}
+                  onValueChange={onToggleBackups}
+                  disabled={busy}
+                  trackColor={{ true: '#32a87d' }}
+                  testID="settings-backups-switch"
                 />
               </View>
             </View>

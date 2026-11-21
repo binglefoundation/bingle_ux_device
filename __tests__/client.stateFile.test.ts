@@ -16,7 +16,9 @@ describe('client per-network state file (issue #4)', () => {
     const copyFile = jest.fn(async (_src: string, dest: string) => {
       existing.add(dest); // mirror real RNFS: the dest exists after a copy
     });
+    const events: string[] = [];
     const writeFile = jest.fn(async (p: string) => {
+      events.push(`writeFile ${p}`);
       existing.add(p);
     });
     const mkdir = jest.fn(async () => undefined);
@@ -38,9 +40,19 @@ describe('client per-network state file (issue #4)', () => {
       copyFile,
     }));
 
+    // Device storage (#143) is tested on its own; here only its place in start-up.
+    const prepareDeviceStorage = jest.fn(async () => {
+      events.push('prepareDeviceStorage');
+    });
+    jest.doMock('../src/api/deviceStorage', () => ({
+      prepareDeviceStorage,
+      deviceFilePath: async (name: string) =>
+        `${STATE_DIR}/device_only/${name}`,
+    }));
+
     const { initBingleJsi } = require('react-native-bingle-jsi');
     const { client } = require('../src/api/client');
-    return { client, initBingleJsi, copyFile, writeFile };
+    return { client, initBingleJsi, copyFile, writeFile, events };
   };
 
   it('selects a per-network state file derived from the node config', async () => {
@@ -101,5 +113,19 @@ describe('client per-network state file (issue #4)', () => {
       '{}',
       'utf8',
     );
+  });
+
+  it('sets up device storage before seeding, so a new install is told apart (#143)', async () => {
+    const { client, events } = setup({
+      existing: new Set([STATE_DIR]),
+      nodeConfig: mainnetConfig,
+    });
+
+    await client.getNatType();
+
+    expect(events).toEqual([
+      'prepareDeviceStorage',
+      `writeFile ${STATE_DIR}/bingle_state_mainnet.json`,
+    ]);
   });
 });

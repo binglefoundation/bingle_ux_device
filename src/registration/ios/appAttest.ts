@@ -10,6 +10,7 @@ import {
 } from '@pagopa/io-react-native-integrity';
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
+import { deviceFilePath } from '../../api/deviceStorage';
 import { type AppAttestEvidence, attestationChallenge } from './evidence';
 
 // The native calls used, so tests can substitute them.
@@ -37,21 +38,17 @@ export interface AppAttestKeyFile {
   write(text: string): Promise<void>;
 }
 
-// A JSON file in the app's state directory (as src/api/client.ts and notify.ts use).
+// A JSON file in device_only/: an App Attest key works only on the device that
+// made it, so it is never backed up (#143).
 export const appAttestKeyFile = (): AppAttestKeyFile => {
-  const dir =
-    Platform.OS === 'ios'
-      ? `${RNFS.LibraryDirectoryPath}/Application Support`
-      : RNFS.DocumentDirectoryPath;
-  const path = `${dir}/app_attest_key.json`;
+  const path = () => deviceFilePath('app_attest_key.json');
   return {
-    read: async () =>
-      (await RNFS.exists(path)) ? RNFS.readFile(path, 'utf8') : null,
+    read: async () => {
+      const file = await path();
+      return (await RNFS.exists(file)) ? RNFS.readFile(file, 'utf8') : null;
+    },
     write: async text => {
-      if (!(await RNFS.exists(dir))) {
-        await RNFS.mkdir(dir);
-      }
-      await RNFS.writeFile(path, text, 'utf8');
+      await RNFS.writeFile(await path(), text, 'utf8');
     },
   };
 };

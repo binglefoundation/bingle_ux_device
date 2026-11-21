@@ -2,7 +2,8 @@
 // file, so an interrupted registration resumes on the next launch. It is kept per network, like the
 // core's state (#134), so a build on one network never resumes another network's registration.
 import RNFS from 'react-native-fs';
-import { client, getStateDir, networkFileSuffix } from '../api/client';
+import { client, networkFileSuffix } from '../api/client';
+import { deviceFilePath } from '../api/deviceStorage';
 import type { OnboardingProgress, ProgressStore } from './ports';
 
 const parseProgress = (text: string): OnboardingProgress | null => {
@@ -32,15 +33,18 @@ const LEGACY_FILE = 'onboarding_progress.json';
 export const progressFile = (
   network: () => Promise<string | null> = () => client.getNetwork(),
 ): ProgressStore => {
-  const dir = getStateDir();
   let resolved: Promise<string> | null = null;
+  // Kept in device_only/: progress belongs to this device's registration, so it
+  // is never backed up (#143).
   const pathOf = (): Promise<string> => {
     resolved ??= (async () => {
-      const legacy = `${dir}/${LEGACY_FILE}`;
+      const legacy = await deviceFilePath(LEGACY_FILE);
       if (await RNFS.exists(legacy)) {
         await RNFS.unlink(legacy);
       }
-      return `${dir}/onboarding_progress_${networkFileSuffix(await network())}.json`;
+      return deviceFilePath(
+        `onboarding_progress_${networkFileSuffix(await network())}.json`,
+      );
     })().catch(error => {
       resolved = null;
       throw error;
@@ -55,11 +59,7 @@ export const progressFile = (
         : null;
     },
     write: async progress => {
-      const path = await pathOf();
-      if (!(await RNFS.exists(dir))) {
-        await RNFS.mkdir(dir);
-      }
-      await RNFS.writeFile(path, JSON.stringify(progress), 'utf8');
+      await RNFS.writeFile(await pathOf(), JSON.stringify(progress), 'utf8');
     },
     clear: async () => {
       const path = await pathOf();
