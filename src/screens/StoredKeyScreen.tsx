@@ -23,7 +23,8 @@ const StoredKeyScreen = ({
   onUseAnother,
 }: {
   storedKey: StoredKey;
-  onRestored: () => void;
+  // Stays busy until it resolves, so nothing else shows while the app opens the account.
+  onRestored: () => Promise<void>;
   onUseAnother: () => void;
 }) => {
   const insets = useSafeAreaInsets();
@@ -35,7 +36,7 @@ const StoredKeyScreen = ({
     setError(null);
     try {
       await client.restoreStoredKey();
-      onRestored();
+      await onRestored();
     } catch (e) {
       console.warn('Could not use the stored key:', e);
       setError(
