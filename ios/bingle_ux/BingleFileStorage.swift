@@ -1,5 +1,6 @@
 import Foundation
 import React
+import os
 
 // Native module for how Bingler's files are stored (issues #37 and #143).
 // react-native-fs can't set a file protection class or the backup flag, so:
@@ -11,9 +12,12 @@ import React
 // - `setExcludedFromBackup(path, excluded)` sets `NSURLIsExcludedFromBackupKey`.
 //   On a directory it covers everything inside, so it survives those renames.
 // - `protectionClass(path)` and `isExcludedFromBackup(path)` read them back, to
-//   check on a device.
+//   check on a device. Each change and reading is also logged here: a release
+//   build doesn't send JS console output to the device log.
 @objc(BingleFileStorage)
 class BingleFileStorage: NSObject {
+  private static let log = Logger(subsystem: "com.bingle.bingle-ux", category: "BingleFileStorage")
+
   @objc static func requiresMainQueueSetup() -> Bool {
     return false
   }
@@ -36,6 +40,7 @@ class BingleFileStorage: NSObject {
             attributes, ofItemAtPath: (path as NSString).appendingPathComponent(name))
         }
       }
+      Self.log.notice("set protection class on \(path, privacy: .public)")
       resolve(nil)
     } catch {
       reject("BINGLE_FILE_STORAGE", "Could not set the protection class of \(path): \(error)", error)
@@ -54,6 +59,7 @@ class BingleFileStorage: NSObject {
     values.isExcludedFromBackup = excluded
     do {
       try url.setResourceValues(values)
+      Self.log.notice("excluded from backup \(excluded, privacy: .public): \(path, privacy: .public)")
       resolve(nil)
     } catch {
       reject("BINGLE_FILE_STORAGE", "Could not set the backup flag of \(path): \(error)", error)
@@ -68,7 +74,9 @@ class BingleFileStorage: NSObject {
   ) {
     do {
       let attributes = try FileManager.default.attributesOfItem(atPath: path)
-      resolve((attributes[.protectionKey] as? FileProtectionType)?.rawValue)
+      let value = (attributes[.protectionKey] as? FileProtectionType)?.rawValue
+      Self.log.notice("protection class of \(path, privacy: .public): \(value ?? "none", privacy: .public)")
+      resolve(value)
     } catch {
       reject("BINGLE_FILE_STORAGE", "Could not read the protection class of \(path): \(error)", error)
     }
@@ -82,7 +90,9 @@ class BingleFileStorage: NSObject {
   ) {
     do {
       let values = try URL(fileURLWithPath: path).resourceValues(forKeys: [.isExcludedFromBackupKey])
-      resolve(values.isExcludedFromBackup ?? false)
+      let excluded = values.isExcludedFromBackup ?? false
+      Self.log.notice("is excluded from backup \(path, privacy: .public): \(excluded, privacy: .public)")
+      resolve(excluded)
     } catch {
       reject("BINGLE_FILE_STORAGE", "Could not read the backup flag of \(path): \(error)", error)
     }
