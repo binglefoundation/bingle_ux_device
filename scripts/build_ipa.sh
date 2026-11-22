@@ -257,7 +257,7 @@ PLIST
   fi
 fi
 
-# Optionally install to devices. --install-all discovers connected devices.
+# Optionally install to devices. --install-all finds every paired device that is reachable.
 if $INSTALL_ALL; then
   DEVICES_JSON="$BUILD_DIR/devices.json"
   xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null 2>&1 || true
@@ -270,19 +270,26 @@ if $INSTALL_ALL; then
       for (const dev of devs) {
         const c = dev.connectionProperties || {};
         const h = dev.hardwareProperties || {};
-        if (c.tunnelState === "connected" && h.udid) console.log(h.udid);
+        // A paired device that is idle reports tunnelState "disconnected";
+        // the install opens the tunnel itself. Skip only unpaired or
+        // unreachable ("unavailable") devices.
+        if (c.pairingState === "paired" && c.tunnelState !== "unavailable" && h.udid) console.log(h.udid);
       }
     ' "$DEVICES_JSON" 2>/dev/null || true)
   fi
   if [[ ${#INSTALL_UDIDS[@]} -eq 0 ]]; then
-    echo "Warning: --install-all found no connected devices." >&2
+    echo "Warning: --install-all found no paired, reachable devices." >&2
   fi
 fi
 
+# Try every device: a locked or sleeping one fails, and shouldn't stop the rest.
+INSTALL_FAILED=()
 if [[ ${#INSTALL_UDIDS[@]} -gt 0 ]]; then
   for udid in "${INSTALL_UDIDS[@]}"; do
     echo "Installing to device $udid..."
-    xcrun devicectl device install app --device "$udid" "$IPA_PATH"
+    if ! xcrun devicectl device install app --device "$udid" "$IPA_PATH"; then
+      INSTALL_FAILED+=("$udid")
+    fi
   done
 fi
 
@@ -294,4 +301,13 @@ elif [[ "$SIGNING" == "appstore" ]]; then
 else
   echo "Done. To install later on a registered device:"
   echo "  xcrun devicectl device install app --device <UDID> \"$IPA_PATH\""
+fi
+
+if [[ ${#INSTALL_FAILED[@]} -gt 0 ]]; then
+  echo "" >&2
+  echo "Install failed on ${#INSTALL_FAILED[@]} device(s). Unlock the device and keep it nearby, then retry:" >&2
+  for udid in "${INSTALL_FAILED[@]}"; do
+    echo "  xcrun devicectl device install app --device $udid \"$IPA_PATH\"" >&2
+  done
+  exit 1
 fi
