@@ -30,7 +30,10 @@ describe('ConversationListScreen handle search', () => {
     // The handle lookup is gated on the transport being up; default to online.
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
 
-    const navigation = { navigate: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      addListener: jest.fn(() => jest.fn()),
+    };
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(

@@ -31,7 +31,10 @@ describe('ConversationListScreen nudge affordance', () => {
   });
 
   const renderScreen = async (nudge: Nudge) => {
-    const navigation = { navigate: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      addListener: jest.fn(() => jest.fn()),
+    };
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
