@@ -19,10 +19,15 @@ import {
 
 import RNFS from 'react-native-fs';
 
-import { getEffectiveMessaging, sfModeToGates } from './messagingSettings';
+import {
+  getEffectiveMessaging,
+  loadUserPrefs,
+  sfModeToGates,
+} from './messagingSettings';
+import { appRecordStore, type AppRecords } from './appRecords';
 import { prepareDeviceStorage } from './deviceStorage';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
-import { isUnread, ReadStateStore } from './readState';
+import { isUnread, ReadStateStore, sanitizeReadState } from './readState';
 
 // Re-exported so screens can type against the engine's runtime messaging
 // settings without importing the native package directly.
@@ -251,6 +256,13 @@ export interface BingleClient {
   /** Delete a restored state file that the user can't open, so the app starts
    * afresh without its messages. The next call initialises the engine again. */
   discardStateFile(): Promise<void>;
+  /** One of the app's own records in the state file (#196): its JSON, or null.
+   * Sealed with the state file and deleted with the account. */
+  appRecord(name: string): Promise<string | null>;
+  /** Store an app record; resolves once it is saved. */
+  setAppRecord(name: string, json: string): Promise<void>;
+  /** Remove an app record and save. */
+  removeAppRecord(name: string): Promise<void>;
   /**
    * App-lifecycle notifications for the native engine (bingle_rust PR #51).
    * foregrounding refreshes the relay listener registration so inbound recovers
@@ -689,7 +701,10 @@ async function _initialize() {
   // store-and-forward gates (epic #200; the Mailbox node is found on-chain from
   // the app id, bingle_rust #246). Live changes go
   // through the runtime API (setNotify / setStoreAndForward) below.
-  const messaging = await getEffectiveMessaging(selectedNetwork);
+  // The user's own choices are an app record in the state file, which the
+  // engine loads in initBingleJsi below, so it starts from the policy's
+  // defaults and applySavedMessaging applies them before anything runs (#196).
+  const messaging = await getEffectiveMessaging(selectedNetwork, {});
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
 
   const config: BingleJsiConfig = {
@@ -817,6 +832,51 @@ async function _initialize() {
     await BingleJsi.setMailboxCheckCallback();
     console.log('Mailbox check callback registered.');
   }
+
+  await applySavedMessaging();
+}
+
+// The engine's app records (#196), for use once it is initialised: start-up
+// reads them directly, since the client's own methods wait for start-up. The
+// iOS bridge resolves a missing record as undefined rather than null.
+const engineRecords: AppRecords = {
+  appRecord: async name => (await BingleJsi.appRecord(name)) ?? null,
+  setAppRecord: (name, json) => BingleJsi.setAppRecord(name, json),
+  removeAppRecord: name => BingleJsi.removeAppRecord(name),
+};
+
+// The app records after start-up, for the client and its stores.
+const readyRecords: AppRecords = {
+  appRecord: async name => {
+    await ensureInitialized();
+    return engineRecords.appRecord(name);
+  },
+  setAppRecord: async (name, json) => {
+    await ensureInitialized();
+    await engineRecords.setAppRecord(name, json);
+  },
+  removeAppRecord: async name => {
+    await ensureInitialized();
+    await engineRecords.removeAppRecord(name);
+  },
+};
+
+// Apply the user's saved notify and store-and-forward choices to the engine,
+// over the policy defaults it started with (#196). Run when the state file
+// opens: at start-up, before anything is sent or polled, and again when a
+// locked or restored file opens later. A failure leaves the defaults.
+async function applySavedMessaging(): Promise<void> {
+  try {
+    const saved = await getEffectiveMessaging(
+      selectedNetwork,
+      await loadUserPrefs(selectedNetwork, engineRecords),
+    );
+    const gates = sfModeToGates(saved.storeAndForward.mode);
+    await BingleJsi.setStoreAndForward(gates.send, gates.receive);
+    await BingleJsi.setNotify(saved.notify.value, saved.notifyGatewayUrl);
+  } catch (error) {
+    console.warn('Could not apply the saved messaging settings:', error);
+  }
 }
 
 const INVALID_MNEMONIC_MESSAGE =
@@ -871,7 +931,8 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   }
 };
 
-// The unread state is kept per network, like the identity state (issue #180).
+// The file the unread state was kept in before it became an app record (#196),
+// per network like the identity state (issue #180).
 async function getReadStateFilePath() {
   await ensureInitialized();
   return `${getStateDir()}/read_state_${networkFileSuffix(selectedNetwork)}.json`;
@@ -885,7 +946,14 @@ function deleteAccountMethod(): (() => Promise<void>) | undefined {
 }
 
 class JsiBingleClient implements BingleClient {
-  private readonly readState = new ReadStateStore(getReadStateFilePath);
+  private readonly readState = new ReadStateStore(
+    appRecordStore(
+      'read_state',
+      getReadStateFilePath,
+      sanitizeReadState,
+      readyRecords,
+    ),
+  );
 
   async getKeypairStatus() {
     await ensureInitialized();
@@ -1042,6 +1110,7 @@ class JsiBingleClient implements BingleClient {
   async reloadState() {
     await ensureInitialized();
     await BingleJsi.load(getLocalStateFilePath());
+    await applySavedMessaging();
   }
 
   async openStateWithRecoveryPhrase(phrase: string) {
@@ -1049,6 +1118,7 @@ class JsiBingleClient implements BingleClient {
     const normalized = normalizePassphrase(phrase);
     try {
       await BingleJsi.openStateWithRecoveryPhrase(normalized);
+      await applySavedMessaging();
     } catch (error: any) {
       if (error?.message?.includes('RecoveryPhraseRequired')) {
         throw new InvalidPassphraseError(
@@ -1068,6 +1138,18 @@ class JsiBingleClient implements BingleClient {
     }
     await initPromise;
     await BingleJsi.forgetStateKey();
+  }
+
+  appRecord(name: string) {
+    return readyRecords.appRecord(name);
+  }
+
+  setAppRecord(name: string, json: string) {
+    return readyRecords.setAppRecord(name, json);
+  }
+
+  removeAppRecord(name: string) {
+    return readyRecords.removeAppRecord(name);
   }
 
   async discardStateFile() {

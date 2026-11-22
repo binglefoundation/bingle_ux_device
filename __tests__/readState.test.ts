@@ -1,37 +1,40 @@
 import RNFS from 'react-native-fs';
+import { appRecordStore, AppRecords } from '../src/api/appRecords';
 import {
   isUnread,
   readUpTo,
   ReadState,
   ReadStateStore,
+  sanitizeReadState,
 } from '../src/api/readState';
 
-const PATH = '/tmp/read_state_testnet.json';
+// The file the state was kept in before it became an app record (#196); absent
+// here, so these tests are about the record. Migration is in appRecords.test.ts.
+const LEGACY = '/tmp/read_state_testnet.json';
 
-// A file system that keeps what is written, so a second store can read what a
+// App records that keep what is written, so a second store can read what a
 // first one saved, as across an app restart.
-const installMemoryFs = (initial: Record<string, string> = {}) => {
-  const files = new Map(Object.entries(initial));
-  (RNFS.exists as jest.Mock).mockImplementation(async (path: string) =>
-    files.has(path),
-  );
-  (RNFS.readFile as jest.Mock).mockImplementation(async (path: string) => {
-    const content = files.get(path);
-    if (content === undefined) {
-      throw new Error(`ENOENT: ${path}`);
-    }
-    return content;
-  });
-  (RNFS.writeFile as jest.Mock).mockImplementation(
-    async (path: string, content: string) => {
-      files.set(path, content);
-    },
-  );
-  return files;
+let saved: Map<string, string>;
+let records: AppRecords;
+const installRecords = (initial: Record<string, string> = {}) => {
+  saved = new Map(Object.entries(initial));
+  records = {
+    appRecord: jest.fn(async (name: string) => saved.get(name) ?? null),
+    setAppRecord: jest.fn(async (name: string, json: string) => {
+      saved.set(name, json);
+    }),
+    removeAppRecord: jest.fn(async (name: string) => {
+      saved.delete(name);
+    }),
+  };
+  (RNFS.exists as jest.Mock).mockResolvedValue(false);
 };
 
 const storeAt = (now: () => number) =>
-  new ReadStateStore(async () => PATH, now);
+  new ReadStateStore(
+    appRecordStore('read_state', () => LEGACY, sanitizeReadState, records),
+    now,
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -59,15 +62,18 @@ describe('unread rule', () => {
 
 describe('ReadStateStore', () => {
   it('starts from now on first use, so the existing history counts as read', async () => {
-    const files = installMemoryFs();
+    installRecords();
     const store = storeAt(() => 2000);
 
     expect(await store.get()).toEqual({ since: 2000, lastRead: {} });
-    expect(JSON.parse(files.get(PATH)!)).toEqual({ since: 2000, lastRead: {} });
+    expect(JSON.parse(saved.get('read_state')!)).toEqual({
+      since: 2000,
+      lastRead: {},
+    });
   });
 
   it('marks a conversation read and keeps it across a restart', async () => {
-    installMemoryFs();
+    installRecords();
     let now = 2000;
     await storeAt(() => now).get();
     now = 3000;
@@ -79,17 +85,17 @@ describe('ReadStateStore', () => {
   });
 
   it('never moves a last-read time backwards', async () => {
-    installMemoryFs({
-      [PATH]: JSON.stringify({ since: 1000, lastRead: { bob: 5000 } }),
+    installRecords({
+      read_state: JSON.stringify({ since: 1000, lastRead: { bob: 5000 } }),
     });
     await storeAt(() => 4000).markRead('bob');
 
     expect((await storeAt(() => 4000).get()).lastRead.bob).toBe(5000);
   });
 
-  it('drops malformed entries and starts afresh from a corrupt file', async () => {
-    installMemoryFs({
-      [PATH]: JSON.stringify({
+  it('drops malformed entries and starts afresh from a corrupt record', async () => {
+    installRecords({
+      read_state: JSON.stringify({
         since: 1000,
         lastRead: { bob: 5000, carol: 'soon' },
       }),
@@ -99,7 +105,7 @@ describe('ReadStateStore', () => {
       lastRead: { bob: 5000 },
     });
 
-    installMemoryFs({ [PATH]: 'not json' });
+    installRecords({ read_state: 'not json' });
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await storeAt(() => 7000).get()).toEqual({
       since: 7000,
@@ -107,13 +113,34 @@ describe('ReadStateStore', () => {
     });
   });
 
-  it('loads the file once for concurrent callers', async () => {
-    installMemoryFs();
+  it('loads the record once for concurrent callers', async () => {
+    installRecords();
     const store = storeAt(() => 2000);
 
     const [first, second] = await Promise.all([store.get(), store.get()]);
 
     expect(first).toBe(second);
-    expect(RNFS.writeFile).toHaveBeenCalledTimes(1);
+    expect(records.appRecord).toHaveBeenCalledTimes(1);
+    expect(records.setAppRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a failed read, starts afresh in memory without saving over it', async () => {
+    installRecords();
+    (records.appRecord as jest.Mock).mockRejectedValue(new Error('locked'));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await storeAt(() => 2000).get()).toEqual({
+      since: 2000,
+      lastRead: {},
+    });
+    expect(records.setAppRecord).not.toHaveBeenCalled();
+  });
+
+  it('clearing removes the record', async () => {
+    installRecords({ read_state: JSON.stringify({ since: 1, lastRead: {} }) });
+
+    await storeAt(() => 2000).clear();
+
+    expect(saved.has('read_state')).toBe(false);
   });
 });

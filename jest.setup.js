@@ -150,6 +150,9 @@ jest.mock('react-native-bingle-jsi', () => ({
     })),
     stateFileStatus: jest.fn(async () => 'sealed'),
     forgetStateKey: jest.fn(async () => undefined),
+    appRecord: jest.fn(async () => null),
+    setAppRecord: jest.fn(async () => undefined),
+    removeAppRecord: jest.fn(async () => undefined),
     openStateWithRecoveryPhrase: jest.fn(async () => ({
       id: 'MOCK_ALGO_ID',
       passphrase: 'mock passphrase',

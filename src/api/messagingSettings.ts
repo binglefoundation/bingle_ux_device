@@ -11,14 +11,14 @@
  *
  * The effective value = policy applied over the persisted user preference.
  */
-import RNFS from 'react-native-fs';
+import { appRecordStore, type AppRecords } from './appRecords';
 
 import {
   ControlVisibility,
   loadApplicationBuildConfig,
   MessagingPolicy,
 } from './applicationBuildConfig';
-import { getStateDir } from './client';
+import { client, getStateDir } from './client';
 
 export type { MessagingPolicy };
 
@@ -176,24 +176,32 @@ function sanitizePrefs(parsed: unknown): UserMessagingPrefs {
   return prefs;
 }
 
-// Prefs live next to the per-network identity state (see getLocalStateFilePath
-// in client.ts) so mainnet and testnet keep independent messaging choices.
+// The file the prefs were kept in before #196, next to the per-network
+// identity state. They are now an app record in that state file, so mainnet and
+// testnet still keep independent choices.
 function prefsFilePath(network: string | null): string {
   const suffix =
     network && network.trim().length > 0 ? network.trim() : 'unknown';
   return `${getStateDir()}/messaging_settings_${suffix}.json`;
 }
 
+// The user's choices for `network`, as an app record in its state file (#196).
+const prefsRecord = (network: string | null, records: AppRecords = client) =>
+  appRecordStore<UserMessagingPrefs>(
+    'messaging_settings',
+    () => prefsFilePath(network),
+    sanitizePrefs,
+    records,
+  );
+
+/** The user's saved choices; `records` reads them during start-up, before the
+ * client is ready. */
 export async function loadUserPrefs(
   network: string | null,
+  records?: AppRecords,
 ): Promise<UserMessagingPrefs> {
-  const path = prefsFilePath(network);
   try {
-    if (!(await RNFS.exists(path))) {
-      return {};
-    }
-    const raw = await RNFS.readFile(path, 'utf8');
-    return sanitizePrefs(JSON.parse(raw));
+    return (await prefsRecord(network, records).read()) ?? {};
   } catch (e) {
     // Missing/corrupt prefs must not block startup or the Settings screen; fall
     // back to policy defaults.
@@ -206,31 +214,33 @@ export async function saveUserPrefs(
   network: string | null,
   prefs: UserMessagingPrefs,
 ): Promise<void> {
-  const path = prefsFilePath(network);
-  await RNFS.writeFile(path, JSON.stringify(sanitizePrefs(prefs)), 'utf8');
+  await prefsRecord(network).write(sanitizePrefs(prefs));
 }
 
 /**
  * Resolve the effective messaging settings for a network: the build-time policy
  * (from the bundled application build config) applied over the persisted user
- * preference. Used both at startup (to seed the BingleJsi config) and by the
- * Settings screen (to render initial state).
+ * preference, or over `prefs` when given. Start-up seeds the BingleJsi config
+ * from the policy alone (`prefs` = {}), since the saved choices are in the
+ * state file the engine hasn't loaded yet, then applies them (#196). The
+ * Settings screen renders from the saved choices.
  */
 export async function getEffectiveMessaging(
   network: string | null,
+  prefs?: UserMessagingPrefs,
 ): Promise<EffectiveMessaging> {
   const buildConfig = await loadApplicationBuildConfig();
-  const prefs = await loadUserPrefs(network);
+  const saved = prefs ?? (await loadUserPrefs(network));
   return {
-    notify: applyBoolPolicy(buildConfig.notifyPolicy, prefs.notify),
+    notify: applyBoolPolicy(buildConfig.notifyPolicy, saved.notify),
     storeAndForward: resolveStoreAndForward(
       buildConfig.storeAndForwardPolicy,
       buildConfig.storeAndForwardControl,
-      prefs.storeAndForward,
+      saved.storeAndForward,
     ),
     contentFilter: applyBoolPolicy(
       buildConfig.contentFilterPolicy,
-      prefs.contentFilter,
+      saved.contentFilter,
     ),
     notifyGatewayUrl: buildConfig.notifyGatewayUrl,
     storeAndForwardPollIntervalSecs:
