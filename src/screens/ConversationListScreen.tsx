@@ -107,6 +107,13 @@ const ConversationListScreen = ({ navigation }: any) => {
     };
     fetchData();
 
+    // Reload whenever the list comes back into view (issue #200): blocking or
+    // unblocking someone elsewhere (report, chat menu, Settings) changes which
+    // conversations show, and returning here doesn't remount the screen.
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      fetchData();
+    });
+
     const subscription = DeviceEventEmitter.addListener(
       'bingle:onMessage',
       () => {
@@ -137,11 +144,12 @@ const ConversationListScreen = ({ navigation }: any) => {
     );
 
     return () => {
+      unsubscribeFocus();
       subscription.remove();
       readStateSubscription.remove();
       listeningSubscription.remove();
     };
-  }, [showBoundary]);
+  }, [showBoundary, navigation]);
 
   useEffect(() => {
     if (!searchQuery || !searchQuery.trim()) {

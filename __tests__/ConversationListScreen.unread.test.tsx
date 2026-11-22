@@ -43,7 +43,12 @@ describe('ConversationListScreen unread markers', () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       testRenderer = ReactTestRenderer.create(
-        <ConversationListScreen navigation={{ navigate: jest.fn() }} />,
+        <ConversationListScreen
+          navigation={{
+            navigate: jest.fn(),
+            addListener: jest.fn(() => jest.fn()),
+          }}
+        />,
       );
     });
     await ReactTestRenderer.act(async () => {

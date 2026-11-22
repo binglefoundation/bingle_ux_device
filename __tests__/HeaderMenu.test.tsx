@@ -82,7 +82,10 @@ describe('Header menu actions', () => {
     const startMock = jest
       .spyOn(BingleJsi, 'start')
       .mockImplementationOnce(() => startDeferred.promise);
-    const navigation = { navigate: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      addListener: jest.fn(() => jest.fn()),
+    };
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
@@ -157,7 +160,10 @@ describe('Header menu actions', () => {
   });
 
   it('opens and dismisses Export Key page from conversation list menu', async () => {
-    const navigation = { navigate: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      addListener: jest.fn(() => jest.fn()),
+    };
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
@@ -281,7 +287,10 @@ describe('Header menu actions', () => {
   });
 
   it('opens the About screen from the conversation list menu', async () => {
-    const navigation = { navigate: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      addListener: jest.fn(() => jest.fn()),
+    };
     let renderer: ReactTestRenderer.ReactTestRenderer;
 
     await ReactTestRenderer.act(async () => {
@@ -327,7 +336,10 @@ describe('Header menu actions', () => {
     'offers Delete my account when the engine can delete (%p), opening its screen',
     async canDelete => {
       jest.spyOn(client, 'canDeleteAccount').mockReturnValue(canDelete);
-      const navigation = { navigate: jest.fn() };
+      const navigation = {
+        navigate: jest.fn(),
+        addListener: jest.fn(() => jest.fn()),
+      };
       let renderer: ReactTestRenderer.ReactTestRenderer;
 
       await ReactTestRenderer.act(async () => {

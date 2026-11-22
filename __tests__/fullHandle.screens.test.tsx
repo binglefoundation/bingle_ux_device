@@ -88,7 +88,12 @@ describe('full handles on screen', () => {
 
   it('shows list names, handles under them, and the header handle through HandleText', async () => {
     const renderer = await mount(
-      <ConversationListScreen navigation={{ navigate: jest.fn() }} />,
+      <ConversationListScreen
+        navigation={{
+          navigate: jest.fn(),
+          addListener: jest.fn(() => jest.fn()),
+        }}
+      />,
     );
 
     const texts = handleTexts(renderer);
