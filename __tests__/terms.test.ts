@@ -26,6 +26,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       reportHandle: null,
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
+      globalBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,

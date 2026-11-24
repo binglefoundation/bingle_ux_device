@@ -706,6 +706,11 @@ async function _initialize() {
   // defaults and applySavedMessaging applies them before anything runs (#196).
   const messaging = await getEffectiveMessaging(selectedNetwork, {});
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
+  // The moderator blocklist (bingle_rust #95): the engine drops messages from a
+  // sender whose on-chain blocked_user bit is set. On/off only, from the build.
+  const { globalBlockPolicy } = await loadApplicationBuildConfig();
+  const enableGlobalBlock =
+    globalBlockPolicy === 'On' || globalBlockPolicy === 'DefaultOn';
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
@@ -718,6 +723,7 @@ async function _initialize() {
     store_and_forward_receive: sfGates.receive,
     store_and_forward_poll_interval_secs:
       messaging.storeAndForwardPollIntervalSecs,
+    enable_global_block: enableGlobalBlock,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events. Once per

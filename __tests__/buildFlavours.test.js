@@ -31,6 +31,7 @@ const POLICY_KEYS = [
   'reporting_policy',
   'eula_policy',
   'local_block_policy',
+  'global_block_policy',
 ];
 
 describe('build flavour files', () => {
@@ -67,6 +68,7 @@ describe('build flavour files', () => {
       'reporting_policy',
       'eula_policy',
       'local_block_policy',
+      'global_block_policy',
       'store_and_forward_policy',
     ]) {
       expect([key, bingler[key]]).toEqual([key, 'On']);

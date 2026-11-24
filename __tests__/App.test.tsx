@@ -117,6 +117,7 @@ const developmentBuildConfig = (
   reportHandle: null,
   eulaPolicy: 'DefaultOn',
   localBlockPolicy: 'DefaultOn',
+  globalBlockPolicy: 'DefaultOn',
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,
