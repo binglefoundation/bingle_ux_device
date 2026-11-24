@@ -9,5 +9,7 @@
   "content_filter_policy": "DefaultOn",
   "reporting_policy": "DefaultOn",
   "eula_policy": "DefaultOn",
-  "local_block_policy": "DefaultOn"
+  "local_block_policy": "DefaultOn",
+  "ip_family": "auto",
+  "ip_family_control": "show"
 }

@@ -38,6 +38,8 @@ const withGuidelinesUrl = (
       iosBundleId: null,
       registrarUrl: null,
       buildNumber,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
 
 const BASE_VERSION = {

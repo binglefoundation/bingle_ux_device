@@ -26,7 +26,11 @@ import {
 } from './messagingSettings';
 import { appRecordStore, type AppRecords } from './appRecords';
 import { prepareDeviceStorage } from './deviceStorage';
-import { loadApplicationBuildConfig } from './applicationBuildConfig';
+import {
+  type IpFamily,
+  loadApplicationBuildConfig,
+} from './applicationBuildConfig';
+import { getEffectiveIpFamily } from './ipFamily';
 import { isUnread, ReadStateStore, sanitizeReadState } from './readState';
 
 // Re-exported so screens can type against the engine's runtime messaging
@@ -284,6 +288,13 @@ export interface BingleClient {
    * screen to render live state. */
   getMessagingSettings(): Promise<MessagingSettings>;
 }
+
+// `ip_family` (bingle_rust #494) is not yet in the published
+// react-native-bingle-jsi's BingleJsiConfig. Remove this extension once the jsi
+// release that carries it is installed, and type the config as BingleJsiConfig.
+type BingleJsiConfigWithIpFamily = BingleJsiConfig & {
+  ip_family?: IpFamily | null;
+};
 
 const defaultConfig: Partial<BingleJsiConfig> = {
   handle: null,
@@ -706,8 +717,12 @@ async function _initialize() {
   // defaults and applySavedMessaging applies them before anything runs (#196).
   const messaging = await getEffectiveMessaging(selectedNetwork, {});
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
+  // The IP families the engine binds at start (#208): the build's value, or
+  // the user's saved choice where the build shows the control. After
+  // prepareDeviceStorage, since the choice is kept in device_only/.
+  const ipFamily = await getEffectiveIpFamily(selectedNetwork);
 
-  const config: BingleJsiConfig = {
+  const config: BingleJsiConfigWithIpFamily = {
     ...defaultConfig,
     stun_servers_file: stunServersFile,
     node_file: nodeFile,
@@ -718,7 +733,8 @@ async function _initialize() {
     store_and_forward_receive: sfGates.receive,
     store_and_forward_poll_interval_secs:
       messaging.storeAndForwardPollIntervalSecs,
-  } as BingleJsiConfig;
+    ip_family: ipFamily.value,
+  } as BingleJsiConfigWithIpFamily;
 
   // Forward backend log messages to the JS console via native events. Once per
   // JavaScript runtime: deleting the account initialises again (#45), and a

@@ -121,6 +121,8 @@ const developmentBuildConfig = (
   iosBundleId: null,
   registrarUrl: null,
   buildNumber: null,
+  ipFamily: 'auto',
+  ipFamilyControl: 'hide',
   ...over,
 });
 
