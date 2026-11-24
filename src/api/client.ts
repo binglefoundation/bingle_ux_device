@@ -216,6 +216,9 @@ export interface BingleClient {
   sendMessageToHandle(handle: string, text: string): Promise<void>;
   queueMessage(handle: string, text: string): Promise<void>;
   networkAvailable(forceRecheck: boolean): Promise<boolean>;
+  /** Whether a read of the Algorand node has succeeded this session (issue
+   * #204), so the app is online even while the P2P transport has no route. */
+  algorandReachable(): Promise<boolean>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
   handleLookupPartial(
     handle: string,
@@ -604,8 +607,44 @@ function getLegacyStateFilePath() {
   return `${getStateDir()}/bingle_state.json`;
 }
 
+// The STUN servers come from the default list built into the native core
+// (bingle_rust #496: Cloudflare, Google and Twilio by hostname, resolved in both
+// address families, so they work on an IPv6-only NAT64 network). A release
+// build passes no `stun_servers_file` (issue #204). The bundled stunservers.txt
+// remains only as a developer override, for example a LocalNet STUN server: a
+// development build passes it when it lists at least one server, and the core
+// falls back to its default list when it doesn't. The file stays in the iOS
+// bundle and the Android assets until a native change removes those entries.
+async function developerStunServersFile(): Promise<string | null> {
+  if (!__DEV__) {
+    return null;
+  }
+  const path =
+    Platform.OS === 'ios'
+      ? `${RNFS.MainBundlePath}/stunservers.txt`
+      : `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
+  try {
+    if (Platform.OS !== 'ios') {
+      // Copied every start, so an edited override replaces an earlier copy.
+      await RNFS.copyFileAssets('stunservers.txt', path);
+    }
+    const text = await RNFS.readFile(path, 'utf8');
+    return listsStunServer(text) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+// Whether a stunservers.txt lists a server: a line that is neither blank nor a
+// `#` comment.
+export function listsStunServer(text: string): boolean {
+  return text.split(/\r?\n/).some(line => {
+    const trimmed = line.trim();
+    return trimmed.length > 0 && !trimmed.startsWith('#');
+  });
+}
+
 async function _initialize() {
-  let stunServersFile: string;
   let nodeFile: string;
 
   // Canonical, network-agnostic node config filename. The deploy scripts
@@ -615,19 +654,14 @@ async function _initialize() {
   // the file is the source of truth for the UI indicator (see getNetwork) and
   // now also selects the per-network state file below.
   if (Platform.OS === 'ios') {
-    stunServersFile = `${RNFS.MainBundlePath}/stunservers.txt`;
     nodeFile = `${RNFS.MainBundlePath}/nodely_node.json`;
   } else {
-    stunServersFile = `${RNFS.DocumentDirectoryPath}/stunservers.txt`;
     nodeFile = `${RNFS.DocumentDirectoryPath}/nodely_node.json`;
 
     // Copy from assets to DocumentDirectoryPath on Android. The node file is
     // copied unconditionally so a re-deploy that switches network is picked up
     // rather than leaving a stale copy in place.
     try {
-      if (!(await RNFS.exists(stunServersFile))) {
-        await RNFS.copyFileAssets('stunservers.txt', stunServersFile);
-      }
       await RNFS.copyFileAssets('nodely_node.json', nodeFile);
     } catch (e) {
       console.error('Failed to prepare config files on Android:', e);
@@ -709,7 +743,7 @@ async function _initialize() {
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
-    stun_servers_file: stunServersFile,
+    stun_servers_file: await developerStunServersFile(),
     node_file: nodeFile,
     local: localStateFile,
     notify_gateway_url: messaging.notifyGatewayUrl,
@@ -1490,6 +1524,23 @@ class JsiBingleClient implements BingleClient {
   async networkAvailable(forceRecheck: boolean) {
     await ensureInitialized();
     return BingleJsi.networkAvailable(forceRecheck);
+  }
+
+  // Whether the Algorand node has answered this session (issue #204). The
+  // engine's keypair status is a fresh account read for an unfunded or funded
+  // account, and for an active one a memo set by a read earlier in the session;
+  // during a node outage it is the last-known status flagged `stale`, or a
+  // NoBlockchain error. No keypair means nothing was read.
+  async algorandReachable() {
+    await ensureInitialized();
+    try {
+      const resp = await BingleJsi.keypairStatus();
+      // Compared as a string: the engine's status values are strings, and the
+      // enum is not available everywhere (the Jest mock leaves it out).
+      return String(resp.status) !== 'None' && resp.stale !== true;
+    } catch {
+      return false;
+    }
   }
 
   async handleLookup(handle: string) {
