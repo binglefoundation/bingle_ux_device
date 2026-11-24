@@ -22,6 +22,7 @@ const config = (localBlockPolicy: ApplicationBuildConfig['localBlockPolicy']) =>
       reportHandle: null,
       eulaPolicy: 'On',
       localBlockPolicy,
+      globalBlockPolicy: 'On',
       communityGuidelinesUrl: null,
       iosBundleId: null,
       registrarUrl: null,
