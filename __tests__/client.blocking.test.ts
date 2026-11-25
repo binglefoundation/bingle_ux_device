@@ -171,6 +171,28 @@ describe('client blocking', () => {
     ).toEqual(['carol']);
   });
 
+  // The engine keeps a moderator-blocked user in getContacts(), and every
+  // contact gets a conversation row, so the contact itself must be dropped too.
+  it('drops a moderator-blocked contact with no messages from the conversation list', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+      { handle: 'carol', id: 'CAROL_ADDR' },
+    ]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([]);
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+  });
+
   it('leaves moderator blocks out of the Settings blocked list', async () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.getBlockedContacts.mockResolvedValue([]);

@@ -488,10 +488,15 @@ async function getMessagesSnapshot() {
           const fromBlocked = (m: NativeStoredMessage) =>
             blockedKeys.has(engineHandleKey(m.sender_handle)) ||
             m.recipient_handles.some(h => blockedKeys.has(engineHandleKey(h)));
+          // The conversation list also makes a row for every contact. The
+          // engine moves a self-blocked contact out of getContacts(), but a
+          // moderator-blocked one stays there, so drop it here as well.
           return {
             all: (all as NativeStoredMessage[]).filter(m => !fromBlocked(m)),
             status,
-            contacts,
+            contacts: contacts.filter(
+              c => !blockedKeys.has(engineHandleKey(c.handle)),
+            ),
           };
         }
 
