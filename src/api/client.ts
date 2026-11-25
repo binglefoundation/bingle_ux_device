@@ -466,17 +466,24 @@ async function getMessagesSnapshot() {
 
       let snapshotVersion = messageEventVersion;
       while (true) {
-        const [all, status, contacts, blocked] = await Promise.all([
-          BingleJsi.getMessages(),
-          BingleJsi.keypairStatus(),
-          BingleJsi.getContacts(),
-          BingleJsi.getBlockedContacts(),
-        ]);
+        const [all, status, contacts, blocked, moderatorBlocked] =
+          await Promise.all([
+            BingleJsi.getMessages(),
+            BingleJsi.keypairStatus(),
+            BingleJsi.getContacts(),
+            BingleJsi.getBlockedContacts(),
+            // Contacts a moderator has blocked on-chain (#214, bingle_rust
+            // #533); empty when the global blocklist is off.
+            BingleJsi.getModeratorBlockedContacts(),
+          ]);
 
         if (snapshotVersion === messageEventVersion) {
-          // Messages stored before a block (issue #34) stay on disk; hide them.
+          // Messages stored before a block stay on disk; hide them, whether
+          // the user blocked the sender (issue #34) or a moderator did (#214).
           const blockedKeys = new Set(
-            blocked.map(c => engineHandleKey(c.handle)),
+            [...blocked, ...moderatorBlocked].map(c =>
+              engineHandleKey(c.handle),
+            ),
           );
           const fromBlocked = (m: NativeStoredMessage) =>
             blockedKeys.has(engineHandleKey(m.sender_handle)) ||

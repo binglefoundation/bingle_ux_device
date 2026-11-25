@@ -102,4 +102,82 @@ describe('client blocking', () => {
     ).toEqual(['carol']);
     await expect(client.getMessages('bobx')).resolves.toEqual([]);
   });
+
+  // A moderator's on-chain block (#214, bingle_rust #533) hides the same way.
+  it('hides conversations and messages with a contact a moderator has blocked', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([
+      {
+        id: 'm1',
+        sender_handle: 'mallory',
+        recipient_handles: ['me'],
+        timestamp: 1_000,
+        text: 'from blocked mallory',
+      },
+      {
+        id: 'm2',
+        sender_handle: 'me',
+        recipient_handles: ['mallory'],
+        timestamp: 2_000,
+        text: 'to blocked mallory',
+      },
+      {
+        id: 'c1',
+        sender_handle: 'carol',
+        recipient_handles: ['me'],
+        timestamp: 3_000,
+        text: 'hi from carol',
+      },
+    ]);
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+    await expect(client.getMessages('mallory')).resolves.toEqual([]);
+  });
+
+  it('hides both kinds of block together', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue(
+      ['bob', 'mallory', 'carol'].map((sender, i) => ({
+        id: `m${i}`,
+        sender_handle: sender,
+        recipient_handles: ['me'],
+        timestamp: 1_000 * (i + 1),
+        text: `from ${sender}`,
+      })),
+    );
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+  });
+
+  it('leaves moderator blocks out of the Settings blocked list', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.getBlockedContacts()).resolves.toEqual([]);
+  });
 });
