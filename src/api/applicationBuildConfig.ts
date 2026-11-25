@@ -86,6 +86,10 @@ export interface ApplicationBuildConfig {
   // Build-time policy for self-service blocking (issue #34). On/off only, like
   // reportingPolicy.
   localBlockPolicy: MessagingPolicy;
+  // Build-time policy for the moderator blocklist (bingle_rust #95): when on,
+  // the engine drops messages from a sender a moderator has blocked on chain
+  // (the DApp's blocked_user bit). On/off only, like reportingPolicy.
+  globalBlockPolicy: MessagingPolicy;
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)
   communityGuidelinesUrl: string | null;
@@ -118,6 +122,7 @@ const DORMANT: ApplicationBuildConfig = {
   reportHandle: null,
   eulaPolicy: 'On',
   localBlockPolicy: 'On',
+  globalBlockPolicy: 'On',
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,
@@ -180,6 +185,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       report_handle?: unknown;
       eula_policy?: unknown;
       local_block_policy?: unknown;
+      global_block_policy?: unknown;
       community_guidelines_url?: unknown;
       ios_bundle_id?: unknown;
       registrar_url?: unknown;
@@ -212,6 +218,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       reportHandle: parseNullableString(parsed.report_handle),
       eulaPolicy: parsePolicy(parsed.eula_policy, 'On'),
       localBlockPolicy: parsePolicy(parsed.local_block_policy, 'On'),
+      globalBlockPolicy: parsePolicy(parsed.global_block_policy, 'On'),
       communityGuidelinesUrl: parseNullableString(
         parsed.community_guidelines_url,
       ),

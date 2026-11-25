@@ -102,4 +102,170 @@ describe('client blocking', () => {
     ).toEqual(['carol']);
     await expect(client.getMessages('bobx')).resolves.toEqual([]);
   });
+
+  // A moderator's on-chain block (#214, bingle_rust #533) hides the same way.
+  it('hides conversations and messages with a contact a moderator has blocked', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([
+      {
+        id: 'm1',
+        sender_handle: 'mallory',
+        recipient_handles: ['me'],
+        timestamp: 1_000,
+        text: 'from blocked mallory',
+      },
+      {
+        id: 'm2',
+        sender_handle: 'me',
+        recipient_handles: ['mallory'],
+        timestamp: 2_000,
+        text: 'to blocked mallory',
+      },
+      {
+        id: 'c1',
+        sender_handle: 'carol',
+        recipient_handles: ['me'],
+        timestamp: 3_000,
+        text: 'hi from carol',
+      },
+    ]);
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+    await expect(client.getMessages('mallory')).resolves.toEqual([]);
+  });
+
+  it('hides both kinds of block together', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue(
+      ['bob', 'mallory', 'carol'].map((sender, i) => ({
+        id: `m${i}`,
+        sender_handle: sender,
+        recipient_handles: ['me'],
+        timestamp: 1_000 * (i + 1),
+        text: `from ${sender}`,
+      })),
+    );
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+  });
+
+  // The engine keeps a moderator-blocked user in getContacts(), and every
+  // contact gets a conversation row, so the contact itself must be dropped too.
+  it('drops a moderator-blocked contact with no messages from the conversation list', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+      { handle: 'carol', id: 'CAROL_ADDR' },
+    ]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.getMessages.mockResolvedValue([]);
+
+    const conversations = await client.getConversations();
+    expect(
+      conversations.map(
+        (c: { contact: { handle: string } }) => c.contact.handle,
+      ),
+    ).toEqual(['carol']);
+  });
+
+  it('leaves moderator blocks out of the Settings blocked list', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.getBlockedContacts()).resolves.toEqual([]);
+  });
+
+  // #214: a blocked user is invisible: not suggested, not found by search, and
+  // can't be messaged.
+  it('leaves a moderator-blocked user out of contacts', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+      { handle: 'carol', id: 'CAROL_ADDR' },
+    ]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    const contacts = await client.getContacts();
+    expect(contacts.map((c: { handle: string }) => c.handle)).toEqual([
+      'carol',
+    ]);
+  });
+
+  it('leaves blocked users out of handle search', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.handleLookupMatches.mockResolvedValue([
+      { id: 'BOB_ADDR', canonical_handle: 'bob', exact: false },
+      { id: 'MALLORY_ADDR', canonical_handle: 'Mallory', exact: false },
+      { id: 'BOBBY_ADDR', canonical_handle: 'bobby', exact: false },
+    ]);
+
+    const matches = await client.handleLookupMatches('bo');
+    expect(
+      matches.map((m: { canonicalHandle: string }) => m.canonicalHandle),
+    ).toEqual(['bobby']);
+  });
+
+  it('reports both kinds of block from isBlocked', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.isBlocked('bob')).resolves.toBe(true);
+    await expect(client.isBlocked('@Mallory')).resolves.toBe(true);
+    await expect(client.isBlocked('carol')).resolves.toBe(false);
+  });
+
+  it("won't queue a message to a blocked user", async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.queueMessage('mallory', 'hi')).rejects.toThrow(
+      'blocked',
+    );
+    expect(BingleJsi.queueMessage).not.toHaveBeenCalled();
+  });
 });

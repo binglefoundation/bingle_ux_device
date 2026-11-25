@@ -20,7 +20,7 @@ describe('client messaging config (issues #18 / #52)', () => {
     storeAndForwardPollIntervalSecs: 600,
   };
 
-  const setup = () => {
+  const setup = (overrides: Record<string, unknown> = {}) => {
     jest.resetModules();
     const existing = new Set([
       STATE_DIR,
@@ -47,7 +47,10 @@ describe('client messaging config (issues #18 / #52)', () => {
     // bundled application_build_config.json; the effective settings (no user
     // pref stored) should thread these values into the config.
     jest.doMock('../src/api/applicationBuildConfig', () => ({
-      loadApplicationBuildConfig: jest.fn(async () => BUILD_CONFIG),
+      loadApplicationBuildConfig: jest.fn(async () => ({
+        ...BUILD_CONFIG,
+        ...overrides,
+      })),
     }));
 
     const { initBingleJsi } = require('react-native-bingle-jsi');
@@ -81,4 +84,20 @@ describe('client messaging config (issues #18 / #52)', () => {
 
     expect(initBingleJsi.mock.calls[0][0].send_pending_messages).toBe(true);
   });
+
+  it.each([
+    ['On', true],
+    ['DefaultOn', true],
+    ['Off', false],
+    ['DefaultOff', false],
+  ])(
+    'turns the moderator blocklist on from globalBlockPolicy %s (bingle_rust #95)',
+    async (globalBlockPolicy, enabled) => {
+      const { client, initBingleJsi } = setup({ globalBlockPolicy });
+
+      await client.getNatType();
+
+      expect(initBingleJsi.mock.calls[0][0].enable_global_block).toBe(enabled);
+    },
+  );
 });
