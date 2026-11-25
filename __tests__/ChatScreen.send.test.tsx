@@ -220,4 +220,23 @@ describe('ChatScreen send (always queued, #43)', () => {
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
+
+  // #214: a chat opened before the block was found can't send to the user.
+  it('refuses to send to a blocked user', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest.spyOn(client, 'isBlocked').mockResolvedValue(true);
+
+    const testRenderer = await renderChat();
+    await send(testRenderer, 'hello');
+
+    expect(client.isBlocked).toHaveBeenCalledWith('bob');
+    expect(client.queueMessage).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Message not sent',
+      "This user can't be messaged.",
+    );
+    expect(mockShowBoundary).not.toHaveBeenCalled();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
 });

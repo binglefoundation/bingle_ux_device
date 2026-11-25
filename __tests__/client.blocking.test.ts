@@ -202,4 +202,70 @@ describe('client blocking', () => {
 
     await expect(client.getBlockedContacts()).resolves.toEqual([]);
   });
+
+  // #214: a blocked user is invisible: not suggested, not found by search, and
+  // can't be messaged.
+  it('leaves a moderator-blocked user out of contacts', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+      { handle: 'carol', id: 'CAROL_ADDR' },
+    ]);
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    const contacts = await client.getContacts();
+    expect(contacts.map((c: { handle: string }) => c.handle)).toEqual([
+      'carol',
+    ]);
+  });
+
+  it('leaves blocked users out of handle search', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+    BingleJsi.handleLookupMatches.mockResolvedValue([
+      { id: 'BOB_ADDR', canonical_handle: 'bob', exact: false },
+      { id: 'MALLORY_ADDR', canonical_handle: 'Mallory', exact: false },
+      { id: 'BOBBY_ADDR', canonical_handle: 'bobby', exact: false },
+    ]);
+
+    const matches = await client.handleLookupMatches('bo');
+    expect(
+      matches.map((m: { canonicalHandle: string }) => m.canonicalHandle),
+    ).toEqual(['bobby']);
+  });
+
+  it('reports both kinds of block from isBlocked', async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([
+      { handle: 'bob', id: 'BOB_ADDR' },
+    ]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.isBlocked('bob')).resolves.toBe(true);
+    await expect(client.isBlocked('@Mallory')).resolves.toBe(true);
+    await expect(client.isBlocked('carol')).resolves.toBe(false);
+  });
+
+  it("won't queue a message to a blocked user", async () => {
+    const { client, BingleJsi } = loadClient();
+    BingleJsi.getBlockedContacts.mockResolvedValue([]);
+    BingleJsi.getModeratorBlockedContacts.mockResolvedValue([
+      { handle: 'mallory', id: 'MALLORY_ADDR' },
+    ]);
+
+    await expect(client.queueMessage('mallory', 'hi')).rejects.toThrow(
+      'blocked',
+    );
+    expect(BingleJsi.queueMessage).not.toHaveBeenCalled();
+  });
 });
