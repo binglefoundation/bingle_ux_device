@@ -456,6 +456,13 @@ const ChatScreen = ({ route, navigation }: any) => {
     // it is encrypted and sent. A match is a hard block — nothing is sent or
     // queued, and the text stays in the composer so the user can edit it.
     try {
+      // A blocked user can't be messaged (#214). The chat may have been open
+      // before the block was found, so check again at send time.
+      if (await client.isBlocked(handle)) {
+        Alert.alert('Message not sent', "This user can't be messaged.");
+        setIsSending(false);
+        return;
+      }
       const net = await client.getNetwork().catch(() => null);
       const filter = await loadContentFilter(net);
       if (filter.check(textToSend).matched) {

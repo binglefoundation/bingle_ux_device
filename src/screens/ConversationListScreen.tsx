@@ -243,6 +243,11 @@ const ConversationListScreen = ({ navigation }: any) => {
   }
 
   const handleSelect = async (contact: Contact) => {
+    // A blocked user can't be messaged (#214); the list and search already
+    // hide them.
+    if (await client.isBlocked(contact.handle).catch(() => false)) {
+      return;
+    }
     try {
       // If we're starting a chat with someone not in our conversations/contacts,
       // adding them to contacts ensures they show up correctly.

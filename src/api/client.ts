@@ -198,6 +198,9 @@ export interface BingleClient {
   blockUser(handle: string, address: string | null): Promise<void>;
   unblockUser(id: string): Promise<void>;
   getBlockedContacts(): Promise<Contact[]>;
+  /** Whether the user, or a moderator (#214), has blocked this handle. A
+   *  blocked user can't be chosen to start a chat. */
+  isBlocked(handle: string): Promise<boolean>;
   getMessages(handle: string): Promise<Message[]>;
   getConversations(): Promise<Conversation[]>;
   /** Mark a conversation read up to now (issue #180). */
@@ -466,25 +469,28 @@ async function getMessagesSnapshot() {
 
       let snapshotVersion = messageEventVersion;
       while (true) {
-        const [all, status, contacts, blocked] = await Promise.all([
+        const [all, status, contacts, blockedKeys] = await Promise.all([
           BingleJsi.getMessages(),
           BingleJsi.keypairStatus(),
           BingleJsi.getContacts(),
-          BingleJsi.getBlockedContacts(),
+          blockedHandleKeys(),
         ]);
 
         if (snapshotVersion === messageEventVersion) {
-          // Messages stored before a block (issue #34) stay on disk; hide them.
-          const blockedKeys = new Set(
-            blocked.map(c => engineHandleKey(c.handle)),
-          );
+          // Messages stored before a block stay on disk; hide them, whether
+          // the user blocked the sender (issue #34) or a moderator did (#214).
           const fromBlocked = (m: NativeStoredMessage) =>
             blockedKeys.has(engineHandleKey(m.sender_handle)) ||
             m.recipient_handles.some(h => blockedKeys.has(engineHandleKey(h)));
+          // The conversation list also makes a row for every contact. The
+          // engine moves a self-blocked contact out of getContacts(), but a
+          // moderator-blocked one stays there, so drop it here as well.
           return {
             all: (all as NativeStoredMessage[]).filter(m => !fromBlocked(m)),
             status,
-            contacts,
+            contacts: contacts.filter(
+              c => !blockedKeys.has(engineHandleKey(c.handle)),
+            ),
           };
         }
 
@@ -550,6 +556,20 @@ function engineHandleKey(handle: string | null | undefined): string {
   return typeof handle === 'string'
     ? handle.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
     : '';
+}
+
+// Engine handle keys of users the app hides: the user's own blocks (issue
+// #34) and contacts a moderator has blocked on-chain (#214, bingle_rust #533;
+// none when the global blocklist is off). A blocked user is hidden from the
+// conversation list and search, and can't be messaged.
+async function blockedHandleKeys(): Promise<Set<string>> {
+  const [blocked, moderatorBlocked] = await Promise.all([
+    BingleJsi.getBlockedContacts(),
+    BingleJsi.getModeratorBlockedContacts(),
+  ]);
+  return new Set(
+    [...blocked, ...moderatorBlocked].map(c => engineHandleKey(c.handle)),
+  );
 }
 
 function toVersionInfo(resp: {
@@ -1197,12 +1217,24 @@ class JsiBingleClient implements BingleClient {
 
   async getContacts() {
     await ensureInitialized();
-    const contacts = await BingleJsi.getContacts();
-    return contacts.map(c => ({
-      id: c.id,
-      name: c.handle, // JsiContact doesn't have a 'name' field, using handle
-      handle: c.handle,
-    }));
+    // The engine already leaves out the user's own blocks; drop a moderator's
+    // blocks too, so New Message doesn't suggest them.
+    const [contacts, blockedKeys] = await Promise.all([
+      BingleJsi.getContacts(),
+      blockedHandleKeys(),
+    ]);
+    return contacts
+      .filter(c => !blockedKeys.has(engineHandleKey(c.handle)))
+      .map(c => ({
+        id: c.id,
+        name: c.handle, // JsiContact doesn't have a 'name' field, using handle
+        handle: c.handle,
+      }));
+  }
+
+  async isBlocked(handle: string) {
+    await ensureInitialized();
+    return (await blockedHandleKeys()).has(engineHandleKey(handle));
   }
 
   async addContact(contact: Omit<Contact, 'id'>) {
@@ -1485,6 +1517,10 @@ class JsiBingleClient implements BingleClient {
 
   async queueMessage(handle: string, text: string) {
     await ensureInitialized();
+    // Backstop for a screen that didn't check: a blocked user can't be messaged.
+    if ((await blockedHandleKeys()).has(engineHandleKey(handle))) {
+      throw new Error(`Can't message a blocked user: ${handle}`);
+    }
     console.log(`Queueing message to ${handle}: ${text}`);
     await BingleJsi.queueMessage([handle], text);
   }
@@ -1535,12 +1571,18 @@ class JsiBingleClient implements BingleClient {
   async handleLookupMatches(prefix: string, limit = HANDLE_SEARCH_LIMIT) {
     await ensureInitialized();
     try {
-      const matches = await BingleJsi.handleLookupMatches(prefix, limit);
-      return matches.map(m => ({
-        id: m.id,
-        canonicalHandle: m.canonical_handle,
-        exact: m.exact,
-      }));
+      const [matches, blockedKeys] = await Promise.all([
+        BingleJsi.handleLookupMatches(prefix, limit),
+        blockedHandleKeys(),
+      ]);
+      // A blocked user doesn't appear in search results.
+      return matches
+        .filter(m => !blockedKeys.has(engineHandleKey(m.canonical_handle)))
+        .map(m => ({
+          id: m.id,
+          canonicalHandle: m.canonical_handle,
+          exact: m.exact,
+        }));
     } catch (error: any) {
       if (error?.message?.includes('NoBlockchain')) {
         DeviceEventEmitter.emit('bingle:blockchainError');

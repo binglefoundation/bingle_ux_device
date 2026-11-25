@@ -110,6 +110,10 @@ const NewMessageScreen = ({ navigation }: any) => {
 
   const handleSelect = async (contact: Contact) => {
     try {
+      // A blocked user can't be messaged (#214); search already hides them.
+      if (await client.isBlocked(contact.handle)) {
+        return;
+      }
       // Add to local contacts if not already present
       const allContacts = await client.getContacts();
       if (!allContacts.find(c => c.handle === contact.handle)) {
