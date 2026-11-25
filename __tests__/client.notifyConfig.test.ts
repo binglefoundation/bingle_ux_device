@@ -91,7 +91,7 @@ describe('client messaging config (issues #18 / #52)', () => {
     ['Off', false],
     ['DefaultOff', false],
   ])(
-    'turns the moderator blocklist on from globalBlockPolicy %s (bingle_rust #95)',
+    'builds the moderator blocklist at the globalBlockPolicy %s default (bingle_rust #95, #213)',
     async (globalBlockPolicy, enabled) => {
       const { client, initBingleJsi } = setup({ globalBlockPolicy });
 

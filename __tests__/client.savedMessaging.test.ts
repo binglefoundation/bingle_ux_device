@@ -14,10 +14,15 @@ describe('client saved messaging settings (#196)', () => {
     storeAndForwardPolicy: 'DefaultOff' as const,
     storeAndForwardControl: 'show' as const,
     contentFilterPolicy: 'DefaultOn' as const,
+    globalBlockPolicy: 'DefaultOn' as const,
     storeAndForwardPollIntervalSecs: null,
   };
 
-  const setup = (opts: { record?: string; legacy?: string }) => {
+  const setup = (opts: {
+    record?: string;
+    legacy?: string;
+    globalBlockPolicy?: string;
+  }) => {
     jest.resetModules();
     const files = new Map<string, string>();
     if (opts.legacy !== undefined) {
@@ -52,7 +57,12 @@ describe('client saved messaging settings (#196)', () => {
       copyFile: jest.fn(async () => undefined),
     }));
     jest.doMock('../src/api/applicationBuildConfig', () => ({
-      loadApplicationBuildConfig: jest.fn(async () => BUILD_CONFIG),
+      loadApplicationBuildConfig: jest.fn(async () => ({
+        ...BUILD_CONFIG,
+        ...(opts.globalBlockPolicy
+          ? { globalBlockPolicy: opts.globalBlockPolicy }
+          : {}),
+      })),
     }));
     jest.doMock('../src/api/deviceStorage', () => ({
       prepareDeviceStorage: jest.fn(async () => undefined),
@@ -62,9 +72,6 @@ describe('client saved messaging settings (#196)', () => {
 
     const jsi = require('react-native-bingle-jsi');
     let record: string | null = opts.record ?? null;
-    jsi.initBingleJsi.mockImplementation(async () => {
-      events.push('initBingleJsi');
-    });
     // Like the iOS bridge, a missing record resolves as undefined.
     jsi.BingleJsi.appRecord.mockImplementation(async (name: string) =>
       name === 'messaging_settings' && record !== null ? record : undefined,
@@ -81,6 +88,25 @@ describe('client saved messaging settings (#196)', () => {
     );
     jsi.BingleJsi.setNotify = jest.fn(async (enabled: boolean) => {
       events.push(`setNotify ${enabled}`);
+    });
+    // The engine reports the blocklist state init built, then each switch.
+    let globalBlock: boolean | null = null;
+    jsi.initBingleJsi.mockImplementation(
+      async (config: { enable_global_block?: boolean | null }) => {
+        events.push('initBingleJsi');
+        globalBlock = config.enable_global_block ?? null;
+      },
+    );
+    jsi.BingleJsi.messagingSettings = jest.fn(async () => ({
+      store_and_forward_send: false,
+      store_and_forward_receive: false,
+      notify_on_giveup: false,
+      notify_gateway_url: null,
+      global_block: globalBlock,
+    }));
+    jsi.BingleJsi.setGlobalBlock = jest.fn(async (enabled: boolean) => {
+      events.push(`setGlobalBlock ${enabled}`);
+      globalBlock = enabled;
     });
     const { client } = require('../src/api/client');
     return { client, jsi, events, files, record: () => record };
@@ -126,5 +152,82 @@ describe('client saved messaging settings (#196)', () => {
       'setStoreAndForward false false',
       'setNotify true',
     ]);
+  });
+
+  describe('moderator blocklist (#213)', () => {
+    it('starts with the policy default and applies a saved choice to turn it off', async () => {
+      const { client, jsi, events } = setup({
+        record: JSON.stringify({ globalBlock: false }),
+      });
+
+      await client.getNatType();
+
+      expect(jsi.initBingleJsi.mock.calls[0][0].enable_global_block).toBe(true);
+      expect(events).toEqual([
+        'initBingleJsi',
+        'setStoreAndForward false false',
+        'setNotify true',
+        'setGlobalBlock false',
+      ]);
+    });
+
+    it('applies a saved choice to turn it on under DefaultOff', async () => {
+      const { client, jsi, events } = setup({
+        record: JSON.stringify({ globalBlock: true }),
+        globalBlockPolicy: 'DefaultOff',
+      });
+
+      await client.getNatType();
+
+      expect(jsi.initBingleJsi.mock.calls[0][0].enable_global_block).toBe(
+        false,
+      );
+      expect(events).toContain('setGlobalBlock true');
+    });
+
+    it('leaves it alone when the saved choice matches the default', async () => {
+      const { client, jsi } = setup({
+        record: JSON.stringify({ globalBlock: true }),
+      });
+
+      await client.getNatType();
+
+      expect(jsi.BingleJsi.setGlobalBlock).not.toHaveBeenCalled();
+    });
+
+    it('ignores a saved choice when the build locks it', async () => {
+      const { client, jsi } = setup({
+        record: JSON.stringify({ globalBlock: false }),
+        globalBlockPolicy: 'On',
+      });
+
+      await client.getNatType();
+
+      expect(jsi.initBingleJsi.mock.calls[0][0].enable_global_block).toBe(true);
+      expect(jsi.BingleJsi.setGlobalBlock).not.toHaveBeenCalled();
+    });
+
+    it('switches back when a reopened file holds no choice', async () => {
+      const { client, jsi, events } = setup({
+        record: JSON.stringify({ globalBlock: false }),
+      });
+      await client.getNatType();
+
+      await jsi.BingleJsi.setAppRecord('messaging_settings', '{}');
+      await client.reloadState();
+
+      expect(events.filter(e => e.startsWith('setGlobalBlock'))).toEqual([
+        'setGlobalBlock false',
+        'setGlobalBlock true',
+      ]);
+    });
+
+    it('switches the running engine from client.setGlobalBlock', async () => {
+      const { client, events } = setup({});
+
+      await client.setGlobalBlock(false);
+
+      expect(events[events.length - 1]).toBe('setGlobalBlock false');
+    });
   });
 });

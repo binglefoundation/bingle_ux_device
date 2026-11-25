@@ -16,6 +16,7 @@ const editableEffective: EffectiveMessaging = {
   notify: { value: false, editable: true },
   storeAndForward: { mode: 'none', editable: true, visible: true },
   contentFilter: { value: true, editable: true },
+  globalBlock: { value: true, editable: true },
   notifyGatewayUrl: 'https://gw.example',
   storeAndForwardPollIntervalSecs: null,
 };
@@ -24,6 +25,7 @@ const lockedEffective: EffectiveMessaging = {
   notify: { value: true, editable: false },
   storeAndForward: { mode: 'both', editable: false, visible: true },
   contentFilter: { value: true, editable: false },
+  globalBlock: { value: true, editable: false },
   notifyGatewayUrl: 'https://gw.example',
   storeAndForwardPollIntervalSecs: null,
 };
@@ -40,6 +42,14 @@ describe('SettingsScreen', () => {
     jest.spyOn(client, 'getNetwork').mockResolvedValue('mainnet');
     jest.spyOn(client, 'setNotify').mockResolvedValue(undefined);
     jest.spyOn(client, 'setStoreAndForward').mockResolvedValue(undefined);
+    jest.spyOn(client, 'setGlobalBlock').mockResolvedValue(undefined);
+    jest.spyOn(client, 'getMessagingSettings').mockResolvedValue({
+      store_and_forward_send: false,
+      store_and_forward_receive: false,
+      notify_on_giveup: false,
+      notify_gateway_url: null,
+      global_block: null,
+    });
     jest.spyOn(messaging, 'saveUserPrefs').mockResolvedValue(undefined);
     jest.spyOn(messaging, 'loadUserPrefs').mockResolvedValue({});
   });
@@ -244,6 +254,88 @@ describe('SettingsScreen', () => {
         testID: 'settings-content-filter-switch',
       }),
     ).toHaveLength(0);
+  });
+
+  describe('moderator blocklist (issue #213)', () => {
+    const globalBlockSwitch = (renderer: ReactTestRenderer.ReactTestRenderer) =>
+      renderer.root.findByProps({ testID: 'settings-global-block-switch' });
+
+    it('shows the switch, on by default, when the build lets the user change it', async () => {
+      const { renderer } = await render(editableEffective);
+
+      expect(globalBlockSwitch(renderer).props.value).toBe(true);
+      const text = renderer.root
+        .findAllByType(Text)
+        .map(node => node.props.children)
+        .flat()
+        .join(' ');
+      expect(text).toContain(
+        'Hide messages from users a moderator has blocked',
+      );
+    });
+
+    it('omits the switch when the build locks it', async () => {
+      const { renderer } = await render(lockedEffective);
+
+      expect(
+        renderer.root.findAllByProps({
+          testID: 'settings-global-block-switch',
+        }),
+      ).toHaveLength(0);
+      expect(client.getMessagingSettings).not.toHaveBeenCalled();
+    });
+
+    it("renders the engine's live state when it reports one", async () => {
+      (client.getMessagingSettings as jest.Mock).mockResolvedValue({
+        store_and_forward_send: false,
+        store_and_forward_receive: false,
+        notify_on_giveup: false,
+        notify_gateway_url: null,
+        global_block: false,
+      });
+      const { renderer } = await render(editableEffective);
+
+      expect(globalBlockSwitch(renderer).props.value).toBe(false);
+    });
+
+    it('switches the engine and saves the choice in the messaging record', async () => {
+      (messaging.loadUserPrefs as jest.Mock).mockResolvedValue({
+        contentFilter: false,
+      });
+      const { renderer } = await render(editableEffective);
+
+      await ReactTestRenderer.act(async () => {
+        globalBlockSwitch(renderer).props.onValueChange(false);
+      });
+      await flush();
+
+      expect(client.setGlobalBlock).toHaveBeenCalledWith(false);
+      expect(messaging.saveUserPrefs).toHaveBeenCalledWith('mainnet', {
+        contentFilter: false,
+        globalBlock: false,
+      });
+      expect(globalBlockSwitch(renderer).props.value).toBe(false);
+    });
+
+    it('restores the saved choice and the switch when the engine refuses', async () => {
+      (client.setGlobalBlock as jest.Mock).mockRejectedValue(
+        new Error('no blocklist'),
+      );
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { renderer } = await render(editableEffective);
+
+      await ReactTestRenderer.act(async () => {
+        globalBlockSwitch(renderer).props.onValueChange(false);
+      });
+      await flush();
+
+      expect(messaging.saveUserPrefs).toHaveBeenLastCalledWith('mainnet', {});
+      expect(globalBlockSwitch(renderer).props.value).toBe(true);
+      expect(
+        renderer.root.findByProps({ testID: 'settings-error' }).props.children,
+      ).toBe('Could not apply that change. Please try again.');
+      warn.mockRestore();
+    });
   });
 
   it('lists blocked users and unblocks after confirmation', async () => {

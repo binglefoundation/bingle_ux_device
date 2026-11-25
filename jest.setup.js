@@ -128,6 +128,7 @@ jest.mock('react-native-bingle-jsi', () => ({
     backgrounding: jest.fn(async () => undefined),
     setStoreAndForward: jest.fn(async () => undefined),
     setNotify: jest.fn(async () => undefined),
+    setGlobalBlock: jest.fn(async () => undefined),
     // Key storage (bingle_rust #385, #466) and the sealed state file (#459).
     keyStorageStatus: jest.fn(async () => ({
       backend: 'keychain',
@@ -164,6 +165,7 @@ jest.mock('react-native-bingle-jsi', () => ({
       store_and_forward_receive: false,
       notify_on_giveup: false,
       notify_gateway_url: null,
+      global_block: true,
     })),
   },
   BingleJsiError: MockBingleJsiError,
