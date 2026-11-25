@@ -27,11 +27,13 @@ var binglePendingNudgeTap = false
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-  var window: UIWindow?
-
   var reactNativeDelegate: ReactNativeDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
 
+  // The app uses the UIScene lifecycle (Info.plist UIApplicationSceneManifest):
+  // apps built with the iOS 27 SDK that don't adopt it are stopped at launch on
+  // iOS 27. AppDelegate builds the React Native factory here, and SceneDelegate
+  // creates the window and starts React Native in it.
   func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
@@ -42,14 +44,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     reactNativeDelegate = delegate
     reactNativeFactory = factory
-
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "bingle_ux",
-      in: window,
-      launchOptions: launchOptions
-    )
 
     // Present nudge banners while the app is foregrounded (eases testing; the
     // tap-handling foreground flow is #12). Permission is requested from JS
@@ -109,6 +103,35 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
       )
     }
     completionHandler()
+  }
+}
+
+// Creates the app's single window when UIKit connects its scene, and starts
+// React Native in it with the factory AppDelegate built. Kept in this file so
+// the Xcode project needs no new source entry.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate,
+          let factory = appDelegate.reactNativeFactory else {
+      NSLog("[scene] no window scene or React Native factory; not starting")
+      return
+    }
+
+    let window = UIWindow(windowScene: windowScene)
+    self.window = window
+
+    factory.startReactNative(
+      withModuleName: "bingle_ux",
+      in: window,
+      launchOptions: nil
+    )
   }
 }
 

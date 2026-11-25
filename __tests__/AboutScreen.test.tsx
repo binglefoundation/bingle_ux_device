@@ -34,6 +34,7 @@ const withGuidelinesUrl = (
       reportHandle: null,
       eulaPolicy: 'On',
       localBlockPolicy: 'On',
+      globalBlockPolicy: 'On',
       communityGuidelinesUrl: url,
       iosBundleId: null,
       registrarUrl: null,

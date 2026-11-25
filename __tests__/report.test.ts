@@ -190,6 +190,7 @@ describe('report', () => {
           reportHandle: 'bingle_reports',
           eulaPolicy: 'On',
           localBlockPolicy: 'On',
+          globalBlockPolicy: 'On',
           communityGuidelinesUrl: null,
           iosBundleId: null,
           registrarUrl: null,

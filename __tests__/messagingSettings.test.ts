@@ -25,6 +25,7 @@ const buildConfig = (
   reportHandle: null,
   eulaPolicy: 'On',
   localBlockPolicy: 'On',
+  globalBlockPolicy: 'On',
   communityGuidelinesUrl: null,
   iosBundleId: null,
   registrarUrl: null,

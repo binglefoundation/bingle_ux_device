@@ -61,6 +61,7 @@ jest.mock('react-native-bingle-jsi', () => ({
     blockContact: jest.fn(async () => undefined),
     unblockContact: jest.fn(async () => undefined),
     getBlockedContacts: jest.fn(async () => []),
+    getModeratorBlockedContacts: jest.fn(async () => []),
     getMessages: jest.fn(async () => []),
     sendMessageToId: jest.fn(async () => undefined),
     sendMessageToHandle: jest.fn(async () => undefined),
