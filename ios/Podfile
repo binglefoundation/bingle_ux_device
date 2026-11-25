@@ -46,9 +46,17 @@ target 'bingle_ux' do
     # modules can't recognize ("Explicit modules is enabled but the compiler
     # was not recognized"). ccache and explicit modules don't compose, so turn
     # explicit modules off for the Pods targets.
+    #
+    # Xcode 27 refuses an iOS deployment target below 15.0, and some pods still
+    # declare older ones (react-native-svg's RNSVGFilters says 12.4). Raise any
+    # pod below the app's minimum up to it; the app can't run lower anyway.
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
         config.build_settings['CLANG_ENABLE_EXPLICIT_MODULES'] = 'NO'
+        pod_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if pod_target && Gem::Version.new(pod_target) < Gem::Version.new(min_ios_version_supported)
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
+        end
       end
     end
   end
