@@ -1,11 +1,11 @@
-# Default STUN servers used by docker_start.sh and CLI when provided via --stun-servers-file
-# These mirror the servers referenced in tests/stun/stun_live_udp_mux.rs
-# You can replace or extend this list as needed. Hostnames are supported.
-
-# stun.l.google.com:19302
-74.125.250.129:19302
-# stun.freeswitch.org:3478
-143.198.60.79:3478
-# stun.2talk.co.nz:3478
-27.111.14.93:3478
-
+# Developer override for the STUN servers (issue #204). Leave it listing no
+# servers: the native core then uses its built-in default list (bingle_rust
+# #496), which names the servers by hostname so they resolve on IPv4,
+# dual-stack and IPv6-only (NAT64) networks.
+#
+# Only a development build reads this file, and only when it lists at least one
+# server; a release build never passes it. To point a development build at a
+# LocalNet STUN server, add one host:port per line, for example:
+#
+# 192.168.1.20:3478
+# stun.cloudflare.com:3478

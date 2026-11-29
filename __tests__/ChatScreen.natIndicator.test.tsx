@@ -31,6 +31,7 @@ describe('ChatScreen NAT indicator during an outage', () => {
       handle: 'me',
     });
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
+    jest.spyOn(client, 'algorandReachable').mockResolvedValue(false);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest
       .spyOn(report, 'getReportingConfig')
@@ -71,6 +72,36 @@ describe('ChatScreen NAT indicator during an outage', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
+  // Issue #204: on an IPv6-only (NAT64) network STUN can fail while the
+  // Algorand node still answers; that is not an outage.
+  it('keeps Unknown when the transport has no route but an Algorand read succeeded', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
+    (client.networkAvailable as jest.Mock).mockResolvedValue(false);
+    (client.algorandReachable as jest.Mock).mockResolvedValue(true);
+
+    const testRenderer = await renderChat();
+
+    expect(client.algorandReachable).toHaveBeenCalled();
+    expect(natType(testRenderer)).toBe('Unknown');
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  it('shows NoConnection when the Algorand probe rejects too', async () => {
+    jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
+    (client.networkAvailable as jest.Mock).mockResolvedValue(false);
+    (client.algorandReachable as jest.Mock).mockRejectedValue(
+      new Error('NoBlockchain'),
+    );
+
+    const testRenderer = await renderChat();
+
+    expect(natType(testRenderer)).toBe('NoConnection');
+    expect(mockShowBoundary).not.toHaveBeenCalled();
+
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
   it('keeps Unknown when NAT is Unknown but the transport is reachable (cold start)', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
     (client.networkAvailable as jest.Mock).mockResolvedValue(true);
@@ -78,6 +109,7 @@ describe('ChatScreen NAT indicator during an outage', () => {
     const testRenderer = await renderChat();
 
     expect(natType(testRenderer)).toBe('Unknown');
+    expect(client.algorandReachable).not.toHaveBeenCalled();
 
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
