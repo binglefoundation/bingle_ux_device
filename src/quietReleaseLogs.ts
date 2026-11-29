@@ -1,7 +1,7 @@
-// React Native 0.87 sends console output to the iOS system log in release
-// builds, marked public, so anything logged can be read from a connected
-// computer or a sysdiagnose. Drop everything below a warning there.
-// index.js imports this before anything else.
+// React Native 0.87 passes console output to the iOS system log in release
+// builds, marked public. Anything below an error is an info entry: kept in
+// memory only, but readable live from a connected computer. Drop everything
+// below a warning there. index.js imports this before anything else.
 export function quietReleaseLogs(isDev: boolean): void {
   if (isDev) {
     return;
