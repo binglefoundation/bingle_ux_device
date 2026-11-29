@@ -180,6 +180,22 @@ if pgrep -x "Xcode" > /dev/null; then
   echo ""
 fi
 
+# Show a simulator's screen. Xcode 27 replaces Simulator.app with DeviceHub.app, which
+# opens a given device through a devices:// link (as the React Native CLI does).
+open_simulator_app() {
+  local sim_id="$1"
+  [[ "$(uname)" == "Darwin" ]] || return 0
+  local developer_dir
+  developer_dir=$(xcode-select -p)
+  if [[ -d "$developer_dir/Applications/Simulator.app" ]]; then
+    open "$developer_dir/Applications/Simulator.app" --args -CurrentDeviceUDID "$sim_id"
+  elif [[ -d "$developer_dir/../Applications/DeviceHub.app" ]]; then
+    open "devices://device/open?id=$sim_id"
+  else
+    echo "Warning: found neither Simulator.app nor DeviceHub.app under $developer_dir; open the simulator by hand."
+  fi
+}
+
 # Ensure a simulator is booted and ready to avoid "Locked" errors
 echo "Ensuring iOS Simulator is booted and ready..."
 
@@ -199,10 +215,6 @@ if [[ -z "$BOOTED_SIM_ID" ]]; then
   if [[ -n "$TARGET_SIM_ID" ]]; then
     echo "Booting simulator $TARGET_SIM_ID..."
     xcrun simctl boot "$TARGET_SIM_ID" 2>/dev/null || true
-    # On macOS, this opens the Simulator app
-    if [[ "$(uname)" == "Darwin" ]]; then
-      open -a Simulator
-    fi
     BOOTED_SIM_ID="$TARGET_SIM_ID"
   fi
 fi
@@ -212,14 +224,12 @@ if [[ -n "$BOOTED_SIM_ID" ]]; then
   RUN_IOS_ARGS+=(--udid "$BOOTED_SIM_ID")
   
   # Ensure the simulator app is open
-  if [[ "$(uname)" == "Darwin" ]]; then
-    open -a Simulator
-  fi
+  open_simulator_app "$BOOTED_SIM_ID"
 
   # Check if it's locked (0 = unlocked, 1 = locked)
   LOCK_STATE=$(xcrun simctl spawn "$BOOTED_SIM_ID" notifyutil -g com.apple.springboard.lockstate 2>/dev/null | awk '{print $2}' || echo "0")
   if [ "$LOCK_STATE" = "1" ]; then
-    echo "⚠️  Warning: Simulator is LOCKED. Please unlock it manually in the Simulator app."
+    echo "⚠️  Warning: Simulator is LOCKED. Please unlock it manually in the Simulator app (DeviceHub on Xcode 27)."
     # Attempt to wake it up
     xcrun simctl openurl "$BOOTED_SIM_ID" "about:blank" 2>/dev/null || true
   fi
