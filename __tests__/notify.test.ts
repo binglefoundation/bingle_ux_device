@@ -241,3 +241,21 @@ describe('notify push registration', () => {
     });
   });
 });
+
+it('never logs the push token or the signed request', async () => {
+  globalThis.fetch = okFetch();
+  jsi.keypairStatus.mockResolvedValue({ handle: 'sam-secret-handle' });
+  jsi.buildNotifyRegisterRequest.mockResolvedValue(
+    builtBody('sam-secret-handle', 'secret-token', 'sandbox', BUNDLE_ID),
+  );
+  const spies = (['log', 'info', 'debug', 'warn', 'error'] as const).map(m =>
+    jest.spyOn(console, m).mockImplementation(() => undefined),
+  );
+  await registerPushToken('secret-token');
+  await syncPushRegistration('secret-token-2');
+  expect(globalThis.fetch).toHaveBeenCalled();
+  const logged = JSON.stringify(spies.map(spy => spy.mock.calls));
+  spies.forEach(spy => spy.mockRestore());
+  expect(logged).not.toContain('secret');
+  expect(logged).not.toContain('the-sig');
+});
