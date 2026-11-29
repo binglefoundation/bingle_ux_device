@@ -37,7 +37,7 @@ export function usePushRegistration(active: boolean): void {
     const subscription = emitter.addListener(
       'bingle:apnsToken',
       (event: { token: string }) => {
-        console.log('Received APNs token, will register:', event.token);
+        console.log('Received APNs token, will register');
         syncPushRegistration(event.token)
           .then(() => {
             console.log('Push registration successful');

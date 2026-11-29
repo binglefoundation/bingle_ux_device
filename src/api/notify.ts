@@ -155,7 +155,7 @@ async function postRegistration(registration: PushRegistration): Promise<void> {
   // The gateway expects no topic field at all when there's none.
   const { topic, ...rest } = body;
   const payload: RegisterEnvelope = topic ? { ...rest, topic } : rest;
-  console.log('Sending push registration request:', payload);
+  console.log('Sending push registration request');
   const response = await fetch(`${registration.gatewayUrl}/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -175,7 +175,7 @@ export async function registerPushToken(
   deviceToken: string,
   env?: ApnsEnv,
 ): Promise<void> {
-  console.log('Registering push token:', deviceToken);
+  console.log('Registering push token');
   const registration = await wantedRegistration(deviceToken, env);
   if (!registration) {
     return;
@@ -190,7 +190,7 @@ export async function syncPushRegistration(
   deviceToken: string,
   env?: ApnsEnv,
 ): Promise<boolean> {
-  console.log('Syncing push registration for token:', deviceToken);
+  console.log('Syncing push registration');
   const wanted = await wantedRegistration(deviceToken, env);
   if (!wanted) {
     return false;

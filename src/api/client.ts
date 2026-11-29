@@ -294,7 +294,8 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   relay: false,
   static_ip: null,
   stun_servers: null,
-  log_level: 'debug',
+  // Matches setLogCallback: whichever is installed first sets the level.
+  log_level: __DEV__ ? 'debug' : 'warn',
   app_id: null,
   asset_id: null,
   handle_cache_expiry_secs: null,
@@ -805,7 +806,8 @@ async function _initialize() {
         senderIdByHandle.set(senderHandle, senderId);
       }
 
-      console.log('[Bingle/Message]', event);
+      // Never log the event: it holds the message text and the sender.
+      console.log('[Bingle/Message] received');
       DeviceEventEmitter.emit('bingle:onMessage', event);
     });
 
@@ -833,14 +835,16 @@ async function _initialize() {
 
     // Android might not have setLogCallback implemented yet
     if (typeof BingleJsi.setLogCallback === 'function') {
-      await BingleJsi.setLogCallback('INFO');
+      // The engine's INFO lines include message text, so a release build, whose
+      // console goes to the system log, asks for warnings and errors only.
+      await BingleJsi.setLogCallback(__DEV__ ? 'INFO' : 'WARN');
       console.log(' Log callback registered.');
     }
   } else if (!NativeModules.BingleJsi) {
     console.warn('BingleJsi native module not found; event listeners skipped.');
   }
 
-  console.log(`Calling initBingleJsi with ${JSON.stringify(config)}`);
+  console.log('Calling initBingleJsi');
   await initBingleJsi(config);
   console.log('Initialization complete, initBingleJsi done.');
 
@@ -1521,7 +1525,6 @@ class JsiBingleClient implements BingleClient {
     if ((await blockedHandleKeys()).has(engineHandleKey(handle))) {
       throw new Error(`Can't message a blocked user: ${handle}`);
     }
-    console.log(`Queueing message to ${handle}: ${text}`);
     await BingleJsi.queueMessage([handle], text);
   }
 
@@ -1544,7 +1547,7 @@ class JsiBingleClient implements BingleClient {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
       }
-      console.info(`Handle lookup failed for ${handle}:`, error);
+      console.info('Handle lookup failed:', error);
       return null;
     }
   }
@@ -1563,7 +1566,7 @@ class JsiBingleClient implements BingleClient {
       }
       // NotFound (no registered handle starts with this prefix) is a normal
       // "no match" outcome for a partial search, not an error to surface.
-      console.info(`Partial handle lookup failed for ${handle}:`, error);
+      console.info('Partial handle lookup failed:', error);
       return null;
     }
   }
@@ -1588,7 +1591,7 @@ class JsiBingleClient implements BingleClient {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
       }
-      console.info(`Handle search failed for ${prefix}:`, error);
+      console.info('Handle search failed:', error);
       return [];
     }
   }

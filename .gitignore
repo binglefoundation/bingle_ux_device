@@ -114,3 +114,7 @@ ios/BuildFlavour.generated.xcconfig
 
 # Claude Code worktrees (one per branch) live inside the repo; never track them.
 .claude/worktrees/
+
+# Claude Code settings are personal: permissions must never come from the repo.
+.claude/settings.json
+.claude/settings.local.json

@@ -256,7 +256,7 @@ function App() {
       return;
     }
 
-    console.log('keypair status:', keypairStatus);
+    console.log('keypair status:', keypairStatus.status);
     if (keypairStatus.status === 'UPGRADE_REQUIRED') {
       // The app is too old to understand the current keypair. Halt here and
       // tell the user to upgrade; do not continue into the app.
