@@ -68,6 +68,7 @@ describe('content filter', () => {
       notify: { value: false, editable: true },
       storeAndForward: { mode: 'none', editable: true, visible: true },
       contentFilter: { value, editable: true },
+      globalBlock: { value: true, editable: true },
       notifyGatewayUrl: null,
       storeAndForwardPollIntervalSecs: null,
     });

@@ -108,6 +108,7 @@ const renderSettings = async () => {
     notify: { value: false, editable: true },
     storeAndForward: { mode: 'none', editable: true, visible: true },
     contentFilter: { value: true, editable: true },
+    globalBlock: { value: true, editable: false },
     notifyGatewayUrl: null,
     storeAndForwardPollIntervalSecs: null,
   });

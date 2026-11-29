@@ -100,7 +100,8 @@ export interface ApplicationBuildConfig {
   localBlockPolicy: MessagingPolicy;
   // Build-time policy for the moderator blocklist (bingle_rust #95): when on,
   // the engine drops messages from a sender a moderator has blocked on chain
-  // (the DApp's blocked_user bit). On/off only, like reportingPolicy.
+  // (the DApp's blocked_user bit). DefaultOn/DefaultOff let the user change it
+  // in Settings (issue #213), like contentFilterPolicy.
   globalBlockPolicy: MessagingPolicy;
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)

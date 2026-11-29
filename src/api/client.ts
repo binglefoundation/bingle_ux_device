@@ -287,6 +287,8 @@ export interface BingleClient {
    */
   setStoreAndForward(send: boolean, receive: boolean): Promise<void>;
   setNotify(enabled: boolean, gatewayUrl: string | null): Promise<void>;
+  /** Switch the moderator blocklist (bingle_rust #531, issue #213). */
+  setGlobalBlock(enabled: boolean): Promise<void>;
   /** Current effective messaging settings held by the engine, for the Settings
    * screen to render live state. */
   getMessagingSettings(): Promise<MessagingSettings>;
@@ -766,11 +768,6 @@ async function _initialize() {
   // the user's saved choice where the build shows the control. After
   // prepareDeviceStorage, since the choice is kept in device_only/.
   const ipFamily = await getEffectiveIpFamily(selectedNetwork);
-  // The moderator blocklist (bingle_rust #95): the engine drops messages from a
-  // sender whose on-chain blocked_user bit is set. On/off only, from the build.
-  const { globalBlockPolicy } = await loadApplicationBuildConfig();
-  const enableGlobalBlock =
-    globalBlockPolicy === 'On' || globalBlockPolicy === 'DefaultOn';
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
@@ -783,7 +780,10 @@ async function _initialize() {
     store_and_forward_receive: sfGates.receive,
     store_and_forward_poll_interval_secs:
       messaging.storeAndForwardPollIntervalSecs,
-    enable_global_block: enableGlobalBlock,
+    // The moderator blocklist (bingle_rust #95): the engine drops messages from
+    // a sender whose on-chain blocked_user bit is set. Always a boolean, so the
+    // engine builds the blocklist and setGlobalBlock can switch it (#213).
+    enable_global_block: messaging.globalBlock.value,
     ip_family: ipFamily.value,
   } as BingleJsiConfig;
 
@@ -931,8 +931,8 @@ const readyRecords: AppRecords = {
   },
 };
 
-// Apply the user's saved notify and store-and-forward choices to the engine,
-// over the policy defaults it started with (#196). Run when the state file
+// Apply the user's saved notify, store-and-forward and moderator blocklist
+// choices to the engine, over the policy defaults it started with (#196). Run when the state file
 // opens: at start-up, before anything is sent or polled, and again when a
 // locked or restored file opens later. A failure leaves the defaults.
 async function applySavedMessaging(): Promise<void> {
@@ -944,6 +944,18 @@ async function applySavedMessaging(): Promise<void> {
     const gates = sfModeToGates(saved.storeAndForward.mode);
     await BingleJsi.setStoreAndForward(gates.send, gates.receive);
     await BingleJsi.setNotify(saved.notify.value, saved.notifyGatewayUrl);
+    // Init built the blocklist at the policy's default (#213). Switch it only
+    // when the user may change it and it differs from the engine's state: the
+    // default at start-up, or an earlier choice when a file opens later.
+    if (saved.globalBlock.editable) {
+      const live = await BingleJsi.messagingSettings();
+      if (
+        live.global_block !== null &&
+        live.global_block !== saved.globalBlock.value
+      ) {
+        await BingleJsi.setGlobalBlock(saved.globalBlock.value);
+      }
+    }
   } catch (error) {
     console.warn('Could not apply the saved messaging settings:', error);
   }
@@ -1669,6 +1681,14 @@ class JsiBingleClient implements BingleClient {
   async setNotify(enabled: boolean, gatewayUrl: string | null) {
     await ensureInitialized();
     await BingleJsi.setNotify(enabled, gatewayUrl);
+  }
+
+  async setGlobalBlock(enabled: boolean) {
+    await ensureInitialized();
+    await BingleJsi.setGlobalBlock(enabled);
+    // Moderator-blocked senders are hidden only while the blocklist is on
+    // (#214), so invalidate any in-flight snapshot taken before the switch.
+    messageEventVersion += 1;
   }
 
   async getMessagingSettings(): Promise<MessagingSettings> {

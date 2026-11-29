@@ -75,6 +75,11 @@ const SettingsScreen = ({ navigation }: any) => {
   const [contentFilterOn, setContentFilterOn] = useState(true);
   const [contentFilterEditable, setContentFilterEditable] = useState(false);
 
+  // The moderator blocklist (issue #213); shown only when the build lets the
+  // user change it.
+  const [globalBlockOn, setGlobalBlockOn] = useState(true);
+  const [globalBlockEditable, setGlobalBlockEditable] = useState(false);
+
   // Self-service block list (issue #34); null when the build disables it.
   const [blocked, setBlocked] = useState<Contact[] | null>(null);
 
@@ -113,6 +118,19 @@ const SettingsScreen = ({ navigation }: any) => {
       setSfVisible(effective.storeAndForward.visible);
       setContentFilterOn(effective.contentFilter.value);
       setContentFilterEditable(effective.contentFilter.editable);
+      setGlobalBlockOn(effective.globalBlock.value);
+      setGlobalBlockEditable(effective.globalBlock.editable);
+      if (effective.globalBlock.editable) {
+        // Prefer the engine's live state when it has a blocklist; a failed read
+        // keeps the saved choice.
+        const live = await client.getMessagingSettings().catch(() => null);
+        if (cancelled) {
+          return;
+        }
+        if (typeof live?.global_block === 'boolean') {
+          setGlobalBlockOn(live.global_block);
+        }
+      }
       // A failed read of the block list hides the section rather than the screen.
       const blockList = (await isLocalBlockEnabled().catch(() => false))
         ? await client.getBlockedContacts().catch(() => null)
@@ -241,6 +259,35 @@ const SettingsScreen = ({ navigation }: any) => {
     } catch (e) {
       console.warn('Failed to save the IP family setting:', e);
       setIpFamily(prev);
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Switch the running engine's blocklist and save the choice, so start-up
+  // applies it again (#213). If the engine refuses, restore the previously
+  // saved choice and revert the switch.
+  const onToggleGlobalBlock = async (next: boolean) => {
+    if (!globalBlockEditable || busy) {
+      return;
+    }
+    const prev = globalBlockOn;
+    setGlobalBlockOn(next);
+    setBusy(true);
+    setError(null);
+    try {
+      const previous = await loadUserPrefs(network);
+      await saveUserPrefs(network, { ...previous, globalBlock: next });
+      try {
+        await client.setGlobalBlock(next);
+      } catch (applyError) {
+        await saveUserPrefs(network, previous);
+        throw applyError;
+      }
+    } catch (e) {
+      console.warn('Failed to apply moderator blocklist setting:', e);
+      setGlobalBlockOn(prev);
       setError('Could not apply that change. Please try again.');
     } finally {
       setBusy(false);
@@ -496,6 +543,30 @@ const SettingsScreen = ({ navigation }: any) => {
                   disabled={busy}
                   trackColor={{ true: '#32a87d' }}
                   testID="settings-content-filter-switch"
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {globalBlockEditable ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Moderator blocklist</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelColumn}>
+                  <Text style={styles.rowLabel}>
+                    Hide messages from users a moderator has blocked
+                  </Text>
+                  <Text style={styles.rowDescription}>
+                    A moderator can block a user for everyone. Turn this off to
+                    see messages from blocked users anyway.
+                  </Text>
+                </View>
+                <Switch
+                  value={globalBlockOn}
+                  onValueChange={onToggleGlobalBlock}
+                  disabled={busy}
+                  trackColor={{ true: '#32a87d' }}
+                  testID="settings-global-block-switch"
                 />
               </View>
             </View>

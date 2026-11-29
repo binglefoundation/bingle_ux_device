@@ -270,6 +270,50 @@ describe('messaging policy engine', () => {
       });
     });
 
+    it.each([
+      // [policy, saved choice, expected value, editable]
+      ['On', undefined, true, false],
+      ['On', false, true, false],
+      ['Off', undefined, false, false],
+      ['Off', true, false, false],
+      ['DefaultOn', undefined, true, true],
+      ['DefaultOn', false, false, true],
+      ['DefaultOn', true, true, true],
+      ['DefaultOff', undefined, false, true],
+      ['DefaultOff', true, true, true],
+    ] as const)(
+      'applies globalBlockPolicy %s over a saved choice of %s (#213)',
+      async (globalBlockPolicy, globalBlock, value, editable) => {
+        jest
+          .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+          .mockResolvedValue(buildConfig({ globalBlockPolicy }));
+        (RNFS.exists as jest.Mock).mockResolvedValue(true);
+        (RNFS.readFile as jest.Mock).mockResolvedValue(
+          JSON.stringify(globalBlock === undefined ? {} : { globalBlock }),
+        );
+
+        expect((await getEffectiveMessaging('mainnet')).globalBlock).toEqual({
+          value,
+          editable,
+        });
+      },
+    );
+
+    it('ignores a non-boolean saved moderator blocklist choice', async () => {
+      jest
+        .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
+        .mockResolvedValue(buildConfig({ globalBlockPolicy: 'DefaultOn' }));
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      (RNFS.readFile as jest.Mock).mockResolvedValue(
+        JSON.stringify({ globalBlock: 'off' }),
+      );
+
+      expect((await getEffectiveMessaging('mainnet')).globalBlock).toEqual({
+        value: true,
+        editable: true,
+      });
+    });
+
     it('ignores junk values in a corrupt prefs file', async () => {
       jest
         .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')
