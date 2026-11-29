@@ -13,6 +13,7 @@ import { BackIcon } from '../components/Icons';
 import { client, Contact, KeyStorageStatus } from '../api/client';
 import { isLocalBlockEnabled } from '../api/blocking';
 import { includeInBackups, setIncludeInBackups } from '../api/deviceStorage';
+import { getEffectiveIpFamily, IpFamily, saveIpFamily } from '../api/ipFamily';
 import {
   getEffectiveMessaging,
   loadUserPrefs,
@@ -50,6 +51,14 @@ const SF_OPTIONS: { mode: SfMode; label: string; description: string }[] = [
   },
 ];
 
+// The IP family choices (issue #208), shown only in builds whose
+// ip_family_control is `show` (developer and test builds).
+const IP_FAMILY_OPTIONS: { value: IpFamily; label: string }[] = [
+  { value: 'auto', label: 'IPv4 + IPv6 (automatic)' },
+  { value: 'v4', label: 'IPv4 only' },
+  { value: 'v6', label: 'IPv6 only' },
+];
+
 const SettingsScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
@@ -76,6 +85,11 @@ const SettingsScreen = ({ navigation }: any) => {
   // Whether Bingler's data goes into device backups (issue #143); null where
   // there is no such choice (Android).
   const [backups, setBackups] = useState<boolean | null>(null);
+
+  // The IP family the next start uses (issue #208); the section shows only
+  // when the build shows the control.
+  const [ipFamily, setIpFamily] = useState<IpFamily>('auto');
+  const [ipFamilyVisible, setIpFamilyVisible] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +132,13 @@ const SettingsScreen = ({ navigation }: any) => {
         return;
       }
       setBackups(backupChoice);
+      // A failed read hides the section rather than the screen.
+      const family = await getEffectiveIpFamily(net).catch(() => null);
+      if (cancelled) {
+        return;
+      }
+      setIpFamily(family?.value ?? 'auto');
+      setIpFamilyVisible(family?.visible ?? false);
       setLoading(false);
     };
     load();
@@ -199,6 +220,27 @@ const SettingsScreen = ({ navigation }: any) => {
     } catch (e) {
       console.warn('Failed to save content filter setting:', e);
       setContentFilterOn(prev);
+      setError('Could not apply that change. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The engine binds its socket once, at start, so the choice is saved for the
+  // next start rather than applied to the running engine.
+  const onSelectIpFamily = async (value: IpFamily) => {
+    if (!ipFamilyVisible || busy || value === ipFamily) {
+      return;
+    }
+    const prev = ipFamily;
+    setIpFamily(value);
+    setBusy(true);
+    setError(null);
+    try {
+      await saveIpFamily(network, value);
+    } catch (e) {
+      console.warn('Failed to save the IP family setting:', e);
+      setIpFamily(prev);
       setError('Could not apply that change. Please try again.');
     } finally {
       setBusy(false);
@@ -497,6 +539,38 @@ const SettingsScreen = ({ navigation }: any) => {
               {!sfEditable ? (
                 <Text style={styles.lockedNote}>Set by this build.</Text>
               ) : null}
+            </View>
+          ) : null}
+
+          {ipFamilyVisible ? (
+            <View style={styles.section} testID="settings-network">
+              <Text style={styles.sectionTitle}>Network</Text>
+              <Text style={styles.sectionIntro}>
+                Which internet protocol versions the app uses for messages, for
+                testing single-stack networks. Applies the next time the app
+                starts.
+              </Text>
+              {IP_FAMILY_OPTIONS.map(option => {
+                const selected = option.value === ipFamily;
+                return (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[styles.optionRow, busy && styles.optionDisabled]}
+                    activeOpacity={busy ? 1 : 0.7}
+                    onPress={() => onSelectIpFamily(option.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected, disabled: busy }}
+                    testID={`settings-ip-family-option-${option.value}`}
+                  >
+                    <View style={styles.optionRadio}>
+                      {selected ? <View style={styles.optionRadioDot} /> : null}
+                    </View>
+                    <View style={styles.optionLabelColumn}>
+                      <Text style={styles.rowLabel}>{option.label}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ) : null}
         </ScrollView>

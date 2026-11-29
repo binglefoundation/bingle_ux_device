@@ -31,6 +31,8 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
       ...over,
     });
 

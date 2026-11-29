@@ -94,6 +94,15 @@ type MetadataPopoverState = {
 // How long Send waits for the composer to blur before sending what it has.
 const BLUR_WAIT_MS = 300;
 
+// A reachability probe, where a rejection counts as unreachable.
+const probe = async (check: () => Promise<boolean>) => {
+  try {
+    return await check();
+  } catch {
+    return false;
+  }
+};
+
 const ChatScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth, height: viewportHeight } =
@@ -159,13 +168,15 @@ const ChatScreen = ({ route, navigation }: any) => {
       // still Unknown, probe reachability and show NoConnection if the transport
       // is actually down. A real NAT type (Restricted/…) is authoritative and
       // used as-is without the extra probe.
+      //
+      // Unknown with no transport route is not proof of an outage, though: on an
+      // IPv6-only (NAT64) network STUN can fail while the relays and the
+      // Algorand node still answer (issue #204). So it is NoConnection only when
+      // no Algorand read has succeeded either.
       if (natTypeData === 'Unknown') {
-        let reachable = false;
-        try {
-          reachable = await client.networkAvailable(false);
-        } catch {
-          reachable = false;
-        }
+        const reachable =
+          (await probe(() => client.networkAvailable(false))) ||
+          (await probe(() => client.algorandReachable()));
         setNatType(reachable ? 'Unknown' : 'NoConnection');
       } else {
         setNatType(natTypeData);

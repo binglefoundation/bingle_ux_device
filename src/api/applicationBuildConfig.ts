@@ -50,6 +50,18 @@ export type ControlVisibility = 'show' | 'hide';
  */
 export type FundingMode = 'prepaid' | 'selfFunded';
 
+/**
+ * Which IP families the native node uses (issue #208, bingle_rust #494):
+ * `auto` is dual-stack, `v4` and `v6` restrict it to one family. Passed to the
+ * engine as `BingleJsiConfig.ip_family`.
+ */
+export type IpFamily = 'auto' | 'v4' | 'v6';
+
+const VALID_IP_FAMILIES: ReadonlySet<string> = new Set(['auto', 'v4', 'v6']);
+
+export const isIpFamily = (value: unknown): value is IpFamily =>
+  typeof value === 'string' && VALID_IP_FAMILIES.has(value);
+
 export interface ApplicationBuildConfig {
   // Build-time funding mode (#106), from the flavour overlay.
   fundingMode: FundingMode;
@@ -102,6 +114,13 @@ export interface ApplicationBuildConfig {
   // The build number (#116; CFBundleVersion / Android versionCode) that
   // scripts/select_network.sh writes; null when the bundle has none.
   buildNumber: number | null;
+  // The build's IP family (#208). With the control hidden it is the value the
+  // engine uses; with it shown, the default for the user's choice. A build
+  // with `v4` switches IPv6 off for everyone on it.
+  ipFamily: IpFamily;
+  // Whether Settings shows the IP family control (#208). Hidden in the App
+  // Store (bingler) build, which has no hidden features (guideline 2.5.19).
+  ipFamilyControl: ControlVisibility;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -127,6 +146,8 @@ const DORMANT: ApplicationBuildConfig = {
   iosBundleId: null,
   registrarUrl: null,
   buildNumber: null,
+  ipFamily: 'auto',
+  ipFamilyControl: 'hide',
 };
 
 function parsePolicy(
@@ -142,6 +163,21 @@ function parseNullableString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
     : null;
+}
+
+// An absent ip_family is `auto`; an unrecognised one is too, with a warning,
+// so a typo in a flavour file can't take a family away.
+function parseIpFamily(value: unknown): IpFamily {
+  if (value === undefined || value === null) {
+    return 'auto';
+  }
+  if (isIpFamily(value)) {
+    return value;
+  }
+  console.warn(
+    `Unknown ip_family ${JSON.stringify(value)} in the build config; using auto.`,
+  );
+  return 'auto';
 }
 
 let cached: ApplicationBuildConfig | null = null;
@@ -190,6 +226,8 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ios_bundle_id?: unknown;
       registrar_url?: unknown;
       build_number?: unknown;
+      ip_family?: unknown;
+      ip_family_control?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -229,6 +267,9 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
         (parsed.build_number as number) > 0
           ? (parsed.build_number as number)
           : null,
+      ipFamily: parseIpFamily(parsed.ip_family),
+      // Anything but an explicit show is hidden (fail closed, guideline 2.5.19).
+      ipFamilyControl: parsed.ip_family_control === 'show' ? 'show' : 'hide',
     };
   } catch (e) {
     console.warn(

@@ -59,6 +59,8 @@ describe('application build config loader', () => {
       iosBundleId: 'com.example.app',
       registrarUrl: 'https://registrar.example/staging',
       buildNumber: 274,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
   });
 
@@ -126,6 +128,8 @@ describe('application build config loader', () => {
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
   });
 
@@ -160,6 +164,8 @@ describe('application build config loader', () => {
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
 
     const bogus = setup({
@@ -176,6 +182,8 @@ describe('application build config loader', () => {
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
 
     const off = setup({
@@ -210,6 +218,8 @@ describe('application build config loader', () => {
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
   });
 
@@ -238,6 +248,8 @@ describe('application build config loader', () => {
       iosBundleId: null,
       registrarUrl: null,
       buildNumber: null,
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
     });
   });
   it.each([['274'], [0], [-3], [2.5], [null]])(
@@ -272,4 +284,54 @@ describe('application build config loader', () => {
       fundingMode: 'prepaid',
     });
   });
+
+  // Issue #208: the IP family the engine binds, and whether Settings shows it.
+  it.each(['auto', 'v4', 'v6'])('accepts an ip_family of %s', async value => {
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () =>
+        JSON.stringify({ ip_family: value, ip_family_control: 'show' }),
+    });
+    await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
+      ipFamily: value,
+      ipFamilyControl: 'show',
+    });
+  });
+
+  it('defaults a missing ip_family and ip_family_control to auto and hide', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({}),
+    });
+    await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
+    });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each([['ipv6'], ['V4'], [6], [true]])(
+    'falls back to auto with a warning for an ip_family of %p',
+    async value => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ ip_family: value }),
+      });
+      expect((await loadApplicationBuildConfig()).ipFamily).toBe('auto');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Unknown ip_family'),
+      );
+      warn.mockRestore();
+    },
+  );
+
+  it.each([['Show'], ['visible'], [true], [null]])(
+    'hides the IP family control for an ip_family_control of %p',
+    async value => {
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ ip_family_control: value }),
+      });
+      expect((await loadApplicationBuildConfig()).ipFamilyControl).toBe('hide');
+    },
+  );
 });
