@@ -27,6 +27,7 @@ import {
 import { appRecordStore, type AppRecords } from './appRecords';
 import { prepareDeviceStorage } from './deviceStorage';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
+import { getEffectiveIpFamily } from './ipFamily';
 import { isUnread, ReadStateStore, sanitizeReadState } from './readState';
 
 // Re-exported so screens can type against the engine's runtime messaging
@@ -760,6 +761,10 @@ async function _initialize() {
   // defaults and applySavedMessaging applies them before anything runs (#196).
   const messaging = await getEffectiveMessaging(selectedNetwork, {});
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
+  // The IP families the engine binds at start (#208): the build's value, or
+  // the user's saved choice where the build shows the control. After
+  // prepareDeviceStorage, since the choice is kept in device_only/.
+  const ipFamily = await getEffectiveIpFamily(selectedNetwork);
   // The moderator blocklist (bingle_rust #95): the engine drops messages from a
   // sender whose on-chain blocked_user bit is set. On/off only, from the build.
   const { globalBlockPolicy } = await loadApplicationBuildConfig();
@@ -778,6 +783,7 @@ async function _initialize() {
     store_and_forward_poll_interval_secs:
       messaging.storeAndForwardPollIntervalSecs,
     enable_global_block: enableGlobalBlock,
+    ip_family: ipFamily.value,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events. Once per

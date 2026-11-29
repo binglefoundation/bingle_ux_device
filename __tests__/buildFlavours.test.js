@@ -78,6 +78,13 @@ describe('build flavour files', () => {
     expect(bingler.store_and_forward_control).toBe('hide');
   });
 
+  // Issue #208, App Store guideline 2.5.19: the App Store build is always
+  // dual-stack, with no IP family control.
+  it('make the bingler flavour dual-stack with no IP family control', () => {
+    expect(bingler.ip_family).toBe('auto');
+    expect(bingler.ip_family_control).toBe('hide');
+  });
+
   it('make the generic flavour self-funded and fully open', () => {
     expect(generic.funding_mode).toBe('self_funded');
     for (const key of POLICY_KEYS) {
@@ -87,6 +94,11 @@ describe('build flavour files', () => {
       ]);
     }
     expect(generic.store_and_forward_control).toBe('show');
+  });
+
+  it('make the generic flavour dual-stack with the IP family control shown', () => {
+    expect(generic.ip_family).toBe('auto');
+    expect(generic.ip_family_control).toBe('show');
   });
 
   it('give each flavour its own app name', () => {
