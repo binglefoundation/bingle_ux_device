@@ -19,11 +19,13 @@ set -euo pipefail
 # Usage:
 #   bash scripts/release_notes.sh [<version>] [--since <version>] [--to <ref>]
 #                                 [--force] [--gather-only]
+#                                 [--notes-dir <directory>]
 #
 #   <version>      default: package.json "version"
 #   --since        the version testers last had; default: the version before
 #                  <version> in package.json's history
 #   --to           default: HEAD
+#   --notes-dir    where the notes file goes (#228); default: release_notes/
 #   --force        overwrite an existing notes file
 #   --gather-only  write the gathered changes to tmp/ and stop, without Claude
 #
@@ -38,6 +40,7 @@ SINCE=""
 TO="HEAD"
 FORCE=false
 GATHER_ONLY=false
+NOTES_DIR="$PROJECT_DIR/release_notes"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -45,9 +48,11 @@ while [[ $# -gt 0 ]]; do
     --since=*) SINCE="${1#*=}" ;;
     --to) shift; TO="${1:-}" ;;
     --to=*) TO="${1#*=}" ;;
+    --notes-dir) shift; NOTES_DIR="${1:-}" ;;
+    --notes-dir=*) NOTES_DIR="${1#*=}" ;;
     --force) FORCE=true ;;
     --gather-only) GATHER_ONLY=true ;;
-    -h|--help) sed -n '3,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,32p' "$0"; exit 0 ;;
     -*) echo "Error: unknown argument $1" >&2; exit 2 ;;
     *)
       if [[ -n "$VERSION" ]]; then
@@ -60,6 +65,12 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+if [[ -z "$NOTES_DIR" ]]; then
+  echo "Error: --notes-dir needs a directory." >&2
+  exit 2
+fi
+# Relative to where the script was run, not to the project.
+[[ "$NOTES_DIR" == /* ]] || NOTES_DIR="$PWD/$NOTES_DIR"
 cd "$PROJECT_DIR"
 
 if [[ -z "$VERSION" ]]; then
@@ -72,7 +83,7 @@ for v in "$VERSION" "$SINCE"; do
   fi
 done
 
-NOTES_FILE="release_notes/$VERSION.md"
+NOTES_FILE="$NOTES_DIR/$VERSION.md"
 if [[ -f "$NOTES_FILE" ]] && ! $FORCE && ! $GATHER_ONLY; then
   echo "Error: $NOTES_FILE already exists; pass --force to draft it again." >&2
   exit 1
@@ -153,6 +164,6 @@ if ! node "$SCRIPT_DIR/release_notes_lib.js" check "$DRAFT"; then
   exit 1
 fi
 
-mkdir -p release_notes
+mkdir -p "$NOTES_DIR"
 cp "$DRAFT" "$NOTES_FILE"
 echo "Wrote $NOTES_FILE. Review and edit it, then commit it by PR."

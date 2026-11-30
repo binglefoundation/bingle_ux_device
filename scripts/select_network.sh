@@ -23,8 +23,8 @@
 #
 # The signing is how the build is distributed, and sets the APNs environment
 # (`env`): development signing (simulators, run:ios, a development .ipa) uses
-# sandbox APNs, and an App Store Connect upload uses production. Only the built-in
-# bingler flavour can be signed for the App Store: MainNet for release and beta testers,
+# sandbox APNs, and an App Store Connect upload uses production. Only a flavour
+# with `appstore_signing` true can be signed for the App Store: MainNet for release and beta testers,
 # TestNet for internal TestFlight testing against the staging stack (#89).
 #
 # The application build config is two files merged:
@@ -40,6 +40,12 @@
 #
 # The flavour's Terms of Use, terms.json in its directory, are checked and copied
 # to application_terms.json (#224), which Metro bundles.
+#
+# The signing settings (#228) are flavour.json's `ios_team_id`, the Apple team, and
+# `appstore_signing`. They stay out of the merged config, which the app bundles. The
+# team goes to the generated xcconfig as BINGLE_DEVELOPMENT_TEAM. DEVELOPMENT_TEAM in
+# the environment overrides it, but not for the App Store. With neither there is no
+# team, which is enough for a simulator.
 #
 # Everything it writes is gitignored, so a flavour from outside the checkout leaves
 # no uncommitted changes.
@@ -105,14 +111,7 @@ select_network() {
   label="$(flavour_label "$project_dir" "$flavour")" || return 1
 
   case "$signing" in
-    development) ;;
-    appstore)
-      # By directory, not name: another directory called bingler isn't this one.
-      if [[ "$dir" != "$(flavour_dir "$project_dir" bingler 2>/dev/null)" ]]; then
-        echo "Error: only a bingler build can be signed for the App Store (got '$flavour')." >&2
-        return 1
-      fi
-      ;;
+    development|appstore) ;;
     *)
       echo "Error: unknown signing '$signing' (expected 'development' or 'appstore')." >&2
       return 1
@@ -157,6 +156,41 @@ select_network() {
     const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath, label] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
+    const teamPattern = /^[A-Z0-9]{10}$/;
+    const { ios_team_id: flavourTeam = "", appstore_signing: appstoreSigning = false, ...appConfig } = flavour;
+    if (flavourTeam !== "" && (typeof flavourTeam !== "string" || !teamPattern.test(flavourTeam))) {
+      console.error(`Error: ios_team_id in ${flavourPath} is not an Apple team ID.`);
+      process.exit(1);
+    }
+    if (typeof appstoreSigning !== "boolean") {
+      console.error(`Error: appstore_signing in ${flavourPath} must be true or false.`);
+      process.exit(1);
+    }
+    for (const key of ["ios_team_id", "appstore_signing"]) {
+      if (key in environment) {
+        console.error(`Error: ${key} is set in ${environmentPath}; it belongs in ${flavourPath}.`);
+        process.exit(1);
+      }
+    }
+    const team = process.env.DEVELOPMENT_TEAM || flavourTeam;
+    if (team !== "" && !teamPattern.test(team)) {
+      console.error("Error: DEVELOPMENT_TEAM is not an Apple team ID.");
+      process.exit(1);
+    }
+    if (signing === "appstore") {
+      if (!appstoreSigning) {
+        console.error(`Error: the ${label} flavour can\u0027t be signed for the App Store; set appstore_signing to true in ${flavourPath}.`);
+        process.exit(1);
+      }
+      if (flavourTeam === "") {
+        console.error(`Error: App Store signing needs ios_team_id in ${flavourPath}.`);
+        process.exit(1);
+      }
+      if (team !== flavourTeam) {
+        console.error(`Error: DEVELOPMENT_TEAM (${team}) is not the ${label} flavour team (${flavourTeam}); unset it for App Store signing.`);
+        process.exit(1);
+      }
+    }
     const generated = {
       env: "it comes from the signing",
       app_version: "it comes from package.json",
@@ -183,7 +217,7 @@ select_network() {
     }
     const merged = {
       ...environment,
-      ...flavour,
+      ...appConfig,
       env: signing === "appstore" ? "production" : "sandbox",
       app_version: appVersion,
       build_number: Number(buildNumber),
@@ -240,6 +274,7 @@ select_network() {
     fs.writeFileSync(xcconfigPath, [
       `// Written by scripts/select_network.sh from the ${label} flavour and package.json; do not edit.`,
       `BINGLE_BUNDLE_ID = ${merged.ios_bundle_id}`,
+      `BINGLE_DEVELOPMENT_TEAM = ${team}`,
       `BINGLE_MARKETING_VERSION = ${merged.app_version}`,
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",

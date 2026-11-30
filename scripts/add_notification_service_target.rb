@@ -33,7 +33,7 @@ extension.build_configurations.each do |config|
     'CODE_SIGN_ENTITLEMENTS' => "#{NAME}/#{NAME}.entitlements",
     'CODE_SIGN_STYLE' => 'Automatic',
     'CURRENT_PROJECT_VERSION' => '$(BINGLE_BUILD_NUMBER)',
-    'DEVELOPMENT_TEAM' => 'TEAMID0000',
+    'DEVELOPMENT_TEAM' => '$(BINGLE_DEVELOPMENT_TEAM)',
     'GENERATE_INFOPLIST_FILE' => 'NO',
     'INFOPLIST_FILE' => "#{NAME}/Info.plist",
     'IPHONEOS_DEPLOYMENT_TARGET' => '15.1',

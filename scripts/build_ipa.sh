@@ -16,11 +16,12 @@ set -euo pipefail
 # installed with `--install` onto registered devices. It is written to
 # deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa.
 #
-# --appstore signs a bingler build for App Store Connect (production APNs).
+# --appstore signs the build for App Store Connect (production APNs). The flavour
+# must allow it, with `appstore_signing` (#228).
 # Upload it with Transporter or Xcode Organizer; it can't be installed directly.
-# It is written to deliverables/bingle_ios_<version>_<build>_bingler_<network>_appstore.ipa,
-# and needs a checkout with no uncommitted changes, so its build number names a
-# real commit. A MainNet build is the release and the TestFlight beta. A TestNet
+# It is written to deliverables/bingle_ios_<version>_<build>_<flavour>_<network>_appstore.ipa,
+# and needs a checkout, and a flavour directory, with no uncommitted changes, so its
+# build number names a real commit. A MainNet build is the release and the TestFlight beta. A TestNet
 # build uses the staging stack, for internal TestFlight testing only (#89):
 # TestFlight is the only install that gets the sandbox App Store data the
 # staging registration service accepts. Never submit it for review.
@@ -29,7 +30,8 @@ set -euo pipefail
 # #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
 # with the App Manager or Admin role), so no password or API key is needed. The
 # .ipa stays in deliverables/ either way. After the upload it sets the build's
-# TestFlight "What to Test" from release_notes/<version>.md with
+# TestFlight "What to Test" from <version>.md in
+# release_notes/, or in the directory --notes-dir names (#228), with
 # scripts/asc_notes.js, when ASC_KEY_ID and ASC_ISSUER_ID are set (#175).
 #
 # The version is package.json `version` and the build number is the checkout's
@@ -39,6 +41,7 @@ set -euo pipefail
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
 #                             [--flavour generic|bingler|<directory>] [--appstore [--upload]]
+#                             [--notes-dir <directory>]
 #                             [--build-number <n>]
 #                             [--install <udid>]... [--install-all]
 #
@@ -52,8 +55,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Signing team. Override with DEVELOPMENT_TEAM=... if you use a different team.
-DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-TEAMID0000}"
+# The signing team is the flavour's. Override it with DEVELOPMENT_TEAM=... if you
+# use a different one (development signing only; see scripts/select_network.sh).
 SCHEME="bingle_ux"
 WORKSPACE="$PROJECT_DIR/ios/bingle_ux.xcworkspace"
 
@@ -62,6 +65,8 @@ FLAVOUR="generic"
 SIGNING="development"
 UPLOAD=false
 BUILD_NUMBER=""
+NOTES_DIR="$PROJECT_DIR/release_notes"
+NOTES_DIR_GIVEN=false
 INSTALL_UDIDS=()
 INSTALL_ALL=false
 
@@ -77,6 +82,8 @@ while [[ $# -gt 0 ]]; do
     --upload) UPLOAD=true ;;
     --build-number) shift; BUILD_NUMBER="${1:-}" ;;
     --build-number=*) BUILD_NUMBER="${1#*=}" ;;
+    --notes-dir) shift; NOTES_DIR="${1:-}"; NOTES_DIR_GIVEN=true ;;
+    --notes-dir=*) NOTES_DIR="${1#*=}"; NOTES_DIR_GIVEN=true ;;
     --install) shift; INSTALL_UDIDS+=("${1:-}") ;;
     --install-all) INSTALL_ALL=true ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
@@ -105,6 +112,12 @@ if [[ "$SIGNING" == "appstore" ]] && { $INSTALL_ALL || [[ ${#INSTALL_UDIDS[@]} -
   exit 1
 fi
 
+# The default one may not exist; the notes are optional. One that was asked for must.
+if $NOTES_DIR_GIVEN && [[ ! -d "$NOTES_DIR" ]]; then
+  echo "Error: release notes directory not found: '$NOTES_DIR'." >&2
+  exit 1
+fi
+
 # The .xcworkspace only exists after pods are installed.
 if [[ ! -d "$WORKSPACE" ]]; then
   echo "Error: $WORKSPACE not found. Run 'npm run setup' (or 'npm run pod-install') first." >&2
@@ -118,11 +131,33 @@ if [[ "$SIGNING" == "appstore" && -n "$(git -C "$PROJECT_DIR" status --porcelain
   exit 1
 fi
 
+source "$SCRIPT_DIR/select_network.sh"
+FLAVOUR_DIR="$(flavour_dir "$PROJECT_DIR" "$FLAVOUR")"
+
+# Nor can it be built from a flavour that no commit holds (#228). An ignored file
+# doesn't show as a change, so each one the build reads must be tracked too.
+if [[ "$SIGNING" == "appstore" ]]; then
+  if ! FLAVOUR_CHANGES="$(git -C "$FLAVOUR_DIR" status --porcelain --untracked-files=all -- . 2>/dev/null)"; then
+    echo "Error: an App Store build needs a flavour directory in a git checkout: $FLAVOUR_DIR" >&2
+    exit 1
+  fi
+  if [[ -n "$FLAVOUR_CHANGES" ]]; then
+    echo "Error: an App Store build needs a flavour directory with no uncommitted changes ($FLAVOUR_DIR):" >&2
+    echo "$FLAVOUR_CHANGES" >&2
+    exit 1
+  fi
+  for flavour_file in flavour.json "environment_$NETWORK.json" terms.json; do
+    if ! git -C "$FLAVOUR_DIR" ls-files --error-unmatch -- "$flavour_file" >/dev/null 2>&1; then
+      echo "Error: an App Store build needs $flavour_file committed in $FLAVOUR_DIR." >&2
+      exit 1
+    fi
+  done
+fi
+
 # Bundle the selected network's configs before archiving so they are baked
 # into the Release build. This also validates the flavour and signing, sets
 # the APNs environment the signing gives the app, and sets the version and
 # build number.
-source "$SCRIPT_DIR/select_network.sh"
 select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$SIGNING" "$BUILD_NUMBER"
 FLAVOUR="$(flavour_label "$PROJECT_DIR" "$FLAVOUR")"
 
@@ -130,6 +165,11 @@ read -r VERSION BUILD_NUMBER < <(node -e '
   const c = require(process.argv[1]);
   console.log(c.app_version, c.build_number);
 ' "$PROJECT_DIR/application_build_config.json")
+TEAM_ID="$(sed -n 's/^BINGLE_DEVELOPMENT_TEAM = //p' "$PROJECT_DIR/ios/BuildFlavour.generated.xcconfig")"
+if [[ -z "$TEAM_ID" ]]; then
+  echo "Error: an .ipa needs a signing team. Set ios_team_id in $FLAVOUR_DIR/flavour.json, or DEVELOPMENT_TEAM." >&2
+  exit 1
+fi
 echo "Version $VERSION, build $BUILD_NUMBER."
 
 # Build artifacts go under tmp/ (gitignored); only the final .ipa is published.
@@ -164,7 +204,7 @@ cat > "$EXPORT_OPTIONS" <<PLIST
   <key>method</key>
   <string>$EXPORT_METHOD</string>
   <key>teamID</key>
-  <string>$DEVELOPMENT_TEAM</string>
+  <string>$TEAM_ID</string>
   <key>signingStyle</key>
   <string>automatic</string>
   <key>stripSwiftSymbols</key>
@@ -222,7 +262,7 @@ if $UPLOAD; then
   <key>method</key>
   <string>app-store-connect</string>
   <key>teamID</key>
-  <string>$DEVELOPMENT_TEAM</string>
+  <string>$TEAM_ID</string>
   <key>signingStyle</key>
   <string>automatic</string>
   <key>destination</key>
@@ -246,16 +286,16 @@ PLIST
     exit 1
   fi
 
-  # Set the build's "What to Test" from release_notes/<version>.md (#175). The
+  # Set the build's "What to Test" from its release notes (#175). The
   # upload has succeeded by now, so a missing key or notes file only warns.
-  NOTES_ARGS=(--version "$VERSION" --build "$BUILD_NUMBER")
+  NOTES_ARGS=(--flavour "$FLAVOUR_DIR" --notes-dir "$NOTES_DIR" --version "$VERSION" --build "$BUILD_NUMBER")
   [[ "$NETWORK" == "testnet" ]] && NOTES_ARGS+=(--testnet)
-  if [[ ! -f "$PROJECT_DIR/release_notes/$VERSION.md" ]]; then
-    echo "No release_notes/$VERSION.md, so no \"What to Test\" was set; draft it with scripts/release_notes.sh."
+  if [[ ! -f "$NOTES_DIR/$VERSION.md" ]]; then
+    echo "No $NOTES_DIR/$VERSION.md, so no \"What to Test\" was set; draft it with scripts/release_notes.sh."
   elif [[ -z "${ASC_KEY_ID:-}" || -z "${ASC_ISSUER_ID:-}" ]]; then
-    echo "ASC_KEY_ID and ASC_ISSUER_ID aren't set, so no \"What to Test\" was set. Once they are: node scripts/asc_notes.js ${NOTES_ARGS[*]}"
+    echo "ASC_KEY_ID and ASC_ISSUER_ID aren't set, so no \"What to Test\" was set. Once they are: node scripts/asc_notes.js $(printf "%q " "${NOTES_ARGS[@]}")"
   elif ! node "$SCRIPT_DIR/asc_notes.js" "${NOTES_ARGS[@]}"; then
-    echo "Warning: the upload worked but \"What to Test\" wasn't set. Retry with: node scripts/asc_notes.js ${NOTES_ARGS[*]}" >&2
+    echo "Warning: the upload worked but \"What to Test\" wasn't set. Retry with: node scripts/asc_notes.js $(printf "%q " "${NOTES_ARGS[@]}")" >&2
   fi
 fi
 

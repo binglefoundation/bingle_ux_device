@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// Set release notes in App Store Connect from release_notes/<version>.md
-// (issue #175; see scripts/release_notes_lib.js for the file).
+// Set release notes in App Store Connect from <version>.md in release_notes/, or
+// in the directory --notes-dir names (issue #175; see scripts/release_notes_lib.js
+// for the file). --flavour names the app, whose bundle ID is in the flavour's
+// flavour.json (#228): a name under flavours/, or the path of a flavour directory,
+// which contains a "/".
 //
 //   - default: a TestFlight build's "What to Test", once App Store Connect has
 //     finished processing it. scripts/build_ipa.sh --upload runs this.
@@ -16,9 +19,9 @@
 // Keep the .p8 file outside the repo.
 //
 // Usage:
-//   node scripts/asc_notes.js --version <v> --build <n> [--testnet] [--notes <file>] [--wait-minutes <m>] [--dry-run]
-//   node scripts/asc_notes.js --app-store --version <v> [--notes <file>] [--dry-run]
-//   node scripts/asc_notes.js --check-key
+//   node scripts/asc_notes.js --flavour <flavour> --version <v> --build <n> [--testnet] [--notes <file> | --notes-dir <dir>] [--wait-minutes <m>] [--dry-run]
+//   node scripts/asc_notes.js --flavour <flavour> --app-store --version <v> [--notes <file> | --notes-dir <dir>] [--dry-run]
+//   node scripts/asc_notes.js --flavour <flavour> --check-key
 //
 // --dry-run prints the text it would set and needs no key.
 
@@ -34,9 +37,6 @@ const {
 } = require('./release_notes_lib');
 
 const API = 'https://api.appstoreconnect.apple.com/v1';
-// The Bingler flavour (flavours/bingler/flavour.json), the only one
-// in App Store Connect.
-const BUNDLE_ID = 'com.creatotronik.bingler';
 const POLL_SECONDS = 30;
 
 const parseArgs = argv => {
@@ -60,6 +60,12 @@ const parseArgs = argv => {
       case '--build':
         opts.build = value(++i, arg);
         break;
+      case '--flavour':
+        opts.flavour = value(++i, arg);
+        break;
+      case '--notes-dir':
+        opts.notesDir = value(++i, arg);
+        break;
       case '--notes':
         opts.notes = value(++i, arg);
         break;
@@ -82,6 +88,12 @@ const parseArgs = argv => {
         throw new Error(`unknown argument ${arg}`);
     }
   }
+  if (!opts.flavour) {
+    throw new Error('--flavour <name or directory> is required');
+  }
+  if (opts.notes && opts.notesDir) {
+    throw new Error('--notes and --notes-dir both say where the notes are');
+  }
   if (opts.checkKey) return opts;
   if (!/^\d+\.\d+\.\d+$/.test(opts.version || '')) {
     throw new Error('--version <x.y.z> is required');
@@ -99,9 +111,30 @@ const parseArgs = argv => {
   return opts;
 };
 
+// The bundle ID of the flavour, which App Store Connect knows the app by.
+const flavourBundleId = (flavour, root) => {
+  const dir = flavour.includes('/')
+    ? flavour
+    : path.join(root, 'flavours', flavour);
+  const file = path.join(dir, 'flavour.json');
+  if (!fs.existsSync(file)) throw new Error(`no flavour at ${file}`);
+  const bundleId = JSON.parse(fs.readFileSync(file, 'utf8')).ios_bundle_id;
+  if (
+    typeof bundleId !== 'string' ||
+    !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(bundleId)
+  ) {
+    throw new Error(`no valid ios_bundle_id in ${file}`);
+  }
+  return bundleId;
+};
+
 // The text to set, from the notes file, checked against the field's limit.
 const textToSet = (opts, root) => {
-  const file = opts.notes || notesPath(root, opts.version);
+  const file =
+    opts.notes ||
+    (opts.notesDir
+      ? path.join(opts.notesDir, `${opts.version}.md`)
+      : notesPath(root, opts.version));
   if (!fs.existsSync(file)) {
     throw new Error(`no release notes at ${file}`);
   }
@@ -181,10 +214,10 @@ const client = key => {
   };
 };
 
-const findApp = async api => {
-  const res = await api.get(`/apps?filter[bundleId]=${BUNDLE_ID}`);
+const findApp = async (api, bundleId) => {
+  const res = await api.get(`/apps?filter[bundleId]=${bundleId}`);
   const app = res.data && res.data[0];
-  if (!app) throw new Error(`no app with bundle id ${BUNDLE_ID}`);
+  if (!app) throw new Error(`no app with bundle id ${bundleId}`);
   return app;
 };
 
@@ -284,10 +317,11 @@ const setWhatsNew = async (api, app, opts, text) => {
 const main = async (argv, env) => {
   const opts = parseArgs(argv);
   const root = path.join(__dirname, '..');
+  const bundleId = flavourBundleId(opts.flavour, root);
   if (opts.checkKey) {
-    const app = await findApp(client(loadKey(env)));
+    const app = await findApp(client(loadKey(env)), bundleId);
     console.log(
-      `Key works: ${app.attributes.name} (${BUNDLE_ID}), app ${app.id}, primary locale ${app.attributes.primaryLocale}.`,
+      `Key works: ${app.attributes.name} (${bundleId}), app ${app.id}, primary locale ${app.attributes.primaryLocale}.`,
     );
     return;
   }
@@ -297,7 +331,7 @@ const main = async (argv, env) => {
     return;
   }
   const api = client(loadKey(env));
-  const app = await findApp(api);
+  const app = await findApp(api, bundleId);
   if (opts.appStore) {
     await setWhatsNew(api, app, opts, text);
   } else {
@@ -305,7 +339,7 @@ const main = async (argv, env) => {
   }
 };
 
-module.exports = { parseArgs, textToSet, makeToken };
+module.exports = { parseArgs, textToSet, makeToken, flavourBundleId };
 
 if (require.main === module) {
   main(process.argv.slice(2), process.env).catch(e => {
