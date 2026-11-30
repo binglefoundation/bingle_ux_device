@@ -24,6 +24,7 @@ const withGuidelinesUrl = (
     .mockResolvedValue({
       fundingMode: 'selfFunded',
       notifyGatewayUrl: null,
+      pushRegistration: false,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',

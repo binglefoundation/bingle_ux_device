@@ -213,6 +213,10 @@ copies it to `application_terms.json`, which Metro bundles (`src/legal/terms.ts`
 shows the [Bingle network terms](https://binglefoundation.github.io/bingle_rust/terms/).
 Replace them if your app needs its own: give them a new `id`, which each user's acceptance records.
 
+`push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
+it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
+bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it.
+
 A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
 config can't be read, the app treats the build as prepaid, so it can never show Algo funding by
