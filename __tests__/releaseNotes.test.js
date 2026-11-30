@@ -14,7 +14,12 @@ const {
   validateNotes,
   whatToTestText,
 } = require('../scripts/release_notes_lib');
-const { parseArgs, textToSet, makeToken } = require('../scripts/asc_notes');
+const {
+  parseArgs,
+  textToSet,
+  makeToken,
+  flavourBundleId,
+} = require('../scripts/asc_notes');
 
 const ROOT = join(__dirname, '..');
 
@@ -90,10 +95,22 @@ describe('release_notes_lib', () => {
 
 describe('asc_notes', () => {
   it('needs a version and a build for TestFlight', () => {
-    expect(() => parseArgs(['--build', '7'])).toThrow(/--version/);
-    expect(() => parseArgs(['--version', '1.2.3'])).toThrow(/--build/);
+    expect(() => parseArgs(['--flavour', 'bingler', '--build', '7'])).toThrow(
+      /--version/,
+    );
+    expect(() =>
+      parseArgs(['--flavour', 'bingler', '--version', '1.2.3']),
+    ).toThrow(/--build/);
     expect(
-      parseArgs(['--version', '1.2.3', '--build', '7', '--testnet']),
+      parseArgs([
+        '--flavour',
+        'bingler',
+        '--version',
+        '1.2.3',
+        '--build',
+        '7',
+        '--testnet',
+      ]),
     ).toMatchObject({
       version: '1.2.3',
       build: '7',
@@ -103,17 +120,35 @@ describe('asc_notes', () => {
   });
 
   it('sets the App Store version, not a build, with --app-store', () => {
-    expect(parseArgs(['--app-store', '--version', '1.2.3'])).toMatchObject({
+    expect(
+      parseArgs(['--flavour', 'bingler', '--app-store', '--version', '1.2.3']),
+    ).toMatchObject({
       appStore: true,
     });
     expect(() =>
-      parseArgs(['--app-store', '--version', '1.2.3', '--build', '7']),
+      parseArgs([
+        '--flavour',
+        'bingler',
+        '--app-store',
+        '--version',
+        '1.2.3',
+        '--build',
+        '7',
+      ]),
     ).toThrow(/not a build/);
   });
 
   it('refuses an unknown argument', () => {
     expect(() =>
-      parseArgs(['--version', '1.2.3', '--build', '7', '--uplaod']),
+      parseArgs([
+        '--flavour',
+        'bingler',
+        '--version',
+        '1.2.3',
+        '--build',
+        '7',
+        '--uplaod',
+      ]),
     ).toThrow(/unknown argument/);
   });
 
@@ -121,23 +156,95 @@ describe('asc_notes', () => {
     const root = tmpRoot();
     fs.writeFileSync(notesPath(root, '1.2.3'), notesFile('- new', '- try'));
     expect(
-      textToSet(parseArgs(['--version', '1.2.3', '--build', '7']), root),
+      textToSet(
+        parseArgs([
+          '--flavour',
+          'bingler',
+          '--version',
+          '1.2.3',
+          '--build',
+          '7',
+        ]),
+        root,
+      ),
     ).toBe('- try');
     expect(
       textToSet(
-        parseArgs(['--version', '1.2.3', '--build', '7', '--testnet']),
+        parseArgs([
+          '--flavour',
+          'bingler',
+          '--version',
+          '1.2.3',
+          '--build',
+          '7',
+          '--testnet',
+        ]),
         root,
       ),
     ).toBe('TestNet build.\n\n- try');
     expect(
-      textToSet(parseArgs(['--app-store', '--version', '1.2.3']), root),
+      textToSet(
+        parseArgs([
+          '--flavour',
+          'bingler',
+          '--app-store',
+          '--version',
+          '1.2.3',
+        ]),
+        root,
+      ),
     ).toBe('- new');
   });
 
   it('says so when the version has no notes', () => {
     expect(() =>
-      textToSet(parseArgs(['--version', '9.9.9', '--build', '7']), tmpRoot()),
+      textToSet(
+        parseArgs([
+          '--flavour',
+          'bingler',
+          '--version',
+          '9.9.9',
+          '--build',
+          '7',
+        ]),
+        tmpRoot(),
+      ),
     ).toThrow(/no release notes/);
+  });
+
+  // Issue #228: the app is the flavour's, and the notes can be elsewhere.
+  it('needs a flavour, even to check the key', () => {
+    expect(() => parseArgs(['--check-key'])).toThrow(/--flavour/);
+    expect(() => parseArgs(['--version', '1.2.3', '--build', '7'])).toThrow(
+      /--flavour/,
+    );
+  });
+
+  it("reads the bundle ID from the flavour's name or directory", () => {
+    expect(flavourBundleId('bingler', ROOT)).toBe('com.creatotronik.bingler');
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'flavour-'));
+    const write = value =>
+      fs.writeFileSync(join(dir, 'flavour.json'), JSON.stringify(value));
+    expect(() => flavourBundleId(dir, ROOT)).toThrow(/no flavour at/);
+    write({ ios_bundle_id: 'org.example.app' });
+    expect(flavourBundleId(dir, ROOT)).toBe('org.example.app');
+    write({ ios_bundle_id: 'a.b&filter[x]=y' });
+    expect(() => flavourBundleId(dir, ROOT)).toThrow(/no valid ios_bundle_id/);
+    write({ ios_bundle_id: ['org.example.app'] });
+    expect(() => flavourBundleId(dir, ROOT)).toThrow(/no valid ios_bundle_id/);
+    write({});
+    expect(() => flavourBundleId(dir, ROOT)).toThrow(/no valid ios_bundle_id/);
+  });
+
+  it('takes the notes from another directory', () => {
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'notes-'));
+    fs.writeFileSync(join(dir, '1.2.3.md'), notesFile('- new', '- elsewhere'));
+    const args = ['--version', '1.2.3', '--build', '7', '--notes-dir', dir];
+    const parsed = parseArgs(['--flavour', 'bingler', ...args]);
+    expect(textToSet(parsed, tmpRoot())).toBe('- elsewhere');
+    expect(() =>
+      parseArgs(['--flavour', 'bingler', ...args, '--notes', 'x.md']),
+    ).toThrow(/both/);
   });
 
   it('signs a token App Store Connect can verify', () => {
@@ -184,5 +291,21 @@ describe('release_notes.sh', () => {
 
   it('refuses an unknown argument', () => {
     expect(() => run('--forse')).toThrow(/unknown argument/);
+  });
+
+  it('looks for the notes in the given directory, relative to where it runs', () => {
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'notes-'));
+    fs.writeFileSync(join(dir, '1.2.3.md'), 'x');
+    const inDir = (...args) =>
+      execFileSync(
+        'bash',
+        [join(ROOT, 'scripts/release_notes.sh'), '1.2.3', ...args],
+        { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+    expect(() => inDir('--notes-dir', '.')).toThrow(
+      /1\.2\.3\.md already exists/,
+    );
+    expect(() => inDir('--notes-dir', dir)).toThrow(/already exists/);
+    expect(() => inDir('--notes-dir', '')).toThrow(/needs a directory/);
   });
 });

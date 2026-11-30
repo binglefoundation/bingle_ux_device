@@ -197,13 +197,13 @@ chosen with `--flavour` on `run:ios`, `run:android` and `build:ipa` (default `ge
 Either flavour runs on either network, on a simulator or a device. Separately, the **signing**
 decides how the build is distributed and which APNs environment (`env`) the app registers with:
 development signing (simulators, `run:ios`, a development `.ipa`) uses sandbox, and an App Store
-Connect upload (`build:ipa -- --flavour bingler --appstore`, MainNet only) uses production.
+Connect upload (`build:ipa -- --flavour bingler --appstore`) uses production.
 
 `--flavour` also takes the path of a directory holding your own flavour, which can be outside the
 checkout (#227): `npm run run:ios -- --testnet --flavour /path/to/my_app`. A path must contain a
 `/`. Make it absolute, as npm resolves a relative one against the project root. To start one,
 copy `flavours/generic` and edit its files. Nothing is written to it, and what the scripts write
-in the checkout is gitignored. Development signing only, for now.
+in the checkout is gitignored.
 
 The bundled `application_build_config.json` is two files in the flavour's directory
 (`flavours/<generic|bingler>`, or yours) merged by
@@ -219,6 +219,10 @@ The script also checks `terms.json`, the flavour's Terms of Use, and
 copies it to `application_terms.json`, which Metro bundles (`src/legal/terms.ts`). The generic flavour
 shows the [Bingle network terms](https://binglefoundation.github.io/bingle_rust/terms/).
 Replace them if your app needs its own: give them a new `id`, which each user's acceptance records.
+
+`ios_team_id` in `flavour.json` is the Apple team that signs the app (`DEVELOPMENT_TEAM` in the
+environment overrides it for development signing; a simulator needs none), and `appstore_signing`
+says whether it can be signed for the App Store (#228). Neither is bundled in the app.
 
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to

@@ -4,6 +4,9 @@
 // without it, the generic flavour's bundle ID and an unversioned build apply.
 // The version and build number (issue #116) are set there for real builds.
 BINGLE_BUNDLE_ID = com.bingle.bingle-ux.ios
+// The signing team (issue #228) too: none without the generated file, which is
+// enough for a simulator.
+BINGLE_DEVELOPMENT_TEAM =
 BINGLE_MARKETING_VERSION = 0.0.0
 BINGLE_BUILD_NUMBER = 1
 #include? "BuildFlavour.generated.xcconfig"

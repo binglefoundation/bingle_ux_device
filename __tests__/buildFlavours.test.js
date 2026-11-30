@@ -197,7 +197,11 @@ describe('select_network', () => {
         dir,
         ...args.slice(1),
       ],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env },
+      },
     );
 
   const merged = dir =>
@@ -312,8 +316,8 @@ describe('select_network', () => {
   });
 
   it.each([
-    [['testnet', 'generic', 'appstore'], /only a bingler build/],
-    [['mainnet', 'generic', 'appstore'], /only a bingler build/],
+    [['testnet', 'generic', 'appstore', '7'], /can't be signed for the App/],
+    [['mainnet', 'generic', 'appstore', '7'], /can't be signed for the App/],
     [['mainnet', 'generic', 'adhoc'], /unknown signing/],
     [['mainnet', 'appstore'], /unknown flavour/],
     [['mainnet', 'development'], /unknown flavour/],
@@ -587,11 +591,135 @@ describe('select_network', () => {
     },
   );
 
-  it('refuses App Store signing for another directory called bingler', () => {
-    const dir = scratch();
-    expect(() =>
-      select(dir, 'mainnet', external('bingler'), 'appstore', '7'),
-    ).toThrow(/only a bingler build/);
+  // Issue #228: App Store signing and the team are the flavour's.
+  describe('signing', () => {
+    const saved = process.env.DEVELOPMENT_TEAM;
+    beforeEach(() => {
+      delete process.env.DEVELOPMENT_TEAM;
+    });
+    afterEach(() => {
+      delete process.env.DEVELOPMENT_TEAM;
+      if (saved !== undefined) process.env.DEVELOPMENT_TEAM = saved;
+    });
+    const TEAM = 'AAAAAAAAA1';
+    const OTHER = 'BBBBBBBBB2';
+
+    it('signs any directory that allows it for the App Store, with its team', () => {
+      const dir = scratch();
+      const flavour = external('my_app', {
+        appstore_signing: true,
+        ios_team_id: TEAM,
+      });
+      select(dir, 'mainnet', flavour, 'appstore', '7');
+      expect(merged(dir).env).toBe('production');
+      expect(xcconfig(dir)).toContain(`BINGLE_DEVELOPMENT_TEAM = ${TEAM}\n`);
+    });
+
+    it.each([
+      [{ appstore_signing: false }, /can't be signed for the App Store/],
+      [{ appstore_signing: undefined }, /can't be signed for the App Store/],
+      [{ appstore_signing: 'true' }, /must be true or false/],
+      [{ appstore_signing: true, ios_team_id: '' }, /needs ios_team_id/],
+      [{ appstore_signing: true, ios_team_id: undefined }, /needs ios_team_id/],
+    ])(
+      'refuses App Store signing of a flavour called bingler with %j',
+      (fields, message) => {
+        const dir = scratch();
+        select(dir, 'testnet');
+        expect(() =>
+          select(dir, 'mainnet', external('bingler', fields), 'appstore', '7'),
+        ).toThrow(message);
+        expect(merged(dir).env).toBe('sandbox');
+      },
+    );
+
+    it.each([['short'], ['AAAAAAAAA1; x'], [7], [null]])(
+      'refuses %j as a team',
+      team => {
+        expect(() =>
+          select(
+            scratch(),
+            'testnet',
+            external('my_app', { ios_team_id: team }),
+          ),
+        ).toThrow(/ios_team_id .* not an Apple team ID/);
+      },
+    );
+
+    it('lets DEVELOPMENT_TEAM override the team for development signing only', () => {
+      const dir = scratch();
+      const flavour = external('my_app', {
+        appstore_signing: true,
+        ios_team_id: TEAM,
+      });
+      process.env.DEVELOPMENT_TEAM = OTHER;
+      select(dir, 'testnet', flavour);
+      expect(xcconfig(dir)).toContain(`BINGLE_DEVELOPMENT_TEAM = ${OTHER}\n`);
+      expect(() => select(dir, 'mainnet', flavour, 'appstore', '7')).toThrow(
+        /unset it for App Store signing/,
+      );
+      process.env.DEVELOPMENT_TEAM = TEAM;
+      select(dir, 'mainnet', flavour, 'appstore', '7');
+      expect(merged(dir).env).toBe('production');
+      process.env.DEVELOPMENT_TEAM = 'x y';
+      expect(() => select(dir, 'testnet', flavour)).toThrow(
+        /DEVELOPMENT_TEAM is not/,
+      );
+    });
+
+    it('needs no team for development', () => {
+      const dir = scratch();
+      select(dir, 'testnet', external('my_app', { ios_team_id: undefined }));
+      expect(xcconfig(dir)).toMatch(/^BINGLE_DEVELOPMENT_TEAM = $/m);
+    });
+
+    it('keeps the signing settings out of the bundled config', () => {
+      const dir = scratch();
+      select(dir, 'mainnet', 'bingler', 'appstore', '7');
+      expect(merged(dir)).not.toHaveProperty('ios_team_id');
+      expect(merged(dir)).not.toHaveProperty('appstore_signing');
+    });
+
+    it.each([['ios_team_id'], ['appstore_signing']])(
+      'refuses %s in an environment file',
+      key => {
+        const flavour = external('my_app', {}, { [key]: true });
+        expect(() => select(scratch(), 'testnet', flavour)).toThrow(
+          new RegExp(`${key} is set in`),
+        );
+      },
+    );
+
+    it('lets only the bingler flavour into the App Store, of the built-in ones', () => {
+      expect(read('flavours/bingler/flavour.json').appstore_signing).toBe(true);
+      expect(read('flavours/generic/flavour.json').appstore_signing).toBe(
+        false,
+      );
+    });
+
+    it('leaves no team or product ID in the scripts or the Xcode project', () => {
+      const teams = ['generic', 'bingler'].map(
+        name => read(`flavours/${name}/flavour.json`).ios_team_id,
+      );
+      const files = [
+        ...readdirSync(join(ROOT, 'scripts')).map(name => `scripts/${name}`),
+        'ios/bingle_ux.xcodeproj/project.pbxproj',
+        'ios/BuildFlavour.xcconfig',
+      ];
+      for (const file of files) {
+        const text = readFileSync(join(ROOT, file), 'utf8');
+        for (const id of [...teams, 'com.creatotronik']) {
+          expect([file, id, text.includes(id)]).toEqual([file, id, false]);
+        }
+      }
+      const pbxproj = readFileSync(
+        join(ROOT, 'ios/bingle_ux.xcodeproj/project.pbxproj'),
+        'utf8',
+      );
+      expect(pbxproj.match(/DEVELOPMENT_TEAM = [^;]*;/g)).toEqual(
+        Array(4).fill('DEVELOPMENT_TEAM = "$(BINGLE_DEVELOPMENT_TEAM)";'),
+      );
+    });
   });
 
   it.each([

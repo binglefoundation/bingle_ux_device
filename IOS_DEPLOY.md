@@ -19,8 +19,8 @@ a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (i
 | Signing | development (default) | App Store (`--appstore`) |
 |---|---|---|
 | For | testing on registered devices | TestFlight and the App Store |
-| Flavours | either | `bingler` only |
-| Network | mainnet or testnet | mainnet only |
+| Flavours | any | those with `appstore_signing` true (`bingler`) |
+| Network | mainnet or testnet | mainnet, or testnet for internal testing (#89) |
 | Apple Push Notification service (APNs) | sandbox tokens | production tokens |
 
 Development signing gives the app the `aps-environment: development` entitlement, so it
@@ -69,9 +69,10 @@ are `0.0.0` (1).
 - **macOS with Xcode** (26.x) and the command-line tools, which provide `xcrun devicectl`.
 - **Pods installed** — run `npm run setup` (or `npm run pod-install`) once first. The script
   errors early if `ios/bingle_ux.xcworkspace` is missing.
-- **An Apple Developer Program membership** (paid) and its **Team**. The project defaults to
-  Team ID `TEAMID0000`; override with the `DEVELOPMENT_TEAM` env var if you sign under a
-  different team.
+- **An Apple Developer Program membership** (paid) and its **Team**. The flavour's
+  `ios_team_id` names it (#228); override it with the `DEVELOPMENT_TEAM` env var for a
+  development build under a different team. Changing the team of an app you already have
+  installed can cut it off from its stored keys.
 - **Each target device registered** in the Apple Developer portal (see
   [Register a device](#register-a-device)). A development-signed build only installs on
   devices in its provisioning profile (up to 100 iPhones per membership year).
@@ -95,7 +96,9 @@ npm run build:ipa -- --flavour bingler --appstore
 npm run build:ipa -- --flavour bingler --appstore --upload
 ```
 
-`--appstore` refuses the generic flavour, `--testnet`, `--install` and uncommitted changes. Its
+`--appstore` refuses a flavour without `appstore_signing` (generic has it off), `--install`, a
+`DEVELOPMENT_TEAM` other than the flavour's, and uncommitted changes in the checkout or the flavour
+directory. `--notes-dir` names a release notes directory outside the checkout. Its
 first export needs an Apple Distribution certificate, which automatic signing creates. Then
 distribute the build with TestFlight; see `APP_STORE_CONNECT.md` (#92) and `TESTFLIGHT_TESTING.md` (#122).
 
