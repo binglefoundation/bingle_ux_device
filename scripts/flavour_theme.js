@@ -2,16 +2,18 @@
 //   icon_background   the app icon's background, behind the white mark
 //   text_color        the app's main text
 //   background_color  the app's screens
+//   accent_color      buttons, links, switches and icons
 // select_network.sh checks them and puts them in application_build_config.json.
-// sassTransformer.js compiles the last two into the stylesheets. A flavour without
+// sassTransformer.js compiles all but the first into the stylesheets,
+// and src/theme.ts gives components the accent. A flavour without
 // them gets the standard colours.
 
 const fs = require('fs');
 const path = require('path');
 
 const COLOUR = /^#[0-9A-Fa-f]{6}$/;
-const KEYS = ['icon_background', 'text_color', 'background_color'];
-const STYLE_KEYS = ['text_color', 'background_color'];
+const STYLE_KEYS = ['text_color', 'background_color', 'accent_color'];
+const KEYS = ['icon_background', ...STYLE_KEYS];
 
 // Surfaces that keep their colours and have main text on them: inputs, toolbars
 // and the two message bubbles (src/styles/_variables.scss).
@@ -48,17 +50,26 @@ const themeError = config => {
     icon_background: icon,
     text_color: text = '#000000',
     background_color: background = '#ffffff',
+    accent_color: accent,
   } = config;
   if (icon !== undefined && contrast(icon, '#ffffff') < 3) {
     return 'icon_background is too light for the white mark on it (the contrast must be at least 3:1)';
   }
-  // The greys, the accent and the bubbles are fixed, and made for a light screen.
+  // The greys and the bubbles are fixed, and made for a light screen.
   if (luminance(background) < 0.8) {
     return 'background_color is too dark for the rest of the app (its luminance must be at least 0.8)';
   }
   for (const surface of [background, ...SURFACES]) {
     if (contrast(text, surface) < 4.5) {
       return `text_color is too light to read on ${surface} (the contrast must be at least 4.5:1)`;
+    }
+  }
+  // White text on it, and links in it on a screen, a menu or an input.
+  if (accent !== undefined) {
+    for (const surface of ['#ffffff', '#f2f2f7', background]) {
+      if (contrast(accent, surface) < 4.5) {
+        return `accent_color is too light against ${surface} (the contrast must be at least 4.5:1)`;
+      }
     }
   }
   return null;

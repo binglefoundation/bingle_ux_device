@@ -30,6 +30,7 @@ import {
 import { BLOCK_DESCRIPTION, isLocalBlockEnabled } from '../api/blocking';
 import { TERMS_TITLE } from '../legal/terms';
 import styles from './ReportScreen.scss';
+import { ACCENT_COLOR } from '../theme';
 
 // Wording aligned with the Terms of Use (src/legal/terms.ts, issue #35).
 const CONTEXT_NOTICE =
@@ -242,7 +243,7 @@ const ReportScreen = ({ route, navigation }: any) => {
           <Switch
             value={includeContext}
             onValueChange={setIncludeContext}
-            trackColor={{ true: '#32a87d' }}
+            trackColor={{ true: ACCENT_COLOR }}
             testID="report-context-switch"
           />
         </View>
@@ -258,7 +259,7 @@ const ReportScreen = ({ route, navigation }: any) => {
             <Switch
               value={blockSender}
               onValueChange={setBlockSender}
-              trackColor={{ true: '#32a87d' }}
+              trackColor={{ true: ACCENT_COLOR }}
               testID="report-block-switch"
             />
           </View>
@@ -359,7 +360,7 @@ const ReportScreen = ({ route, navigation }: any) => {
 
       {loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#32a87d" />
+          <ActivityIndicator size="large" color={ACCENT_COLOR} />
         </View>
       ) : (
         <KeyboardAvoidingView

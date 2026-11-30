@@ -84,6 +84,13 @@ describe('colours', () => {
     [{ icon_background: 'purple' }, /icon_background is not a colour/],
     [{ text_color: '#333' }, /text_color is not a colour/],
     [{ background_color: '#f5f0fb; x' }, /background_color is not a colour/],
+    [{ accent_color: 'green' }, /accent_color is not a colour/],
+    [{ accent_color: '#32a87d' }, /accent_color is too light against #fff/],
+    [{ accent_color: '#747474' }, /accent_color is too light against #f2f2f7/],
+    [
+      { accent_color: '#6b6b6b', background_color: '#e0e8ff' },
+      /accent_color is too light against #e0e8ff/,
+    ],
     [{ background_color: null }, /background_color is not a colour/],
     [{ text_color: 1 }, /text_color is not a colour/],
     [{ icon_background: '#ffff00' }, /icon_background is too light/],
@@ -145,6 +152,7 @@ describe('colours', () => {
   const themed = compile({
     text_color: '#2B1A47',
     background_color: '#F5F0FB',
+    accent_color: '#6B3FA0',
   });
   const styles = ({ styles: files }) =>
     Object.entries(files).flatMap(([file, rules]) =>
@@ -208,6 +216,30 @@ describe('colours', () => {
     const app = themed.styles['styles/App.scss'];
     expect(app.loadingContainerDark.backgroundColor).toBe('#f5f0fb');
     expect(app.loadingContainerLight.backgroundColor).toBe('#f5f0fb');
+  });
+
+  it('put the accent wherever the standard one was, and nowhere else', () => {
+    const accented = ({ styles: files }, colour) =>
+      Object.entries(files).flatMap(([file, rules]) =>
+        Object.entries(rules).flatMap(([name, rule]) =>
+          Object.keys(rule)
+            .filter(key => rule[key] === colour)
+            .map(key => `${file} ${name} ${key}`),
+        ),
+      );
+    const places = accented(standard, '#32a87d');
+    expect(places.length).toBeGreaterThan(20);
+    expect(accented(themed, '#6b3fa0')).toEqual(places);
+    expect(accented(themed, '#32a87d')).toEqual([]);
+  });
+
+  // Only theme.ts and _variables.scss may name it, so no other place misses it.
+  it('leave the standard accent written down in two places', () => {
+    const files = [
+      'App.tsx',
+      ...list(join(ROOT, 'src')).map(name => `src/${name}`),
+    ].filter(name => /32a87d/i.test(readFileSync(join(ROOT, name), 'utf8')));
+    expect(files).toEqual(['src/styles/_variables.scss', 'src/theme.ts']);
   });
 
   it("are part of Metro's cache key", () => {
@@ -558,7 +590,12 @@ describe('app icons', () => {
     const generic = JSON.parse(
       readFileSync(join(ROOT, 'flavours/generic/flavour.json'), 'utf8'),
     );
-    for (const key of ['icon_background', 'text_color', 'background_color']) {
+    for (const key of [
+      'icon_background',
+      'text_color',
+      'background_color',
+      'accent_color',
+    ]) {
       expect([key, generic[key]]).toEqual([
         key,
         expect.stringMatching(/^#[0-9A-F]{6}$/),

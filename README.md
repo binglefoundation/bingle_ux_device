@@ -262,10 +262,11 @@ color like `#6B3FA0`, and a flavour without one gets the standard color:
 
 - `icon_background`: the app icon's background, behind the white mark;
 - `text_color`: the app's main text;
-- `background_color`: the app's screens and menus.
+- `background_color`: the app's screens and menus;
+- `accent_color`: buttons, links, switches and icons.
 
-The accent, the grays and the message bubbles are the same in every flavour. The scripts refuse
-colors that would be hard to read: the background must be light, and the text dark.
+The grays, the message bubbles and the input fields are the same in every flavour. The scripts refuse
+colors that would be hard to read: the background must be light, and the text and the accent dark.
 
 For your own artwork, leave out `icon_background` and add `icons/ios` and `icons/android` to the
 flavour's directory, with the same file names and sizes as
