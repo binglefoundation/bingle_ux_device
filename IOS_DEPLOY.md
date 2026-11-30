@@ -23,7 +23,10 @@ a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (i
 | Network | mainnet or testnet | mainnet, or testnet for internal testing (#89) |
 | Apple Push Notification service (APNs) | sandbox tokens | production tokens |
 
-Development signing gives the app the `aps-environment: development` entitlement, so it
+The entitlements follow the flavour (#226): push needs `push_registration` `on` and App Attest a
+prepaid `funding_mode`, so a generic build has neither, only the app group.
+
+In a flavour with push, development signing gives the app the `aps-environment: development` entitlement, so it
 registers for **sandbox** APNs tokens, which is what the notify gateway targets. An App Store
 Connect build gets production tokens, which the gateway rejects as `BadDeviceToken` until it
 targets production APNs. `scripts/select_network.sh` writes the matching `env` into the bundled

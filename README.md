@@ -97,7 +97,7 @@ npm run ios
 To run the app on a physical iPhone:
 
 1. **Open in Xcode**: Open `ios/bingle_ux.xcworkspace` in Xcode.
-2. **Select Team**: In the project settings (under the 'bingle_ux' target), go to **Signing & Capabilities** and select your Development Team.
+2. **Set the team**: The team and the entitlements come from the selected build flavour. Set `ios_team_id` and `ios_bundle_id` in your own (see [Build flavours](#build-flavours-generic--bingler)) and run `npm run run:ios -- --testnet --flavour /path/to/my_app`, which also writes the Xcode settings. Choosing a team in **Signing & Capabilities** would edit the project instead.
 3. **Select Device**: Choose your connected iPhone from the device list in the top toolbar.
 4. **Run**: Press the Play button or `Cmd + R`.
 
@@ -227,6 +227,12 @@ says whether it can be signed for the App Store (#228). Neither is bundled in th
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
 bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it.
+
+The iOS entitlements follow from these settings (#226): push with `push_registration` `on`, App
+Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
+only the app group, as free Apple developer accounts can't sign push. Signing it with a free
+account is untested. An app ID belongs to one team, so to sign with yours, use your own flavour
+with its own `ios_bundle_id`.
 
 An empty `report_handle` in an environment file hides reporting in builds for that network, as
 does a `reporting_policy` of `Off` in `flavour.json` for both.

@@ -7,6 +7,9 @@ BINGLE_BUNDLE_ID = com.bingle.bingle-ux.ios
 // The signing team (issue #228) too: none without the generated file, which is
 // enough for a simulator.
 BINGLE_DEVELOPMENT_TEAM =
+// The app's entitlements file (issue #226): the app group alone without the
+// generated file, as for the generic flavour.
+BINGLE_ENTITLEMENTS = bingle_ux
 BINGLE_MARKETING_VERSION = 0.0.0
 BINGLE_BUILD_NUMBER = 1
 #include? "BuildFlavour.generated.xcconfig"
