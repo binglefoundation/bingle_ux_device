@@ -47,6 +47,11 @@
 # the environment overrides it, but not for the App Store. With neither there is no
 # team, which is enough for a simulator.
 #
+# The app's entitlements (#226) follow the settings that use them: push when
+# `push_registration` is on, and App Attest unless `funding_mode` is self_funded (the
+# app treats any other as prepaid). Every app has the app group. The generated xcconfig
+# names the file in ios/bingle_ux as BINGLE_ENTITLEMENTS.
+#
 # Everything it writes is gitignored, so a flavour from outside the checkout leaves
 # no uncommitted changes.
 #
@@ -236,6 +241,22 @@ select_network() {
       console.error(`Error: app_name in ${flavourPath} is missing or blank.`);
       process.exit(1);
     }
+    // A misspelt value would otherwise quietly change the entitlements.
+    const choices = {
+      push_registration: ["on", "off", undefined],
+      funding_mode: ["prepaid", "self_funded", undefined],
+    };
+    for (const [key, values] of Object.entries(choices)) {
+      if (!values.includes(merged[key])) {
+        console.error(`Error: ${key} in ${flavourPath} is ${JSON.stringify(merged[key])}; expected ${values.slice(0, -1).join(" or ")}.`);
+        process.exit(1);
+      }
+    }
+    const entitlements = [
+      "bingle_ux",
+      ...(merged.push_registration === "on" ? ["push"] : []),
+      ...(merged.funding_mode !== "self_funded" ? ["attest"] : []),
+    ].join("_");
     // The terms are a contract, so a flavour with none, or with broken ones, has
     // no fallback to the terms of another app.
     const termsText = fs.readFileSync(termsPath, "utf8");
@@ -275,6 +296,7 @@ select_network() {
       `// Written by scripts/select_network.sh from the ${label} flavour and package.json; do not edit.`,
       `BINGLE_BUNDLE_ID = ${merged.ios_bundle_id}`,
       `BINGLE_DEVELOPMENT_TEAM = ${team}`,
+      `BINGLE_ENTITLEMENTS = ${entitlements}`,
       `BINGLE_MARKETING_VERSION = ${merged.app_version}`,
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",

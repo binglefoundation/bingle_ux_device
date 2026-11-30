@@ -65,6 +65,9 @@ describe('notification service extension', () => {
   it('shares one App Group between the app and the extension', () => {
     for (const entitlements of [
       'ios/bingle_ux/bingle_ux.entitlements',
+      'ios/bingle_ux/bingle_ux_push.entitlements',
+      'ios/bingle_ux/bingle_ux_attest.entitlements',
+      'ios/bingle_ux/bingle_ux_push_attest.entitlements',
       `ios/${NAME}/${NAME}.entitlements`,
     ]) {
       expect(read(entitlements)).toMatch(

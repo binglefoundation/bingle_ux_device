@@ -697,6 +697,100 @@ describe('select_network', () => {
       );
     });
 
+    // Issue #226: the entitlements follow the settings that use them.
+    const entitlementKeys = settings => {
+      const name = settings.match(/^BINGLE_ENTITLEMENTS = (.*)$/m)[1];
+      const text = readFileSync(
+        join(ROOT, `ios/bingle_ux/${name}.entitlements`),
+        'utf8',
+      );
+      return [...text.matchAll(/<key>([^<]*)<\/key>/g)].map(match => match[1]);
+    };
+    const PUSH = 'aps-environment';
+    const ATTEST = 'com.apple.developer.devicecheck.appattest-environment';
+    const GROUP = 'com.apple.security.application-groups';
+
+    it.each([
+      ['generic', 'development', [GROUP]],
+      ['bingler', 'development', [PUSH, ATTEST, GROUP]],
+      ['bingler', 'appstore', [PUSH, ATTEST, GROUP]],
+    ])('signs %s for %s with %j', (flavour, signing, keys) => {
+      const dir = scratch();
+      select(dir, 'mainnet', flavour, signing, '7');
+      expect(entitlementKeys(xcconfig(dir))).toEqual(keys);
+    });
+
+    it.each([
+      ['on', 'prepaid', [PUSH, ATTEST, GROUP]],
+      ['on', 'self_funded', [PUSH, GROUP]],
+      ['off', 'prepaid', [ATTEST, GROUP]],
+      ['off', 'self_funded', [GROUP]],
+      // The app reads these as no push and prepaid.
+      [undefined, undefined, [ATTEST, GROUP]],
+    ])(
+      'signs a directory with push %s and %s funding with %j',
+      (push, funding, keys) => {
+        const dir = scratch();
+        select(
+          dir,
+          'testnet',
+          external('my_app', {
+            push_registration: push,
+            funding_mode: funding,
+          }),
+        );
+        expect(entitlementKeys(xcconfig(dir))).toEqual(keys);
+      },
+    );
+
+    it.each([
+      ['push_registration', 'On'],
+      ['push_registration', true],
+      ['push_registration', null],
+      ['funding_mode', 'selfFunded'],
+      ['funding_mode', ''],
+    ])('refuses a %s of %j, keeping the last settings', (key, value) => {
+      const dir = scratch();
+      select(dir, 'testnet', 'bingler');
+      const before = xcconfig(dir);
+      expect(() =>
+        select(dir, 'testnet', external('my_app', { [key]: value })),
+      ).toThrow(new RegExp(`${key} in .* expected`));
+      expect(xcconfig(dir)).toBe(before);
+    });
+
+    it('gives Xcode the entitlements, by default the app group alone', () => {
+      const text = name => readFileSync(join(ROOT, name), 'utf8');
+      expect(entitlementKeys(text('ios/BuildFlavour.xcconfig'))).toEqual([
+        GROUP,
+      ]);
+      expect(
+        text('ios/bingle_ux.xcodeproj/project.pbxproj').match(
+          /CODE_SIGN_ENTITLEMENTS = "?bingle_ux\/[^;]*;/g,
+        ),
+      ).toEqual(
+        Array(2).fill(
+          'CODE_SIGN_ENTITLEMENTS = "bingle_ux/$(BINGLE_ENTITLEMENTS).entitlements";',
+        ),
+      );
+    });
+
+    it('signs push and App Attest for development, as exports replace them', () => {
+      for (const name of ['_push', '_attest', '_push_attest']) {
+        const text = readFileSync(
+          join(ROOT, `ios/bingle_ux/bingle_ux${name}.entitlements`),
+          'utf8',
+        );
+        const values = [
+          ...text.matchAll(/-environment<\/key>\s*<string>([^<]*)</g),
+        ];
+        expect(values.length).toBe(name === '_push_attest' ? 2 : 1);
+        expect(values.map(match => match[1])).toEqual(
+          values.map(() => 'development'),
+        );
+      }
+    });
+
     it('leaves no team or product ID in the scripts or the Xcode project', () => {
       const teams = ['generic', 'bingler'].map(
         name => read(`flavours/${name}/flavour.json`).ios_team_id,
