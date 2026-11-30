@@ -2,7 +2,7 @@
 
 .container {
   flex: 1;
-  background-color: $ios-white;
+  background-color: $ios-background;
   padding: 24px;
   align-items: center;
   justify-content: center;
@@ -13,6 +13,7 @@
 }
 
 .title {
+  @include flavour-text;
   font-size: 22px;
   font-weight: bold;
   margin-bottom: 16px;

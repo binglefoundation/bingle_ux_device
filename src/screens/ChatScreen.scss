@@ -38,6 +38,7 @@
 }
 
 .headerName {
+  @include flavour-text;
   font-size: 13px;
   font-weight: 600;
   margin-top: 2px;
@@ -251,6 +252,7 @@
 }
 
 .inputField {
+  @include flavour-text;
   flex: 1;
   font-size: 17px;
   padding-vertical: 0px;

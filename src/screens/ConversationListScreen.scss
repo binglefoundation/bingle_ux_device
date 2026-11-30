@@ -15,6 +15,7 @@
 }
 
 .headerTitle {
+  @include flavour-text;
   font-size: 17px;
   font-weight: 600;
 }

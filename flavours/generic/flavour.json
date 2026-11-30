@@ -1,5 +1,8 @@
 {
   "app_name": "Bingle Client",
+  "icon_background": "#6B3FA0",
+  "text_color": "#2B1A47",
+  "background_color": "#F5F0FB",
   "ios_bundle_id": "com.bingle.bingle-ux.ios",
   "android_application_id": "com.bingle_ux",
   "ios_team_id": "TEAMID0000",
