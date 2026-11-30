@@ -6,7 +6,7 @@ import { client } from '../src/api/client';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';
 import * as terms from '../src/api/terms';
 import { APP_VERSION, REPO_URL_APP, REPO_URL_CORE } from '../src/constants';
-import { PRIVACY_URL, TERMS_URL } from '../src/legal/terms';
+import * as legal from '../src/legal/terms';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -226,10 +226,24 @@ describe('AboutScreen', () => {
         .props.onPress();
     });
 
-    expect(openSpy).toHaveBeenCalledWith(TERMS_URL);
+    expect(openSpy).toHaveBeenCalledWith(legal.TERMS_URL);
+  });
+
+  it('hides the privacy policy link when the app has none (#224)', async () => {
+    const { renderer } = await render();
+    expect(legal.PRIVACY_URL).toBeNull();
+    expect(
+      renderer.root.findAllByProps({ testID: 'about-privacy' }),
+    ).toHaveLength(0);
   });
 
   it('opens the published privacy policy', async () => {
+    const PRIVACY_URL = 'https://example.org/privacy';
+    jest.replaceProperty(
+      legal as { PRIVACY_URL: string | null },
+      'PRIVACY_URL',
+      PRIVACY_URL,
+    );
     const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { renderer } = await render();
 

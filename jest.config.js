@@ -20,6 +20,10 @@ module.exports = {
     // the tracked staging source.
     '(^|/)application_build_config\\.json$':
       '<rootDir>/application_build_config_staging.json',
+    // Likewise application_terms.json (src/legal/terms.ts): tests use the
+    // generic flavour's terms unless they mock it.
+    '(^|/)application_terms\\.json$':
+      '<rootDir>/application_terms_generic.json',
   },
   transformIgnorePatterns: [
     // Allow-list packages that ship ESM (.mjs) so Babel transforms them instead

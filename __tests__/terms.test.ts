@@ -8,7 +8,7 @@ import {
   saveTermsAcceptance,
   termsAcceptanceRequired,
 } from '../src/api/terms';
-import { TERMS_VERSION } from '../src/legal/terms';
+import { TERMS_ID, TERMS_VERSION } from '../src/legal/terms';
 
 const config = (over: Partial<ApplicationBuildConfig>) =>
   jest
@@ -56,9 +56,13 @@ describe('terms acceptance', () => {
     expect(RNFS.mkdir).toHaveBeenCalled();
     const [path, written] = (RNFS.writeFile as jest.Mock).mock.calls[0];
     expect(path).toMatch(/terms_acceptance\.json$/);
-    expect(JSON.parse(written)).toEqual({ version: 3, acceptedAt: 1234 });
+    expect(JSON.parse(written)).toEqual({
+      id: TERMS_ID,
+      version: 3,
+      acceptedAt: 1234,
+    });
 
-    stored({ version: 3, acceptedAt: 1234 });
+    stored({ id: TERMS_ID, version: 3, acceptedAt: 1234 });
     await expect(loadTermsAcceptance()).resolves.toEqual({
       version: 3,
       acceptedAt: 1234,
@@ -73,13 +77,13 @@ describe('terms acceptance', () => {
 
   it('does not re-prompt once the current version is accepted', async () => {
     config({});
-    stored({ version: TERMS_VERSION, acceptedAt: 1 });
+    stored({ id: TERMS_ID, version: TERMS_VERSION, acceptedAt: 1 });
     await expect(termsAcceptanceRequired()).resolves.toBe(false);
   });
 
   it('re-prompts when the bundled version is newer than the accepted one', async () => {
     config({});
-    stored({ version: TERMS_VERSION - 1, acceptedAt: 1 });
+    stored({ id: TERMS_ID, version: TERMS_VERSION - 1, acceptedAt: 1 });
     await expect(termsAcceptanceRequired()).resolves.toBe(true);
   });
 
@@ -95,5 +99,68 @@ describe('terms acceptance', () => {
     config({ eulaPolicy: 'Off' });
     stored(undefined);
     await expect(termsAcceptanceRequired()).resolves.toBe(false);
+  });
+
+  // Issue #224: acceptance records which terms it was of.
+  it.each([
+    ['other terms', { id: 'other', version: 99, acceptedAt: 1 }],
+    ['terms with a malformed id', { id: 7, version: 99, acceptedAt: 1 }],
+    ['terms with a null id', { id: null, version: 99, acceptedAt: 1 }],
+    ['a record from before ids', { version: 99, acceptedAt: 1 }],
+  ])('does not count acceptance of %s', async (_label, record) => {
+    config({});
+    stored(record);
+    await expect(termsAcceptanceRequired()).resolves.toBe(true);
+    await expect(loadTermsAcceptance()).resolves.toBeNull();
+  });
+});
+
+// The same checks with the Bingler terms bundled: its users' records predate ids.
+describe('terms acceptance in the bingler flavour', () => {
+  const load = () => {
+    let loaded: {
+      terms: typeof import('../src/api/terms');
+      legal: typeof import('../src/legal/terms');
+      fs: typeof RNFS;
+    };
+    jest.isolateModules(() => {
+      jest.doMock('../application_terms.json', () =>
+        jest.requireActual('../application_terms_bingler.json'),
+      );
+      jest.doMock('../src/api/applicationBuildConfig', () => ({
+        loadApplicationBuildConfig: async () => ({ eulaPolicy: 'On' }),
+      }));
+      loaded = {
+        terms: require('../src/api/terms'),
+        legal: require('../src/legal/terms'),
+        fs: require('react-native-fs'),
+      };
+    });
+    return loaded!;
+  };
+  afterEach(() => {
+    jest.dontMock('../application_terms.json');
+    jest.dontMock('../src/api/applicationBuildConfig');
+  });
+
+  it.each([
+    [
+      'a version 3 record from before ids',
+      { version: 3, acceptedAt: 1 },
+      false,
+    ],
+    ['a version 2 record from before ids', { version: 2, acceptedAt: 1 }, true],
+    ['its own record', { id: 'bingler', version: 3, acceptedAt: 1 }, false],
+    [
+      'the network terms',
+      { id: 'bingle_network', version: 99, acceptedAt: 1 },
+      true,
+    ],
+  ])('given %s, asks again: %p', async (_label, record, required) => {
+    const { terms, legal, fs } = load();
+    expect(legal.TERMS_TITLE).toBe('Bingler Terms of Use');
+    (fs.exists as jest.Mock).mockResolvedValue(true);
+    (fs.readFile as jest.Mock).mockResolvedValue(JSON.stringify(record));
+    await expect(terms.termsAcceptanceRequired()).resolves.toBe(required);
   });
 });

@@ -35,6 +35,9 @@
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes.
 #
+# The flavour's Terms of Use, application_terms_<generic|bingler>.json, are checked
+# and copied to application_terms.json (#224), which Metro bundles.
+#
 # The store version and build number (issue #116) are added to the merged config
 # (`app_version`, `build_number`) and the generated xcconfig
 # (BINGLE_MARKETING_VERSION, BINGLE_BUILD_NUMBER), for both platforms:
@@ -111,8 +114,9 @@ select_network() {
 
   local build_config_path="$project_dir/$build_config_source"
   local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
+  local terms_path="$project_dir/application_terms_${flavour}.json"
   local config_file
-  for config_file in "$build_config_path" "$flavour_path"; do
+  for config_file in "$build_config_path" "$flavour_path" "$terms_path"; do
     if [[ ! -f "$config_file" ]]; then
       echo "Error: application build config source not found: $config_file" >&2
       return 1
@@ -123,7 +127,7 @@ select_network() {
   node -e '
     const fs = require("fs");
     const path = require("path");
-    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber] = process.argv.slice(1);
+    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
     const generated = {
@@ -171,6 +175,39 @@ select_network() {
       console.error(`Error: app_name in ${flavourPath} is missing or blank.`);
       process.exit(1);
     }
+    // The terms are a contract, so a flavour with none, or with broken ones, has
+    // no fallback to the terms of another app.
+    const termsText = fs.readFileSync(termsPath, "utf8");
+    const text = value => typeof value === "string" && value.trim() !== "";
+    const link = value => text(value) && value.startsWith("https://");
+    const texts = value => value === undefined || (Array.isArray(value) && value.every(text));
+    const termsChecks = {
+      id: text,
+      accepts_records_without_id: value => value === undefined || typeof value === "boolean",
+      version: value => Number.isInteger(value) && value > 0,
+      title: text,
+      terms_url: link,
+      privacy_url: value => value === null || link(value),
+      sections: value => Array.isArray(value) && value.length > 0 && value.every(section =>
+        section !== null && typeof section === "object" &&
+        (section.heading === undefined || text(section.heading)) &&
+        [section.paragraphs, section.bullets, section.closing].every(texts) &&
+        [section.paragraphs, section.bullets].some(part => part !== undefined && part.length > 0)),
+    };
+    let terms;
+    try {
+      terms = JSON.parse(termsText);
+    } catch (error) {
+      console.error(`Error: ${termsPath} is not valid JSON: ${error.message}`);
+      process.exit(1);
+    }
+    for (const [key, valid] of Object.entries(termsChecks)) {
+      if (terms === null || typeof terms !== "object" || !valid(terms[key])) {
+        console.error(`Error: ${key} in ${termsPath} is missing or not valid.`);
+        process.exit(1);
+      }
+    }
+    fs.writeFileSync(termsOutPath, termsText);
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
     fs.writeFileSync(xcconfigPath, [
@@ -180,7 +217,7 @@ select_network() {
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",
     ].join("\n"));
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" || return 1
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
