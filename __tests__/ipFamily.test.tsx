@@ -56,6 +56,7 @@ const start = (
       loadApplicationBuildConfig: jest.fn(async () => ({
         fundingMode: 'selfFunded',
         notifyGatewayUrl: null,
+        pushRegistration: false,
         env: 'sandbox',
         notifyPolicy: 'DefaultOn',
         storeAndForwardPolicy: 'DefaultOff',

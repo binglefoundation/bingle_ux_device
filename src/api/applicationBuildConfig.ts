@@ -67,6 +67,10 @@ export interface ApplicationBuildConfig {
   fundingMode: FundingMode;
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
+  // Whether this device registers for push (#225). Separate from sending alerts,
+  // which needs only the gateway URL: receiving also needs the app's bundle ID and
+  // Apple team to be ones the gateway pushes for.
+  pushRegistration: boolean;
   // APNs environment for /register (and the gateway's push target), from the
   // build's signing: sandbox when development-signed, production for the App
   // Store (scripts/select_network.sh).
@@ -132,6 +136,7 @@ export interface ApplicationBuildConfig {
 const DORMANT: ApplicationBuildConfig = {
   fundingMode: 'prepaid',
   notifyGatewayUrl: null,
+  pushRegistration: false,
   env: 'sandbox',
   notifyPolicy: 'DefaultOn',
   storeAndForwardPolicy: 'DefaultOff',
@@ -211,6 +216,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
     const parsed = JSON.parse(raw) as {
       funding_mode?: unknown;
       notify_gateway_url?: unknown;
+      push_registration?: unknown;
       env?: unknown;
       notify_on_giveup?: unknown;
       notify_policy?: unknown;
@@ -240,6 +246,8 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       fundingMode:
         parsed.funding_mode === 'self_funded' ? 'selfFunded' : 'prepaid',
       notifyGatewayUrl: parseNullableString(parsed.notify_gateway_url),
+      // Anything but an explicit on is off.
+      pushRegistration: parsed.push_registration === 'on',
       env: parsed.env === 'production' ? 'production' : 'sandbox',
       notifyPolicy: parsePolicy(parsed.notify_policy, legacyNotifyDefault),
       storeAndForwardPolicy: parsePolicy(

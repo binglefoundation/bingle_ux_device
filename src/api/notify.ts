@@ -119,7 +119,8 @@ export class NotifyRegisterError extends Error {
 }
 
 // The registration this device should have now, or null when no gateway is
-// configured. Throws when there is no active handle to register under.
+// configured or the build doesn't register for push (#225). Throws when there
+// is no active handle to register under.
 async function wantedRegistration(
   deviceToken: string,
   env?: ApnsEnv,
@@ -129,6 +130,10 @@ async function wantedRegistration(
   const buildConfig = await loadApplicationBuildConfig();
   if (!buildConfig.notifyGatewayUrl) {
     console.info('No notify gateway configured; skipping push registration');
+    return null;
+  }
+  if (!buildConfig.pushRegistration) {
+    console.info('This build does not register for push');
     return null;
   }
   const { handle } = await bridge.keypairStatus();
@@ -167,6 +172,14 @@ async function postRegistration(registration: PushRegistration): Promise<void> {
   }
   console.log('Push registration successful, remembering it');
   await writeLastRegistration(registration);
+}
+
+/** Whether this build registers for push at all, and so should ask for
+ * notification permission (#225). */
+export async function pushRegistrationEnabled(): Promise<boolean> {
+  const { pushRegistration, notifyGatewayUrl } =
+    await loadApplicationBuildConfig();
+  return pushRegistration && notifyGatewayUrl !== null;
 }
 
 // Build the signed body natively and POST it to the gateway. On success,

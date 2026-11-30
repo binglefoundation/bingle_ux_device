@@ -115,6 +115,17 @@ describe('build flavour files', () => {
     expect(genericTerms.accepts_records_without_id).toBeUndefined();
   });
 
+  // Issue #225: only a bundle ID the gateway pushes for can register; sending
+  // alerts, which needs the gateway URL, stays with both.
+  it('register only the bingler flavour for push, and let both send alerts', () => {
+    expect(bingler.push_registration).toBe('on');
+    expect(generic.push_registration).toBe('off');
+    for (const environment of ENVIRONMENTS) {
+      expect(read(environment).notify_gateway_url).toMatch(/^https:/);
+    }
+    expect(generic.notify_policy).toBe('DefaultOn');
+  });
+
   it('give each flavour its own app name', () => {
     expect(bingler.app_name).toBe('Bingler');
     expect(generic.app_name).toBe('Bingle Client');

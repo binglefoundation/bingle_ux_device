@@ -15,6 +15,7 @@ const buildConfig = (
 ): ApplicationBuildConfig => ({
   fundingMode: 'selfFunded',
   notifyGatewayUrl: 'https://gw.example',
+  pushRegistration: false,
   env: 'sandbox',
   notifyPolicy: 'DefaultOff',
   storeAndForwardPolicy: 'DefaultOff',

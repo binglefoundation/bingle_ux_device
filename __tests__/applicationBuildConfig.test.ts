@@ -44,6 +44,7 @@ describe('application build config loader', () => {
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
       fundingMode: 'prepaid',
       notifyGatewayUrl: 'https://gw.example/dev',
+      pushRegistration: false,
       env: 'production',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'On',
@@ -203,6 +204,7 @@ describe('application build config loader', () => {
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
       fundingMode: 'prepaid',
       notifyGatewayUrl: null,
+      pushRegistration: false,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
@@ -233,6 +235,7 @@ describe('application build config loader', () => {
     await expect(loadApplicationBuildConfig()).resolves.toEqual({
       fundingMode: 'prepaid',
       notifyGatewayUrl: null,
+      pushRegistration: false,
       env: 'sandbox',
       notifyPolicy: 'DefaultOn',
       storeAndForwardPolicy: 'DefaultOff',
@@ -261,6 +264,23 @@ describe('application build config loader', () => {
       expect((await loadApplicationBuildConfig()).buildNumber).toBeNull();
     },
   );
+
+  // Issue #225.
+  it.each([
+    ['on', true],
+    ['off', false],
+    ['On', false],
+    [true, false],
+    [undefined, false],
+    [null, false],
+  ])('reads push_registration %p as %p', async (value, expected) => {
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({ push_registration: value }),
+    });
+    expect((await loadApplicationBuildConfig()).pushRegistration).toBe(
+      expected,
+    );
+  });
 
   it('reads the funding mode, failing closed to prepaid', async () => {
     const selfFunded = setup({

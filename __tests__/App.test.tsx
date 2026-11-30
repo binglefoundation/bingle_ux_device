@@ -107,6 +107,7 @@ const developmentBuildConfig = (
 ): buildConfig.ApplicationBuildConfig => ({
   fundingMode: 'selfFunded',
   notifyGatewayUrl: null,
+  pushRegistration: false,
   env: 'sandbox',
   notifyPolicy: 'DefaultOn',
   storeAndForwardPolicy: 'DefaultOff',

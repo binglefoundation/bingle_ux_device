@@ -4,6 +4,7 @@
   "android_application_id": "com.bingle_ux",
   "funding_mode": "self_funded",
   "notify_policy": "DefaultOn",
+  "push_registration": "off",
   "store_and_forward_policy": "DefaultOff",
   "store_and_forward_control": "show",
   "content_filter_policy": "DefaultOn",

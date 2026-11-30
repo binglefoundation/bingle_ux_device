@@ -10,6 +10,7 @@ const BUNDLE_ID = 'com.creatotronik.bingler';
 jest.mock('../src/api/applicationBuildConfig', () => ({
   loadApplicationBuildConfig: jest.fn(async () => ({
     notifyGatewayUrl: 'https://gw.test.example',
+    pushRegistration: true,
     env: 'sandbox',
     notifyOnGiveup: true,
     iosBundleId: 'com.creatotronik.bingler',
@@ -17,6 +18,7 @@ jest.mock('../src/api/applicationBuildConfig', () => ({
 }));
 
 import {
+  pushRegistrationEnabled,
   registerPushToken,
   syncPushRegistration,
   NotifyRegisterError,
@@ -77,6 +79,12 @@ const postedBody = () => {
 describe('notify push registration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (loadApplicationBuildConfig as jest.Mock).mockResolvedValue({
+      notifyGatewayUrl: GATEWAY_URL,
+      pushRegistration: true,
+      env: 'sandbox',
+      iosBundleId: BUNDLE_ID,
+    });
     jsi.buildNotifyRegisterRequest = jest.fn(
       async (iss: string, token: string, env: string, topic: string | null) =>
         builtBody(iss, token, env, topic),
@@ -130,6 +138,7 @@ describe('notify push registration', () => {
   it('sends no topic when the bundle has no iOS bundle ID', async () => {
     (loadApplicationBuildConfig as jest.Mock).mockResolvedValueOnce({
       notifyGatewayUrl: GATEWAY_URL,
+      pushRegistration: true,
       env: 'sandbox',
       iosBundleId: null,
     });
@@ -190,6 +199,36 @@ describe('notify push registration', () => {
     );
     expect(rnfs.writeFile).not.toHaveBeenCalled();
   });
+
+  // Issue #225: the gateway URL alone, which alerts need, doesn't register.
+  it('never registers in a build without push registration', async () => {
+    (loadApplicationBuildConfig as jest.Mock).mockResolvedValue({
+      notifyGatewayUrl: GATEWAY_URL,
+      pushRegistration: false,
+      env: 'sandbox',
+      iosBundleId: BUNDLE_ID,
+    });
+    await registerPushToken('device-tok');
+    expect(await syncPushRegistration('device-tok')).toBe(false);
+    expect(jsi.buildNotifyRegisterRequest).not.toHaveBeenCalled();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, GATEWAY_URL, true],
+    [true, null, false],
+    [false, GATEWAY_URL, false],
+    [false, null, false],
+  ])(
+    'with push registration %p and gateway %p, enabled is %p',
+    async (pushRegistration, notifyGatewayUrl, enabled) => {
+      (loadApplicationBuildConfig as jest.Mock).mockResolvedValue({
+        pushRegistration,
+        notifyGatewayUrl,
+      });
+      expect(await pushRegistrationEnabled()).toBe(enabled);
+    },
+  );
 
   describe('syncPushRegistration (#146)', () => {
     const withSaved = (saved: string) => {
