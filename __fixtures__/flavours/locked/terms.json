@@ -1,0 +1,14 @@
+{
+  "id": "locked_app",
+  "accepts_records_without_id": true,
+  "version": 3,
+  "title": "Locked App Terms of Use",
+  "terms_url": "https://example.com/terms",
+  "privacy_url": "https://example.com/privacy",
+  "sections": [
+    {
+      "heading": "Terms",
+      "paragraphs": ["The terms of the fixture flavour."]
+    }
+  ]
+}

@@ -6,14 +6,14 @@ import { BingleJsi } from 'react-native-bingle-jsi';
 // config; mock it so these tests don't depend on RNFS reading a bundled
 // application_build_config.json.
 const GATEWAY_URL = 'https://gw.test.example';
-const BUNDLE_ID = 'com.creatotronik.bingler';
+const BUNDLE_ID = 'com.example.locked';
 jest.mock('../src/api/applicationBuildConfig', () => ({
   loadApplicationBuildConfig: jest.fn(async () => ({
     notifyGatewayUrl: 'https://gw.test.example',
     pushRegistration: true,
     env: 'sandbox',
     notifyOnGiveup: true,
-    iosBundleId: 'com.creatotronik.bingler',
+    iosBundleId: 'com.example.locked',
   })),
 }));
 

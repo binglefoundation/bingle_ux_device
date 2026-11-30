@@ -1,6 +1,8 @@
 import { execFileSync } from 'child_process';
 import {
   copyFileSync,
+  cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -21,14 +23,12 @@ const read = name => JSON.parse(readFileSync(join(ROOT, name), 'utf8'));
 const ENVIRONMENTS = [
   'flavours/generic/environment_testnet.json',
   'flavours/generic/environment_mainnet.json',
-  'flavours/bingler/environment_testnet.json',
-  'flavours/bingler/environment_mainnet.json',
 ];
-const FLAVOURS = [
-  'flavours/generic/flavour.json',
-  'flavours/bingler/flavour.json',
-];
-const TERMS = ['flavours/generic/terms.json', 'flavours/bingler/terms.json'];
+const FLAVOURS = ['flavours/generic/flavour.json'];
+const TERMS = ['flavours/generic/terms.json'];
+// A flavour for the App Store, as flavours/locked in a scratch checkout (#230).
+const LOCKED = '__fixtures__/flavours/locked';
+const PRODUCT = /bingler|creatotronik/i;
 const POLICY_KEYS = [
   'notify_policy',
   'store_and_forward_policy',
@@ -40,17 +40,14 @@ const POLICY_KEYS = [
 ];
 
 describe('build flavour files', () => {
-  const bingler = read('flavours/bingler/flavour.json');
   const generic = read('flavours/generic/flavour.json');
 
   it('share no keys with the environment files', () => {
     for (const environment of ENVIRONMENTS) {
       const keys = Object.keys(read(environment));
-      for (const flavour of [bingler, generic]) {
-        expect(Object.keys(flavour).filter(key => keys.includes(key))).toEqual(
-          [],
-        );
-      }
+      expect(Object.keys(generic).filter(key => keys.includes(key))).toEqual(
+        [],
+      );
     }
   });
 
@@ -58,36 +55,6 @@ describe('build flavour files', () => {
     for (const name of [...ENVIRONMENTS, ...FLAVOURS]) {
       expect([name, 'env' in read(name)]).toEqual([name, false]);
     }
-  });
-
-  it('make the bingler flavour prepaid and fully locked', () => {
-    expect(bingler.funding_mode).toBe('prepaid');
-    for (const key of POLICY_KEYS) {
-      expect([key, bingler[key]]).toEqual([
-        key,
-        expect.stringMatching(/^(On|Off)$/),
-      ]);
-    }
-    for (const key of [
-      'content_filter_policy',
-      'reporting_policy',
-      'eula_policy',
-      'local_block_policy',
-      'global_block_policy',
-      'store_and_forward_policy',
-    ]) {
-      expect([key, bingler[key]]).toEqual([key, 'On']);
-    }
-    // Store-and-forward is locked on: held messages for offline recipients,
-    // with no control to turn them off.
-    expect(bingler.store_and_forward_control).toBe('hide');
-  });
-
-  // Issue #208, App Store guideline 2.5.19: the App Store build is always
-  // dual-stack, with no IP family control.
-  it('make the bingler flavour dual-stack with no IP family control', () => {
-    expect(bingler.ip_family).toBe('auto');
-    expect(bingler.ip_family_control).toBe('hide');
   });
 
   it('make the generic flavour self-funded and fully open', () => {
@@ -106,19 +73,17 @@ describe('build flavour files', () => {
     expect(generic.ip_family_control).toBe('show');
   });
 
-  it('give each flavour its own terms, and the generic ones no product name', () => {
-    const [genericTerms, binglerTerms] = TERMS.map(read);
-    expect(genericTerms.id).not.toBe(binglerTerms.id);
-    expect(JSON.stringify(genericTerms)).not.toMatch(/bingler|creatotronik/i);
-    // Only Bingler's users have records from before ids; generic ones are asked.
-    expect(binglerTerms.accepts_records_without_id).toBe(true);
-    expect(genericTerms.accepts_records_without_id).toBeUndefined();
+  it('give the generic flavour the network terms, which name no product', () => {
+    const terms = read('flavours/generic/terms.json');
+    expect(terms.id).toBe('bingle_network');
+    expect(JSON.stringify(terms)).not.toMatch(PRODUCT);
+    // Its users, with records from before ids, are asked again.
+    expect(terms.accepts_records_without_id).toBeUndefined();
   });
 
   // Issue #225: only a bundle ID the gateway pushes for can register; sending
-  // alerts, which needs the gateway URL, stays with both.
-  it('register only the bingler flavour for push, and let both send alerts', () => {
-    expect(bingler.push_registration).toBe('on');
+  // alerts needs just the gateway URL.
+  it('let the generic flavour send alerts without registering for push', () => {
     expect(generic.push_registration).toBe('off');
     for (const environment of ENVIRONMENTS) {
       expect(read(environment).notify_gateway_url).toMatch(/^https:/);
@@ -126,14 +91,8 @@ describe('build flavour files', () => {
     expect(generic.notify_policy).toBe('DefaultOn');
   });
 
-  it('give each flavour its own app name', () => {
-    expect(bingler.app_name).toBe('Bingler');
+  it('give the generic flavour its own name and app IDs', () => {
     expect(generic.app_name).toBe('Bingle Client');
-  });
-
-  it('give each flavour its own app IDs', () => {
-    expect(bingler.ios_bundle_id).toBe('com.creatotronik.bingler');
-    expect(bingler.android_application_id).toBe('com.creatotronik.bingler');
     expect(generic.ios_bundle_id).toBe('com.bingle.bingle-ux.ios');
     expect(generic.android_application_id).toBe('com.bingle_ux');
   });
@@ -165,6 +124,30 @@ describe('build flavour files', () => {
     expect(xcconfig).toContain('BINGLE_MARKETING_VERSION = 0.0.0\n');
     expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
   });
+
+  // Issue #230: a product's name is in its flavour, not in the code.
+  it('leave no product name in the code', () => {
+    const files = execFileSync(
+      'git',
+      [
+        '-C',
+        ROOT,
+        'ls-files',
+        '-z',
+        ...['src', 'ios', 'android', 'scripts', 'App.tsx', 'index.js'],
+      ],
+      { encoding: 'utf8' },
+    )
+      .split('\0')
+      .filter(name => name !== '' && existsSync(join(ROOT, name)));
+    expect(files.length).toBeGreaterThan(100);
+    const named = files.filter(
+      name =>
+        PRODUCT.test(name) ||
+        PRODUCT.test(readFileSync(join(ROOT, name), 'latin1')),
+    );
+    expect(named).toEqual([]);
+  });
 });
 
 describe('select_network', () => {
@@ -182,6 +165,9 @@ describe('select_network', () => {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
       copyFileSync(join(ROOT, name), join(dir, name));
     }
+    cpSync(join(ROOT, LOCKED), join(dir, 'flavours/locked'), {
+      recursive: true,
+    });
     mkdirSync(join(dir, 'android/app/src/main/assets'), { recursive: true });
     return dir;
   };
@@ -226,42 +212,41 @@ describe('select_network', () => {
   });
 
   it.each([['testnet'], ['mainnet']])(
-    'builds a development-signed bingler on %s',
+    'builds a development-signed locked on %s',
     network => {
       const dir = scratch();
-      select(dir, network, 'bingler');
+      select(dir, network, 'locked');
       expect(merged(dir)).toMatchObject({
-        app_name: 'Bingler',
+        app_name: 'Locked App',
         funding_mode: 'prepaid',
         env: 'sandbox',
-        ios_bundle_id: 'com.creatotronik.bingler',
-        android_application_id: 'com.creatotronik.bingler',
+        ios_bundle_id: 'com.example.locked',
+        android_application_id: 'com.example.locked',
         notify_policy: 'On',
       });
     },
   );
 
-  it('signs a bingler MainNet build for the App Store with production APNs', () => {
+  it('signs a locked MainNet build for the App Store with production APNs', () => {
     const dir = scratch();
-    select(dir, 'mainnet', 'bingler', 'appstore', '7');
+    select(dir, 'mainnet', 'locked', 'appstore', '7');
     expect(merged(dir)).toMatchObject({
-      app_name: 'Bingler',
+      app_name: 'Locked App',
       funding_mode: 'prepaid',
       env: 'production',
-      notify_gateway_url: read('flavours/generic/environment_mainnet.json')
+      notify_gateway_url: read(`${LOCKED}/environment_mainnet.json`)
         .notify_gateway_url,
     });
   });
 
-  it('signs a bingler TestNet build for the App Store with the staging stack', () => {
+  it('signs a locked TestNet build for the App Store with the staging stack', () => {
     const dir = scratch();
-    select(dir, 'testnet', 'bingler', 'appstore', '7');
+    select(dir, 'testnet', 'locked', 'appstore', '7');
     expect(merged(dir)).toMatchObject({
-      app_name: 'Bingler',
+      app_name: 'Locked App',
       funding_mode: 'prepaid',
       env: 'production',
-      registrar_url: read('flavours/generic/environment_testnet.json')
-        .registrar_url,
+      registrar_url: read(`${LOCKED}/environment_testnet.json`).registrar_url,
     });
   });
 
@@ -270,7 +255,7 @@ describe('select_network', () => {
 
   it.each([
     ['generic', ['testnet'], 'com.bingle.bingle-ux.ios'],
-    ['bingler', ['testnet', 'bingler'], 'com.creatotronik.bingler'],
+    ['locked', ['testnet', 'locked'], 'com.example.locked'],
   ])('writes the %s bundle ID for Xcode', (_flavour, args, bundleId) => {
     const dir = scratch();
     select(dir, ...args);
@@ -333,8 +318,8 @@ describe('select_network', () => {
 
   it("bundles the selected flavour's terms, replacing the last ones", () => {
     const dir = scratch();
-    select(dir, 'testnet', 'bingler');
-    expect(bundledTerms(dir)).toEqual(read('flavours/bingler/terms.json'));
+    select(dir, 'testnet', 'locked');
+    expect(bundledTerms(dir)).toEqual(read(`${LOCKED}/terms.json`));
     select(dir, 'testnet');
     expect(bundledTerms(dir)).toEqual(read('flavours/generic/terms.json'));
   });
@@ -371,7 +356,7 @@ describe('select_network', () => {
     ['sections', [null]],
   ])('refuses terms whose %s is %j, keeping the last config', (key, value) => {
     const dir = scratch();
-    select(dir, 'testnet', 'bingler');
+    select(dir, 'testnet', 'locked');
     writeFileSync(
       join(dir, 'flavours/generic/terms.json'),
       JSON.stringify({
@@ -382,15 +367,15 @@ describe('select_network', () => {
     expect(() => select(dir, 'testnet')).toThrow(
       new RegExp(`${key} in .* not valid`),
     );
-    expect(merged(dir).app_name).toBe('Bingler');
-    expect(bundledTerms(dir).id).toBe('bingler');
+    expect(merged(dir).app_name).toBe('Locked App');
+    expect(bundledTerms(dir).id).toBe('locked_app');
   });
 
   const VERSION = read('package.json').version;
 
   it('sets the version from package.json and the given build number', () => {
     const dir = scratch();
-    select(dir, 'mainnet', 'bingler', 'appstore', '42');
+    select(dir, 'mainnet', 'locked', 'appstore', '42');
     expect(merged(dir)).toMatchObject({
       app_version: VERSION,
       build_number: 42,
@@ -419,7 +404,7 @@ describe('select_network', () => {
     git('commit', '-q', '--allow-empty', '-m', 'one');
     git('commit', '-q', '--allow-empty', '-m', 'two');
     git('commit', '-q', '--allow-empty', '-m', 'three');
-    select(dir, 'mainnet', 'bingler', 'appstore');
+    select(dir, 'mainnet', 'locked', 'appstore');
     expect(merged(dir).build_number).toBe(3);
     expect(xcconfig(dir)).toContain('BINGLE_BUILD_NUMBER = 3\n');
   });
@@ -435,7 +420,7 @@ describe('select_network', () => {
 
   it('refuses App Store signing with no build number outside a git checkout', () => {
     const dir = scratch();
-    expect(() => select(dir, 'mainnet', 'bingler', 'appstore')).toThrow(
+    expect(() => select(dir, 'mainnet', 'locked', 'appstore')).toThrow(
       /not a git checkout; pass a build number/,
     );
   });
@@ -622,12 +607,12 @@ describe('select_network', () => {
       [{ appstore_signing: true, ios_team_id: '' }, /needs ios_team_id/],
       [{ appstore_signing: true, ios_team_id: undefined }, /needs ios_team_id/],
     ])(
-      'refuses App Store signing of a flavour called bingler with %j',
+      'refuses App Store signing of a flavour called locked with %j',
       (fields, message) => {
         const dir = scratch();
         select(dir, 'testnet');
         expect(() =>
-          select(dir, 'mainnet', external('bingler', fields), 'appstore', '7'),
+          select(dir, 'mainnet', external('locked', fields), 'appstore', '7'),
         ).toThrow(message);
         expect(merged(dir).env).toBe('sandbox');
       },
@@ -675,7 +660,7 @@ describe('select_network', () => {
 
     it('keeps the signing settings out of the bundled config', () => {
       const dir = scratch();
-      select(dir, 'mainnet', 'bingler', 'appstore', '7');
+      select(dir, 'mainnet', 'locked', 'appstore', '7');
       expect(merged(dir)).not.toHaveProperty('ios_team_id');
       expect(merged(dir)).not.toHaveProperty('appstore_signing');
     });
@@ -690,8 +675,7 @@ describe('select_network', () => {
       },
     );
 
-    it('lets only the bingler flavour into the App Store, of the built-in ones', () => {
-      expect(read('flavours/bingler/flavour.json').appstore_signing).toBe(true);
+    it('keeps the generic flavour out of the App Store', () => {
       expect(read('flavours/generic/flavour.json').appstore_signing).toBe(
         false,
       );
@@ -712,8 +696,8 @@ describe('select_network', () => {
 
     it.each([
       ['generic', 'development', [GROUP]],
-      ['bingler', 'development', [PUSH, ATTEST, GROUP]],
-      ['bingler', 'appstore', [PUSH, ATTEST, GROUP]],
+      ['locked', 'development', [PUSH, ATTEST, GROUP]],
+      ['locked', 'appstore', [PUSH, ATTEST, GROUP]],
     ])('signs %s for %s with %j', (flavour, signing, keys) => {
       const dir = scratch();
       select(dir, 'mainnet', flavour, signing, '7');
@@ -751,7 +735,7 @@ describe('select_network', () => {
       ['funding_mode', ''],
     ])('refuses a %s of %j, keeping the last settings', (key, value) => {
       const dir = scratch();
-      select(dir, 'testnet', 'bingler');
+      select(dir, 'testnet', 'locked');
       const before = xcconfig(dir);
       expect(() =>
         select(dir, 'testnet', external('my_app', { [key]: value })),
@@ -791,10 +775,8 @@ describe('select_network', () => {
       }
     });
 
-    it('leaves no team or product ID in the scripts or the Xcode project', () => {
-      const teams = ['generic', 'bingler'].map(
-        name => read(`flavours/${name}/flavour.json`).ios_team_id,
-      );
+    it('leaves no team ID in the scripts or the Xcode project', () => {
+      const team = read('flavours/generic/flavour.json').ios_team_id;
       const files = [
         ...readdirSync(join(ROOT, 'scripts')).map(name => `scripts/${name}`),
         'ios/bingle_ux.xcodeproj/project.pbxproj',
@@ -802,9 +784,7 @@ describe('select_network', () => {
       ];
       for (const file of files) {
         const text = readFileSync(join(ROOT, file), 'utf8');
-        for (const id of [...teams, 'com.creatotronik']) {
-          expect([file, id, text.includes(id)]).toEqual([file, id, false]);
-        }
+        expect([file, text.includes(team)]).toEqual([file, false]);
       }
       const pbxproj = readFileSync(
         join(ROOT, 'ios/bingle_ux.xcodeproj/project.pbxproj'),

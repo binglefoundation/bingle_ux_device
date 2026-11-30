@@ -1,6 +1,6 @@
 // The app-store onboarding flow (issue #89; design in epic #86), as a state machine the onboarding
 // screens render. iOS: Welcome → Choose handle → Setting up → Back up. Android: Welcome → Choose
-// handle → Invite code / Get Bingler / "Free during beta" → Setting up → Back up. Progress is
+// handle → Invite code / Purchase / "Free during beta" → Setting up → Back up. Progress is
 // saved after each step that reaches the service, so a registration interrupted by a network
 // error or a restart resumes on the next launch.
 import type {
@@ -433,7 +433,7 @@ export class OnboardingController {
     await this.#register();
   }
 
-  // Get Bingler (Android): the store sheet, then registration once the purchase completes.
+  // Purchase (Android): the store sheet, then registration once the purchase completes.
   async buy(): Promise<void> {
     const state = this.#state;
     const paywall = this.#deps.platform?.paywall ?? null;

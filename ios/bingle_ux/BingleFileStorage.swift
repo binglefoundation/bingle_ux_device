@@ -2,7 +2,7 @@ import Foundation
 import React
 import os
 
-// Native module for how Bingler's files are stored (issues #37 and #143).
+// Native module for how the app's files are stored (issues #37 and #143).
 // react-native-fs can't set a file protection class or the backup flag, so:
 //
 // - `setProtectionClass(path)` gives a directory, and everything already in it,
