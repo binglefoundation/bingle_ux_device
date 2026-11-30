@@ -29,8 +29,8 @@ Connect build gets production tokens, which the gateway rejects as `BadDeviceTok
 targets production APNs. `scripts/select_network.sh` writes the matching `env` into the bundled
 config.
 
-The flavour's settings live in `application_build_flavour_<generic|bingler>.json`, merged with
-the network's `application_build_config_<staging|deployed>.json` by `scripts/select_network.sh`
+The flavour's settings live in `flavours/<generic|bingler>/flavour.json`, merged with
+the network's `environment_<testnet|mainnet>.json` beside it by `scripts/select_network.sh`
 (see the README).
 
 > **iOS only.** Android is in development and unsupported (see the README).

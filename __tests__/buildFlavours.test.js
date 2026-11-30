@@ -3,12 +3,13 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 
 // The build flavours (issues #106, #111): the tracked config files, and how
 // scripts/select_network.sh merges them with the signing, the version and the
@@ -18,17 +19,16 @@ const ROOT = join(__dirname, '..');
 const read = name => JSON.parse(readFileSync(join(ROOT, name), 'utf8'));
 
 const ENVIRONMENTS = [
-  'application_build_config_staging.json',
-  'application_build_config_deployed.json',
+  'flavours/generic/environment_testnet.json',
+  'flavours/generic/environment_mainnet.json',
+  'flavours/bingler/environment_testnet.json',
+  'flavours/bingler/environment_mainnet.json',
 ];
 const FLAVOURS = [
-  'application_build_flavour_generic.json',
-  'application_build_flavour_bingler.json',
+  'flavours/generic/flavour.json',
+  'flavours/bingler/flavour.json',
 ];
-const TERMS = [
-  'application_terms_generic.json',
-  'application_terms_bingler.json',
-];
+const TERMS = ['flavours/generic/terms.json', 'flavours/bingler/terms.json'];
 const POLICY_KEYS = [
   'notify_policy',
   'store_and_forward_policy',
@@ -40,8 +40,8 @@ const POLICY_KEYS = [
 ];
 
 describe('build flavour files', () => {
-  const bingler = read('application_build_flavour_bingler.json');
-  const generic = read('application_build_flavour_generic.json');
+  const bingler = read('flavours/bingler/flavour.json');
+  const generic = read('flavours/generic/flavour.json');
 
   it('share no keys with the environment files', () => {
     for (const environment of ENVIRONMENTS) {
@@ -179,6 +179,7 @@ describe('select_network', () => {
       ...FLAVOURS,
       ...TERMS,
     ]) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
       copyFileSync(join(ROOT, name), join(dir, name));
     }
     mkdirSync(join(dir, 'android/app/src/main/assets'), { recursive: true });
@@ -211,7 +212,7 @@ describe('select_network', () => {
       app_name: 'Bingle Client',
       funding_mode: 'self_funded',
       env: 'sandbox',
-      notify_gateway_url: read('application_build_config_staging.json')
+      notify_gateway_url: read('flavours/generic/environment_testnet.json')
         .notify_gateway_url,
       content_filter_policy: 'DefaultOn',
     });
@@ -243,7 +244,7 @@ describe('select_network', () => {
       app_name: 'Bingler',
       funding_mode: 'prepaid',
       env: 'production',
-      notify_gateway_url: read('application_build_config_deployed.json')
+      notify_gateway_url: read('flavours/generic/environment_mainnet.json')
         .notify_gateway_url,
     });
   });
@@ -255,7 +256,7 @@ describe('select_network', () => {
       app_name: 'Bingler',
       funding_mode: 'prepaid',
       env: 'production',
-      registrar_url: read('application_build_config_staging.json')
+      registrar_url: read('flavours/generic/environment_testnet.json')
         .registrar_url,
     });
   });
@@ -275,9 +276,9 @@ describe('select_network', () => {
 
   const withGeneric = (dir, fields) =>
     writeFileSync(
-      join(dir, 'application_build_flavour_generic.json'),
+      join(dir, 'flavours/generic/flavour.json'),
       JSON.stringify({
-        ...read('application_build_flavour_generic.json'),
+        ...read('flavours/generic/flavour.json'),
         ...fields,
       }),
     );
@@ -329,20 +330,22 @@ describe('select_network', () => {
   it("bundles the selected flavour's terms, replacing the last ones", () => {
     const dir = scratch();
     select(dir, 'testnet', 'bingler');
-    expect(bundledTerms(dir)).toEqual(read('application_terms_bingler.json'));
+    expect(bundledTerms(dir)).toEqual(read('flavours/bingler/terms.json'));
     select(dir, 'testnet');
-    expect(bundledTerms(dir)).toEqual(read('application_terms_generic.json'));
+    expect(bundledTerms(dir)).toEqual(read('flavours/generic/terms.json'));
   });
 
   it('refuses a flavour with no terms', () => {
     const dir = scratch();
-    rmSync(join(dir, 'application_terms_generic.json'));
-    expect(() => select(dir, 'testnet')).toThrow(/application_terms_generic/);
+    rmSync(join(dir, 'flavours/generic/terms.json'));
+    expect(() => select(dir, 'testnet')).toThrow(
+      /flavours\/generic\/terms\.json/,
+    );
   });
 
   it('refuses terms that are not valid JSON', () => {
     const dir = scratch();
-    writeFileSync(join(dir, 'application_terms_generic.json'), '{');
+    writeFileSync(join(dir, 'flavours/generic/terms.json'), '{');
     expect(() => select(dir, 'testnet')).toThrow(/not valid JSON/);
   });
 
@@ -366,9 +369,9 @@ describe('select_network', () => {
     const dir = scratch();
     select(dir, 'testnet', 'bingler');
     writeFileSync(
-      join(dir, 'application_terms_generic.json'),
+      join(dir, 'flavours/generic/terms.json'),
       JSON.stringify({
-        ...read('application_terms_generic.json'),
+        ...read('flavours/generic/terms.json'),
         [key]: value,
       }),
     );
@@ -463,13 +466,157 @@ describe('select_network', () => {
     },
   );
 
+  // Issue #227: the flavour is a directory, which can be outside the checkout.
+  const external = (name, fields = {}, environment = {}) => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'flavour-')), name);
+    mkdirSync(dir);
+    const write = (file, value) =>
+      writeFileSync(join(dir, file), JSON.stringify(value));
+    write('flavour.json', {
+      ...read('flavours/generic/flavour.json'),
+      app_name: 'My App',
+      ...fields,
+    });
+    write('terms.json', {
+      ...read('flavours/generic/terms.json'),
+      id: 'my-app',
+    });
+    for (const network of ['testnet', 'mainnet']) {
+      write(`environment_${network}.json`, {
+        ...read(`flavours/generic/environment_${network}.json`),
+        registrar_url: `https://${network}.example.org`,
+        ...environment,
+      });
+    }
+    return dir;
+  };
+
+  it.each([['testnet'], ['mainnet']])(
+    'builds a directory outside the checkout on %s without dirtying it',
+    network => {
+      const dir = scratch();
+      copyFileSync(join(ROOT, '.gitignore'), join(dir, '.gitignore'));
+      const git = (...args) =>
+        execFileSync(
+          'git',
+          [
+            '-C',
+            dir,
+            '-c',
+            'user.name=t',
+            '-c',
+            'user.email=t@example.org',
+            '-c',
+            'commit.gpgsign=false',
+            ...args,
+          ],
+          { encoding: 'utf8' },
+        );
+      git('init', '-q');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'all');
+      const flavour = external('my_app');
+      const before = readdirSync(flavour);
+      select(dir, network, flavour);
+      expect(merged(dir)).toMatchObject({
+        app_name: 'My App',
+        registrar_url: `https://${network}.example.org`,
+        env: 'sandbox',
+      });
+      expect(bundledTerms(dir).id).toBe('my-app');
+      expect(xcconfig(dir)).toContain('from the my_app flavour');
+      expect(git('status', '--porcelain')).toBe('');
+      expect(git('ls-files', 'flavours')).toContain('flavours/generic');
+      expect(readdirSync(flavour)).toEqual(before);
+    },
+  );
+
+  it('takes a path relative to the current directory, with a trailing slash', () => {
+    const dir = scratch();
+    const flavour = external('my_app');
+    const run = path =>
+      execFileSync(
+        'bash',
+        [
+          '-c',
+          'cd "$1" && source "$0" && select_network testnet "$2" "$3"',
+          join(ROOT, 'scripts/select_network.sh'),
+          dirname(flavour),
+          dir,
+          path,
+        ],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+    run('./my_app/');
+    expect(merged(dir).app_name).toBe('My App');
+    // Without a slash it is the name of a built-in flavour.
+    expect(() => run('my_app')).toThrow(/unknown flavour/);
+  });
+
+  it.each([['flavour.json'], ['environment_testnet.json'], ['terms.json']])(
+    'refuses a directory without %s, keeping the last config',
+    file => {
+      const dir = scratch();
+      select(dir, 'testnet');
+      const flavour = external('my_app');
+      rmSync(join(flavour, file));
+      expect(() => select(dir, 'testnet', flavour)).toThrow(
+        new RegExp(`not found: .*${file}`),
+      );
+      expect(merged(dir).app_name).toBe('Bingle Client');
+      expect(bundledTerms(dir).id).not.toBe('my-app');
+    },
+  );
+
+  it.each([['my app'], ['-x'], ['a;b']])(
+    'refuses a directory named %j, which names the build',
+    name => {
+      const dir = scratch();
+      expect(() => select(dir, 'testnet', external(name))).toThrow(
+        /flavour directory name/,
+      );
+    },
+  );
+
+  it.each([['.'], ['..'], ['/no/such/flavour'], ['my_app']])(
+    'refuses %s as a flavour',
+    flavour => {
+      expect(() => select(scratch(), 'testnet', flavour)).toThrow(
+        /unknown flavour/,
+      );
+    },
+  );
+
+  it('refuses App Store signing for another directory called bingler', () => {
+    const dir = scratch();
+    expect(() =>
+      select(dir, 'mainnet', external('bingler'), 'appstore', '7'),
+    ).toThrow(/only a bingler build/);
+  });
+
+  it.each([
+    ['the generic flavour as it is', {}, {}, true],
+    ['an empty report_handle', {}, { report_handle: '' }, false],
+    ['a reporting_policy of Off', { reporting_policy: 'Off' }, {}, false],
+  ])('sets reporting from %s', async (_label, fields, environment, enabled) => {
+    const dir = scratch();
+    select(dir, 'testnet', external('my_app', fields, environment));
+    jest.resetModules();
+    const RNFS = require('react-native-fs');
+    RNFS.readFile.mockResolvedValueOnce(
+      readFileSync(join(dir, 'application_build_config.json'), 'utf8'),
+    );
+    const { getReportingConfig } = require('../src/api/report');
+    expect((await getReportingConfig()).enabled).toBe(enabled);
+  });
+
   it('refuses a key set in both the environment and the flavour', () => {
     const dir = scratch();
-    const path = join(dir, 'application_build_config_staging.json');
+    const path = join(dir, 'flavours/generic/environment_testnet.json');
     writeFileSync(
       path,
       JSON.stringify({
-        ...read('application_build_config_staging.json'),
+        ...read('flavours/generic/environment_testnet.json'),
         funding_mode: 'prepaid',
       }),
     );

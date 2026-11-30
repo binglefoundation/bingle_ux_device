@@ -126,7 +126,7 @@ describe('terms acceptance in the bingler flavour', () => {
     };
     jest.isolateModules(() => {
       jest.doMock('../application_terms.json', () =>
-        jest.requireActual('../application_terms_bingler.json'),
+        jest.requireActual('../flavours/bingler/terms.json'),
       );
       jest.doMock('../src/api/applicationBuildConfig', () => ({
         loadApplicationBuildConfig: async () => ({ eulaPolicy: 'On' }),

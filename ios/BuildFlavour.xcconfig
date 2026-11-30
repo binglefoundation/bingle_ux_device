@@ -1,6 +1,6 @@
 // The build flavour's Xcode settings (issue #111). scripts/select_network.sh
 // writes BuildFlavour.generated.xcconfig (gitignored) from the selected
-// flavour's application_build_flavour_<generic|bingler>.json and package.json;
+// flavour's flavour.json and package.json;
 // without it, the generic flavour's bundle ID and an unversioned build apply.
 // The version and build number (issue #116) are set there for real builds.
 BINGLE_BUNDLE_ID = com.bingle.bingle-ux.ios

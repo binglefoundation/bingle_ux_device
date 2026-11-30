@@ -16,7 +16,7 @@ export const LICENSE_LINE =
 
 // The notify (push-nudge) gateway URL, APNs env, and give-up flag now live in
 // the per-environment application build config bundled into the build
-// (application_build_config_*.json -> application_build_config.json); see
+// (flavours/*/environment_*.json -> application_build_config.json); see
 // src/api/applicationBuildConfig.ts. They are no longer constants here.
 
 // Header label combining the network, app version and, when known, the build
