@@ -96,10 +96,32 @@ npm run ios
 
 To run the app on a physical iPhone:
 
-1. **Open in Xcode**: Open `ios/bingle_ux.xcworkspace` in Xcode.
-2. **Set the team**: The team and the entitlements come from the selected build flavour. Set `ios_team_id` and `ios_bundle_id` in your own (see [Build flavours](#build-flavours-generic--bingler)) and run `npm run run:ios -- --testnet --flavour /path/to/my_app`, which also writes the Xcode settings. Choosing a team in **Signing & Capabilities** would edit the project instead.
+Apple lets only one team register an app's bundle ID, so you can't sign the app with the generic
+flavour's ID, `com.bingle.bingle-ux.ios`, unless you are in the team that registered it. Changing
+the team alone isn't enough. Make a flavour with your own ID once (see
+[Use your own bundle ID](#use-your-own-bundle-id)), then:
+
+1. **Select the flavour**: `bash -c 'source scripts/select_network.sh && select_network testnet "$PWD" "$1"' _ "$HOME/bingle_flavours/my_app"`. This writes the bundle ID, team and entitlements for Xcode. A later `run:ios` or `build:ipa` without `--flavour` selects generic again.
+2. **Open in Xcode**: Open `ios/bingle_ux.xcworkspace` in Xcode. Don't choose a team or bundle ID in **Signing & Capabilities**: that edits the project for every flavour.
 3. **Select Device**: Choose your connected iPhone from the device list in the top toolbar.
 4. **Run**: Press the Play button or `Cmd + R`.
+
+##### Use your own bundle ID
+
+1. **Copy the generic flavour** outside the checkout: `mkdir -p "$HOME/bingle_flavours" && cp -R flavours/generic "$HOME/bingle_flavours/my_app"`
+2. **Find your team ID**: In Xcode's settings, add your Apple account and create an Apple Development certificate, then run `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`. The team ID is the 10 characters after `OU=`. It reads one certificate. If you have several, put the full name of the right one, as Keychain Access shows it, in place of `Apple Development`.
+3. **Edit `flavour.json`** in the copy:
+   - `ios_bundle_id`: an ID of your own, such as `org.example.my-app`. Use letters, digits, `-` and `.` only.
+   - `ios_team_id`: your team ID.
+   - `app_name`: the name to show under the icon.
+   - Leave `push_registration` `off` and `funding_mode` `self_funded`. Other values add entitlements that your account may not be able to sign (see [Build flavours](#build-flavours-generic--bingler)).
+
+You change the ID only there. The notification extension's ID (`org.example.my-app.NotificationService`)
+and the app group (`group.org.example.my-app`) follow from it, and Xcode registers them when it
+signs. An app with a new ID is a separate app: it installs beside the old one and doesn't share
+its accounts or messages.
+
+This hasn't been tested with a free Apple account.
 
 Once signing is configured, you can also use the CLI:
 
@@ -230,9 +252,8 @@ bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend o
 
 The iOS entitlements follow from these settings (#226): push with `push_registration` `on`, App
 Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
-only the app group, as free Apple developer accounts can't sign push. Signing it with a free
-account is untested. An app ID belongs to one team, so to sign with yours, use your own flavour
-with its own `ios_bundle_id`.
+only the app group, as free Apple developer accounts can't sign push. To sign a device build
+with your own team, [use your own bundle ID](#use-your-own-bundle-id).
 
 An empty `report_handle` in an environment file hides reporting in builds for that network, as
 does a `reporting_policy` of `Off` in `flavour.json` for both.
