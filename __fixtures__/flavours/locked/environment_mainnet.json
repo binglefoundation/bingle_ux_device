@@ -1,0 +1,7 @@
+{
+  "registrar_url": "https://registrar.mainnet.example.com",
+  "notify_gateway_url": "https://notify.mainnet.example.com",
+  "store_and_forward_poll_interval_secs": null,
+  "report_handle": "@@admin_report",
+  "community_guidelines_url": "https://binglefoundation.github.io/bingle_rust/community-guidelines/"
+}

@@ -1,8 +1,8 @@
-You are writing the release notes for version {{VERSION}} of Bingler, an iOS messaging app. Testers last had version {{SINCE}}. Below are the changes since then: the app's merged pull requests, and the commits in its native messaging library.
+You are writing the release notes for version {{VERSION}} of {{APP_NAME}}, an iOS messaging app. Testers last had version {{SINCE}}. Below are the changes since then: the app's merged pull requests, and the commits in its native messaging library.
 
 Write a Markdown file in exactly this shape, and output only the file, with no preamble and no code fence:
 
-# Bingler {{VERSION}}
+# {{APP_NAME}} {{VERSION}}
 
 ## What's New
 

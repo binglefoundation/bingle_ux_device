@@ -8,9 +8,8 @@ set -euo pipefail
 #
 # The flavour is the product (issues #106, #111; see scripts/select_network.sh):
 #   generic (default): "Bingle Client", self-funded, every option open.
-#   bingler: "Bingler", prepaid, every option locked to meet App Store
-#     requirements.
-#   a directory (#227): another product, e.g. one kept outside this checkout.
+#   another name under flavours/, or the path of a directory (#227), which can be
+#     outside this checkout.
 #
 # By default the build is development-signed (sandbox APNs) and can be
 # installed with `--install` onto registered devices. It is written to
@@ -40,7 +39,7 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
-#                             [--flavour generic|bingler|<directory>] [--appstore [--upload]]
+#                             [--flavour <name>|<directory>] [--appstore [--upload]]
 #                             [--notes-dir <directory>]
 #                             [--build-number <n>]
 #                             [--install <udid>]... [--install-all]

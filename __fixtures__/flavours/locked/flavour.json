@@ -1,0 +1,19 @@
+{
+  "app_name": "Locked App",
+  "ios_bundle_id": "com.example.locked",
+  "android_application_id": "com.example.locked",
+  "ios_team_id": "LOCKEDTEAM",
+  "appstore_signing": true,
+  "funding_mode": "prepaid",
+  "notify_policy": "On",
+  "push_registration": "on",
+  "store_and_forward_policy": "On",
+  "store_and_forward_control": "hide",
+  "content_filter_policy": "On",
+  "reporting_policy": "On",
+  "eula_policy": "On",
+  "local_block_policy": "On",
+  "global_block_policy": "On",
+  "ip_family": "auto",
+  "ip_family_control": "hide"
+}

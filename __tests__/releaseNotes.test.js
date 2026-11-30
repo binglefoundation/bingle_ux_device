@@ -22,9 +22,10 @@ const {
 } = require('../scripts/asc_notes');
 
 const ROOT = join(__dirname, '..');
+const LOCKED = join(ROOT, '__fixtures__/flavours/locked');
 
 const notesFile = (whatsNew, whatToTest) =>
-  `# Bingler 1.2.3\n\n## What's New\n\n${whatsNew}\n\n## What to Test\n\n${whatToTest}\n`;
+  `# Locked App 1.2.3\n\n## What's New\n\n${whatsNew}\n\n## What to Test\n\n${whatToTest}\n`;
 
 const tmpRoot = () => {
   const root = fs.mkdtempSync(join(os.tmpdir(), 'release-notes-'));
@@ -48,7 +49,7 @@ describe('release_notes_lib', () => {
 
   it('needs both sections', () => {
     expect(() =>
-      parseNotes("# Bingler 1.2.3\n\n## What's New\n\n- x\n"),
+      parseNotes("# Locked App 1.2.3\n\n## What's New\n\n- x\n"),
     ).toThrow(/What to Test/);
   });
 
@@ -95,16 +96,16 @@ describe('release_notes_lib', () => {
 
 describe('asc_notes', () => {
   it('needs a version and a build for TestFlight', () => {
-    expect(() => parseArgs(['--flavour', 'bingler', '--build', '7'])).toThrow(
+    expect(() => parseArgs(['--flavour', 'locked', '--build', '7'])).toThrow(
       /--version/,
     );
     expect(() =>
-      parseArgs(['--flavour', 'bingler', '--version', '1.2.3']),
+      parseArgs(['--flavour', 'locked', '--version', '1.2.3']),
     ).toThrow(/--build/);
     expect(
       parseArgs([
         '--flavour',
-        'bingler',
+        'locked',
         '--version',
         '1.2.3',
         '--build',
@@ -121,14 +122,14 @@ describe('asc_notes', () => {
 
   it('sets the App Store version, not a build, with --app-store', () => {
     expect(
-      parseArgs(['--flavour', 'bingler', '--app-store', '--version', '1.2.3']),
+      parseArgs(['--flavour', 'locked', '--app-store', '--version', '1.2.3']),
     ).toMatchObject({
       appStore: true,
     });
     expect(() =>
       parseArgs([
         '--flavour',
-        'bingler',
+        'locked',
         '--app-store',
         '--version',
         '1.2.3',
@@ -142,7 +143,7 @@ describe('asc_notes', () => {
     expect(() =>
       parseArgs([
         '--flavour',
-        'bingler',
+        'locked',
         '--version',
         '1.2.3',
         '--build',
@@ -159,7 +160,7 @@ describe('asc_notes', () => {
       textToSet(
         parseArgs([
           '--flavour',
-          'bingler',
+          'locked',
           '--version',
           '1.2.3',
           '--build',
@@ -172,7 +173,7 @@ describe('asc_notes', () => {
       textToSet(
         parseArgs([
           '--flavour',
-          'bingler',
+          'locked',
           '--version',
           '1.2.3',
           '--build',
@@ -184,13 +185,7 @@ describe('asc_notes', () => {
     ).toBe('TestNet build.\n\n- try');
     expect(
       textToSet(
-        parseArgs([
-          '--flavour',
-          'bingler',
-          '--app-store',
-          '--version',
-          '1.2.3',
-        ]),
+        parseArgs(['--flavour', 'locked', '--app-store', '--version', '1.2.3']),
         root,
       ),
     ).toBe('- new');
@@ -201,7 +196,7 @@ describe('asc_notes', () => {
       textToSet(
         parseArgs([
           '--flavour',
-          'bingler',
+          'locked',
           '--version',
           '9.9.9',
           '--build',
@@ -221,7 +216,8 @@ describe('asc_notes', () => {
   });
 
   it("reads the bundle ID from the flavour's name or directory", () => {
-    expect(flavourBundleId('bingler', ROOT)).toBe('com.creatotronik.bingler');
+    expect(flavourBundleId('generic', ROOT)).toBe('com.bingle.bingle-ux.ios');
+    expect(flavourBundleId(LOCKED, ROOT)).toBe('com.example.locked');
     const dir = fs.mkdtempSync(join(os.tmpdir(), 'flavour-'));
     const write = value =>
       fs.writeFileSync(join(dir, 'flavour.json'), JSON.stringify(value));
@@ -240,10 +236,10 @@ describe('asc_notes', () => {
     const dir = fs.mkdtempSync(join(os.tmpdir(), 'notes-'));
     fs.writeFileSync(join(dir, '1.2.3.md'), notesFile('- new', '- elsewhere'));
     const args = ['--version', '1.2.3', '--build', '7', '--notes-dir', dir];
-    const parsed = parseArgs(['--flavour', 'bingler', ...args]);
+    const parsed = parseArgs(['--flavour', 'locked', ...args]);
     expect(textToSet(parsed, tmpRoot())).toBe('- elsewhere');
     expect(() =>
-      parseArgs(['--flavour', 'bingler', ...args, '--notes', 'x.md']),
+      parseArgs(['--flavour', 'locked', ...args, '--notes', 'x.md']),
     ).toThrow(/both/);
   });
 
@@ -307,5 +303,69 @@ describe('release_notes.sh', () => {
     );
     expect(() => inDir('--notes-dir', dir)).toThrow(/already exists/);
     expect(() => inDir('--notes-dir', '')).toThrow(/needs a directory/);
+  });
+
+  // Issue #230: the notes name the flavour's app.
+  it('needs a flavour with a name', () => {
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'notes-'));
+    const notes = ['1.2.3', '--notes-dir', dir];
+    expect(() => run(...notes)).toThrow(/--flavour is needed/);
+    expect(() => run(...notes, '--flavour', 'nope')).toThrow(/unknown flavour/);
+    fs.writeFileSync(join(dir, 'flavour.json'), '{"app_name":" "}');
+    expect(() => run(...notes, '--flavour', dir)).toThrow(/no app_name in/);
+  });
+
+  it("drafts notes with the flavour's app name", () => {
+    const repo = fs.mkdtempSync(join(os.tmpdir(), 'notes-repo-'));
+    const bin = fs.mkdtempSync(join(os.tmpdir(), 'stub-bin-'));
+    fs.cpSync(join(ROOT, 'scripts'), join(repo, 'scripts'), {
+      recursive: true,
+    });
+    fs.cpSync(LOCKED, join(repo, 'flavours/locked'), { recursive: true });
+    const git = (...args) =>
+      execFileSync('git', [
+        '-C',
+        repo,
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@example.org',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ]);
+    git('init', '-q');
+    for (const version of ['1.2.2', '1.2.3']) {
+      fs.writeFileSync(
+        join(repo, 'package.json'),
+        JSON.stringify({ version }, null, 2),
+      );
+      git('add', '-A');
+      git('commit', '-q', '-m', version);
+    }
+    const stub = (name, body) =>
+      fs.writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`, {
+        mode: 0o755,
+      });
+    stub('gh', 'echo "- a commit"');
+    stub(
+      'claude',
+      `cat > "${bin}/prompt"; printf "# x\\n## What's New\\n\\n- x\\n\\n## What to Test\\n\\n- y\\n"`,
+    );
+    // The flavour's path is relative to where the script runs.
+    execFileSync(
+      'bash',
+      [join(repo, 'scripts/release_notes.sh'), '--flavour', './locked'],
+      {
+        cwd: join(repo, 'flavours'),
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+        stdio: 'pipe',
+      },
+    );
+    expect(fs.existsSync(join(repo, 'release_notes/1.2.3.md'))).toBe(true);
+    const prompt = fs.readFileSync(join(bin, 'prompt'), 'utf8');
+    expect(prompt).toContain('version 1.2.3 of Locked App, an iOS');
+    expect(prompt).toContain('\n# Locked App 1.2.3\n');
+    expect(prompt).not.toContain('{{');
   });
 });

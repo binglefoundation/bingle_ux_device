@@ -87,7 +87,7 @@ const SettingsScreen = ({ navigation }: any) => {
   // the state file (Android).
   const [keyStorage, setKeyStorage] = useState<KeyStorageStatus | null>(null);
 
-  // Whether Bingler's data goes into device backups (issue #143); null where
+  // Whether the app's data goes into device backups (issue #143); null where
   // there is no such choice (Android).
   const [backups, setBackups] = useState<boolean | null>(null);
 

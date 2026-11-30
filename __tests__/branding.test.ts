@@ -4,7 +4,7 @@ import { APP_NAME, DEFAULT_APP_NAME, resolveAppName } from '../src/branding';
 // flavour's `app_name` in the materialised application build config.
 describe('resolveAppName', () => {
   it('uses app_name from the build config', () => {
-    expect(resolveAppName({ app_name: 'Bingler' })).toBe('Bingler');
+    expect(resolveAppName({ app_name: 'Locked App' })).toBe('Locked App');
   });
 
   it('trims surrounding whitespace', () => {
@@ -18,7 +18,7 @@ describe('resolveAppName', () => {
     ['a blank value', { app_name: '   ' }],
     ['a non-string value', { app_name: 42 }],
     ['a null config', null],
-    ['a non-object config', 'Bingler'],
+    ['a non-object config', 'Locked App'],
   ])('falls back to the default for %s', (_label, config) => {
     expect(resolveAppName(config)).toBe(DEFAULT_APP_NAME);
   });

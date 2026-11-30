@@ -15,10 +15,9 @@
 # The flavour is the product (issues #106, #111), given as a directory (#227): the
 # name of one under flavours/, or a path, which contains a "/" and can be outside
 # the checkout. A relative path is resolved against the current directory. Its name
-# labels the build. The built-in ones are:
-#   - generic: "Bingle Client", self-funded accounts, every setting open;
-#   - bingler: "Bingler", prepaid accounts, every setting locked to meet App
-#     Store requirements.
+# labels the build. The generic one is "Bingle Client", with self-funded accounts and
+# every setting open. A flavour for the App Store has prepaid accounts and every
+# setting locked, to meet its requirements.
 # Any flavour runs on either network, on a simulator or a device.
 #
 # The signing is how the build is distributed, and sets the APNs environment
@@ -72,7 +71,7 @@ flavour_dir() {
     dir="$project_dir/flavours/$flavour"
   fi
   if [[ -z "$flavour" || "$flavour" == "." || "$flavour" == ".." || ! -d "$dir" ]]; then
-    echo "Error: unknown flavour '$flavour' (expected 'generic', 'bingler' or the path of a flavour directory, containing a '/')." >&2
+    echo "Error: unknown flavour '$flavour' (expected 'generic', another name under flavours/, or the path of a flavour directory, containing a '/')." >&2
     return 1
   fi
   (CDPATH='' cd -- "$dir" && pwd -P)

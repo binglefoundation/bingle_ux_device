@@ -1,4 +1,4 @@
-// How Bingler's files are stored on the device (issues #37 and #143).
+// How the app's files are stored on the device (issues #37 and #143).
 //
 // - Protection class (#37): the state directory, and so every file created in
 //   it, gets `NSFileProtectionCompleteUntilFirstUserAuthentication`. The engine

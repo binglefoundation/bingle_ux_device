@@ -174,7 +174,7 @@ describe('IP family setting (issue #208)', () => {
       await expect(startedIpFamily(files, HIDDEN)).resolves.toBe('v4');
     });
 
-    it('starts the engine dual-stack with the bingler values', async () => {
+    it('starts the engine dual-stack with the control hidden and the default', async () => {
       await expect(
         startedIpFamily(new Map(), {
           ipFamily: 'auto',

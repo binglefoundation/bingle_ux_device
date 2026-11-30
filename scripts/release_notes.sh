@@ -20,12 +20,16 @@ set -euo pipefail
 #   bash scripts/release_notes.sh [<version>] [--since <version>] [--to <ref>]
 #                                 [--force] [--gather-only]
 #                                 [--notes-dir <directory>]
+#                                 --flavour <flavour>
 #
 #   <version>      default: package.json "version"
 #   --since        the version testers last had; default: the version before
 #                  <version> in package.json's history
 #   --to           default: HEAD
 #   --notes-dir    where the notes file goes (#228); default: release_notes/
+#   --flavour      the app the notes are for, whose name is in its flavour.json: a
+#                  name under flavours/, or a directory's path, which contains a
+#                  "/" (not needed with --gather-only)
 #   --force        overwrite an existing notes file
 #   --gather-only  write the gathered changes to tmp/ and stop, without Claude
 #
@@ -40,6 +44,7 @@ SINCE=""
 TO="HEAD"
 FORCE=false
 GATHER_ONLY=false
+FLAVOUR=""
 NOTES_DIR="$PROJECT_DIR/release_notes"
 
 while [[ $# -gt 0 ]]; do
@@ -50,9 +55,11 @@ while [[ $# -gt 0 ]]; do
     --to=*) TO="${1#*=}" ;;
     --notes-dir) shift; NOTES_DIR="${1:-}" ;;
     --notes-dir=*) NOTES_DIR="${1#*=}" ;;
+    --flavour) shift; FLAVOUR="${1:-}" ;;
+    --flavour=*) FLAVOUR="${1#*=}" ;;
     --force) FORCE=true ;;
     --gather-only) GATHER_ONLY=true ;;
-    -h|--help) sed -n '3,32p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,36p' "$0"; exit 0 ;;
     -*) echo "Error: unknown argument $1" >&2; exit 2 ;;
     *)
       if [[ -n "$VERSION" ]]; then
@@ -71,6 +78,20 @@ if [[ -z "$NOTES_DIR" ]]; then
 fi
 # Relative to where the script was run, not to the project.
 [[ "$NOTES_DIR" == /* ]] || NOTES_DIR="$PWD/$NOTES_DIR"
+# So is the flavour's directory.
+APP_NAME=""
+if [[ -n "$FLAVOUR" ]]; then
+  source "$SCRIPT_DIR/select_network.sh"
+  FLAVOUR_DIR="$(flavour_dir "$PROJECT_DIR" "$FLAVOUR")"
+  APP_NAME="$(node -e '
+    const { app_name: name } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    if (typeof name !== "string" || name.trim() === "") process.exit(1);
+    console.log(name.trim());
+  ' "$FLAVOUR_DIR/flavour.json" 2>/dev/null)" || {
+    echo "Error: no app_name in $FLAVOUR_DIR/flavour.json." >&2
+    exit 2
+  }
+fi
 cd "$PROJECT_DIR"
 
 if [[ -z "$VERSION" ]]; then
@@ -87,6 +108,11 @@ NOTES_FILE="$NOTES_DIR/$VERSION.md"
 if [[ -f "$NOTES_FILE" ]] && ! $FORCE && ! $GATHER_ONLY; then
   echo "Error: $NOTES_FILE already exists; pass --force to draft it again." >&2
   exit 1
+fi
+
+if [[ -z "$APP_NAME" ]] && ! $GATHER_ONLY; then
+  echo "Error: --flavour is needed: the notes name its app." >&2
+  exit 2
 fi
 
 # The oldest commit whose package.json has this version: the one that bumped it.
@@ -142,10 +168,11 @@ fi
 
 PROMPT="tmp/release_notes_$VERSION.prompt.md"
 DRAFT="tmp/release_notes_$VERSION.draft.md"
-VERSION="$VERSION" SINCE="$SINCE" node -e '
+APP_NAME="$APP_NAME" VERSION="$VERSION" SINCE="$SINCE" node -e '
   const fs = require("fs");
   const [template, changes, out] = process.argv.slice(1);
   const text = fs.readFileSync(template, "utf8")
+    .replaceAll("{{APP_NAME}}", () => process.env.APP_NAME)
     .replaceAll("{{VERSION}}", process.env.VERSION)
     .replaceAll("{{SINCE}}", process.env.SINCE)
     .replace("{{CHANGES}}", () => fs.readFileSync(changes, "utf8"));

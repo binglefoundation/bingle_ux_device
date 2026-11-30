@@ -116,8 +116,8 @@ describe('terms acceptance', () => {
   });
 });
 
-// The same checks with the Bingler terms bundled: its users' records predate ids.
-describe('terms acceptance in the bingler flavour', () => {
+// The same checks with terms that count records from before ids.
+describe('terms acceptance in a flavour that accepts records without an id', () => {
   const load = () => {
     let loaded: {
       terms: typeof import('../src/api/terms');
@@ -126,7 +126,7 @@ describe('terms acceptance in the bingler flavour', () => {
     };
     jest.isolateModules(() => {
       jest.doMock('../application_terms.json', () =>
-        jest.requireActual('../flavours/bingler/terms.json'),
+        jest.requireActual('../__fixtures__/flavours/locked/terms.json'),
       );
       jest.doMock('../src/api/applicationBuildConfig', () => ({
         loadApplicationBuildConfig: async () => ({ eulaPolicy: 'On' }),
@@ -151,7 +151,7 @@ describe('terms acceptance in the bingler flavour', () => {
       false,
     ],
     ['a version 2 record from before ids', { version: 2, acceptedAt: 1 }, true],
-    ['its own record', { id: 'bingler', version: 3, acceptedAt: 1 }, false],
+    ['its own record', { id: 'locked_app', version: 3, acceptedAt: 1 }, false],
     [
       'the network terms',
       { id: 'bingle_network', version: 99, acceptedAt: 1 },
@@ -159,7 +159,7 @@ describe('terms acceptance in the bingler flavour', () => {
     ],
   ])('given %s, asks again: %p', async (_label, record, required) => {
     const { terms, legal, fs } = load();
-    expect(legal.TERMS_TITLE).toBe('Bingler Terms of Use');
+    expect(legal.TERMS_TITLE).toBe('Locked App Terms of Use');
     (fs.exists as jest.Mock).mockResolvedValue(true);
     (fs.readFile as jest.Mock).mockResolvedValue(JSON.stringify(record));
     await expect(terms.termsAcceptanceRequired()).resolves.toBe(required);

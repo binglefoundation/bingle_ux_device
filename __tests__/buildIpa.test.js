@@ -25,18 +25,18 @@ const buildIpa = (...args) =>
   });
 
 describe('build_ipa.sh', () => {
-  it.each([
-    [['--upload']],
-    [['--testnet', '--flavour', 'bingler', '--upload']],
-  ])('refuses %j without App Store signing', args => {
-    expect(() => buildIpa(...args)).toThrow(/--upload needs --appstore/);
-  });
+  it.each([[['--upload']], [['--testnet', '--flavour', 'locked', '--upload']]])(
+    'refuses %j without App Store signing',
+    args => {
+      expect(() => buildIpa(...args)).toThrow(/--upload needs --appstore/);
+    },
+  );
 
   it('refuses to install an App Store build', () => {
     expect(() =>
       buildIpa(
         '--flavour',
-        'bingler',
+        'locked',
         '--appstore',
         '--upload',
         '--install-all',
@@ -51,7 +51,7 @@ describe('build_ipa.sh', () => {
   // Issue #227: the whole script, with a stub xcodebuild, in a git checkout.
   const ROOT = join(__dirname, '..');
   const TEAM = JSON.parse(
-    readFileSync(join(ROOT, 'flavours/bingler/flavour.json'), 'utf8'),
+    readFileSync(join(ROOT, 'flavours/generic/flavour.json'), 'utf8'),
   ).ios_team_id;
   const commitAll = dir => {
     const git = (...args) =>
@@ -79,7 +79,7 @@ describe('build_ipa.sh', () => {
     const dir = mkdtempSync(join(tmpdir(), 'build-ipa-'));
     for (const name of [
       'scripts',
-      'flavours',
+      'flavours/generic',
       'package.json',
       '.gitignore',
       'nodely_staging_testnet_node.json',
@@ -87,6 +87,12 @@ describe('build_ipa.sh', () => {
     ]) {
       cpSync(join(ROOT, name), join(dir, name), { recursive: true });
     }
+    // A flavour that can be signed for the App Store (#230).
+    cpSync(
+      join(ROOT, '__fixtures__/flavours/locked'),
+      join(dir, 'flavours/locked'),
+      { recursive: true },
+    );
     mkdirSync(join(dir, 'ios/bingle_ux.xcworkspace'), { recursive: true });
     const bin = mkdtempSync(join(tmpdir(), 'stub-bin-'));
     writeFileSync(
@@ -140,12 +146,12 @@ done
     ]);
     expect(git('status', '--porcelain')).toBe('');
     // So an App Store build from the same checkout isn't refused.
-    build('--flavour', 'bingler', '--appstore');
+    build('--flavour', 'locked', '--appstore');
     expect(
       existsSync(
         join(
           dir,
-          `deliverables/bingle_ios_${version}_1_bingler_mainnet_appstore.ipa`,
+          `deliverables/bingle_ios_${version}_1_locked_mainnet_appstore.ipa`,
         ),
       ),
     ).toBe(true);

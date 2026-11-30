@@ -43,7 +43,7 @@ export type ControlVisibility = 'show' | 'hide';
 
 /**
  * How a new account is funded (issue #106): `prepaid` through app-store
- * registration (no Algo funding shown; the bingler flavour), or `selfFunded`
+ * registration (no Algo funding shown), or `selfFunded`
  * by the user topping up their own address (the generic flavour).
  */
 export type FundingMode = 'prepaid' | 'selfFunded';
@@ -121,8 +121,8 @@ export interface ApplicationBuildConfig {
   // engine uses; with it shown, the default for the user's choice. A build
   // with `v4` switches IPv6 off for everyone on it.
   ipFamily: IpFamily;
-  // Whether Settings shows the IP family control (#208). Hidden in the App
-  // Store (bingler) build, which has no hidden features (guideline 2.5.19).
+  // Whether Settings shows the IP family control (#208). Hidden in an App
+  // Store build, which has no hidden features (guideline 2.5.19).
   ipFamilyControl: ControlVisibility;
 }
 
