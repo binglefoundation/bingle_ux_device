@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'fs';
 import { tmpdir } from 'os';
@@ -23,6 +24,10 @@ const ENVIRONMENTS = [
 const FLAVOURS = [
   'application_build_flavour_generic.json',
   'application_build_flavour_bingler.json',
+];
+const TERMS = [
+  'application_terms_generic.json',
+  'application_terms_bingler.json',
 ];
 const POLICY_KEYS = [
   'notify_policy',
@@ -101,6 +106,15 @@ describe('build flavour files', () => {
     expect(generic.ip_family_control).toBe('show');
   });
 
+  it('give each flavour its own terms, and the generic ones no product name', () => {
+    const [genericTerms, binglerTerms] = TERMS.map(read);
+    expect(genericTerms.id).not.toBe(binglerTerms.id);
+    expect(JSON.stringify(genericTerms)).not.toMatch(/bingler|creatotronik/i);
+    // Only Bingler's users have records from before ids; generic ones are asked.
+    expect(binglerTerms.accepts_records_without_id).toBe(true);
+    expect(genericTerms.accepts_records_without_id).toBeUndefined();
+  });
+
   it('give each flavour its own app name', () => {
     expect(bingler.app_name).toBe('Bingler');
     expect(generic.app_name).toBe('Bingle Client');
@@ -152,6 +166,7 @@ describe('select_network', () => {
       'package.json',
       ...ENVIRONMENTS,
       ...FLAVOURS,
+      ...TERMS,
     ]) {
       copyFileSync(join(ROOT, name), join(dir, name));
     }
@@ -294,6 +309,63 @@ describe('select_network', () => {
   ])('refuses %j', (args, message) => {
     const dir = scratch();
     expect(() => select(dir, ...args)).toThrow(message);
+  });
+
+  // Issue #224: each flavour asks its users to accept its own terms.
+  const bundledTerms = dir =>
+    JSON.parse(readFileSync(join(dir, 'application_terms.json'), 'utf8'));
+
+  it("bundles the selected flavour's terms, replacing the last ones", () => {
+    const dir = scratch();
+    select(dir, 'testnet', 'bingler');
+    expect(bundledTerms(dir)).toEqual(read('application_terms_bingler.json'));
+    select(dir, 'testnet');
+    expect(bundledTerms(dir)).toEqual(read('application_terms_generic.json'));
+  });
+
+  it('refuses a flavour with no terms', () => {
+    const dir = scratch();
+    rmSync(join(dir, 'application_terms_generic.json'));
+    expect(() => select(dir, 'testnet')).toThrow(/application_terms_generic/);
+  });
+
+  it('refuses terms that are not valid JSON', () => {
+    const dir = scratch();
+    writeFileSync(join(dir, 'application_terms_generic.json'), '{');
+    expect(() => select(dir, 'testnet')).toThrow(/not valid JSON/);
+  });
+
+  it.each([
+    ['id', undefined],
+    ['id', ' '],
+    ['accepts_records_without_id', 'yes'],
+    ['version', '2'],
+    ['version', 0],
+    ['title', ''],
+    ['terms_url', 'http://example.org'],
+    ['privacy_url', undefined],
+    ['privacy_url', ''],
+    ['sections', []],
+    ['sections', [{ heading: 'No text' }]],
+    ['sections', [{ paragraphs: [] }]],
+    ['sections', [{ paragraphs: 'not a list' }]],
+    ['sections', [{ paragraphs: [''] }]],
+    ['sections', [null]],
+  ])('refuses terms whose %s is %j, keeping the last config', (key, value) => {
+    const dir = scratch();
+    select(dir, 'testnet', 'bingler');
+    writeFileSync(
+      join(dir, 'application_terms_generic.json'),
+      JSON.stringify({
+        ...read('application_terms_generic.json'),
+        [key]: value,
+      }),
+    );
+    expect(() => select(dir, 'testnet')).toThrow(
+      new RegExp(`${key} in .* not valid`),
+    );
+    expect(merged(dir).app_name).toBe('Bingler');
+    expect(bundledTerms(dir).id).toBe('bingler');
   });
 
   const VERSION = read('package.json').version;

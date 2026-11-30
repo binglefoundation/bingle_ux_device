@@ -44,6 +44,7 @@ const loadModuleVersions = async (): Promise<ModuleVersion[] | null> => {
 };
 
 const AboutScreen = ({ navigation }: any) => {
+  const privacyUrl = PRIVACY_URL;
   const insets = useSafeAreaInsets();
   const [network, setNetwork] = useState<string | null>(null);
   const [versions, setVersions] = useState<ModuleVersion[] | null>(null);
@@ -173,14 +174,16 @@ const AboutScreen = ({ navigation }: any) => {
             <Text style={styles.linkText}>Terms of Use online</Text>
             <Text style={styles.linkUrl}>{TERMS_URL}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.linkRow}
-            onPress={() => openLink(PRIVACY_URL)}
-            testID="about-privacy"
-          >
-            <Text style={styles.linkText}>Privacy policy</Text>
-            <Text style={styles.linkUrl}>{PRIVACY_URL}</Text>
-          </TouchableOpacity>
+          {privacyUrl ? (
+            <TouchableOpacity
+              style={styles.linkRow}
+              onPress={() => openLink(privacyUrl)}
+              testID="about-privacy"
+            >
+              <Text style={styles.linkText}>Privacy policy</Text>
+              <Text style={styles.linkUrl}>{privacyUrl}</Text>
+            </TouchableOpacity>
+          ) : null}
           {guidelinesUrl ? (
             <TouchableOpacity
               style={styles.linkRow}

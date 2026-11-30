@@ -3,14 +3,18 @@
  *
  * When the build's `eula_policy` is on, the app is unusable until the user has
  * accepted the bundled terms version (src/legal/terms.ts); a higher bundled
- * version re-prompts. Acceptance is per device, not per network or identity,
+ * version, or different terms (#224), re-prompts. Acceptance is per device, not per network or identity,
  * and lives next to the identity state.
  */
 import RNFS from 'react-native-fs';
 
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
 import { getStateDir } from './client';
-import { TERMS_VERSION } from '../legal/terms';
+import {
+  TERMS_ACCEPTS_RECORDS_WITHOUT_ID,
+  TERMS_ID,
+  TERMS_VERSION,
+} from '../legal/terms';
 
 export interface TermsAcceptance {
   version: number;
@@ -21,6 +25,13 @@ function acceptancePath(): string {
   return `${getStateDir()}/terms_acceptance.json`;
 }
 
+// Whether a stored acceptance was of the bundled terms, whatever its version.
+// Records from before #224 have no id; only one app's terms claim those.
+function isForBundledTerms(id: unknown): boolean {
+  return id === undefined ? TERMS_ACCEPTS_RECORDS_WITHOUT_ID : id === TERMS_ID;
+}
+
+/** The stored acceptance of the bundled terms (of any version), or null. */
 export async function loadTermsAcceptance(): Promise<TermsAcceptance | null> {
   const path = acceptancePath();
   try {
@@ -31,7 +42,8 @@ export async function loadTermsAcceptance(): Promise<TermsAcceptance | null> {
     if (
       parsed &&
       typeof parsed.version === 'number' &&
-      typeof parsed.acceptedAt === 'number'
+      typeof parsed.acceptedAt === 'number' &&
+      isForBundledTerms(parsed.id)
     ) {
       return { version: parsed.version, acceptedAt: parsed.acceptedAt };
     }
@@ -50,7 +62,7 @@ export async function saveTermsAcceptance(
   await RNFS.mkdir(getStateDir());
   await RNFS.writeFile(
     acceptancePath(),
-    JSON.stringify({ version, acceptedAt: now }),
+    JSON.stringify({ id: TERMS_ID, version, acceptedAt: now }),
     'utf8',
   );
 }

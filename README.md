@@ -208,6 +208,11 @@ The bundled `application_build_config.json` is two tracked files merged by
   (`ios_bundle_id`, `android_application_id`), `funding_mode` and every messaging and safety
   policy.
 
+The script also checks `application_terms_<generic|bingler>.json`, the flavour's Terms of Use, and
+copies it to `application_terms.json`, which Metro bundles (`src/legal/terms.ts`). The generic flavour
+shows the [Bingle network terms](https://binglefoundation.github.io/bingle_rust/terms/).
+Replace them if your app needs its own: give them a new `id`, which each user's acceptance records.
+
 A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
 config can't be read, the app treats the build as prepaid, so it can never show Algo funding by
@@ -229,7 +234,7 @@ in a fresh checkout, Bingle Client):
 - the in-app strings that name the app, via `APP_NAME` in `src/branding.ts`.
 
 References to the protocol or its operator ("Bingle account", "Bingle network", "Bingle
-Foundation", the Terms of Use) are not rebranded.
+Foundation") are not rebranded, and the Terms of Use come from their own file.
 
 ## Step 3: Modify the app
 
