@@ -7,13 +7,13 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/run_android.sh [--rebuild] [--network mainnet|testnet]
-#                               [--flavour generic|bingler]
+#                               [--flavour generic|bingler|<directory>]
 #
 # The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands. --flavour generic|bingler
 # (default generic) picks the product: "Bingle Client", self-funded and open,
-# or "Bingler", prepaid and locked (issues #106, #111; see
-# scripts/select_network.sh).
+# or "Bingler", prepaid and locked, or a directory holding another (issues #106,
+# #111, #227; see scripts/select_network.sh).
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"

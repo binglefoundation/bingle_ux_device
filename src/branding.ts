@@ -1,5 +1,5 @@
 // Build-time app branding (issues #46, #111). The app's display name comes from
-// the `app_name` key of the build flavour (application_build_flavour_*.json:
+// the `app_name` key of the build flavour (flavours/*/flavour.json:
 // "Bingler" for the bingler flavour, "Bingle Client" for generic), which
 // scripts/select_network.sh materialises as application_build_config.json at
 // the project root. Metro bundles it here so the name is available

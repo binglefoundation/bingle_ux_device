@@ -1,7 +1,7 @@
 /**
  * The Terms of Use the app requires acceptance of on first run (issues #35,
  * #110). They belong to the build flavour (#224): scripts/select_network.sh
- * copies the flavour's application_terms_<flavour>.json to application_terms.json
+ * copies the flavour's terms.json to application_terms.json
  * at the project root, which Metro bundles here.
  *
  * Each file mirrors a published page (its `terms_url`); keep the two in step.

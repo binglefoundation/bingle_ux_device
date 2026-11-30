@@ -34,7 +34,7 @@ const {
 } = require('./release_notes_lib');
 
 const API = 'https://api.appstoreconnect.apple.com/v1';
-// The Bingler flavour (application_build_flavour_bingler.json), the only one
+// The Bingler flavour (flavours/bingler/flavour.json), the only one
 // in App Store Connect.
 const BUNDLE_ID = 'com.creatotronik.bingler';
 const POLL_SECONDS = 30;

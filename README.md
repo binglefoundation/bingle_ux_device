@@ -199,16 +199,23 @@ decides how the build is distributed and which APNs environment (`env`) the app 
 development signing (simulators, `run:ios`, a development `.ipa`) uses sandbox, and an App Store
 Connect upload (`build:ipa -- --flavour bingler --appstore`, MainNet only) uses production.
 
-The bundled `application_build_config.json` is two tracked files merged by
+`--flavour` also takes the path of a directory holding your own flavour, which can be outside the
+checkout (#227): `npm run run:ios -- --testnet --flavour /path/to/my_app`. A path must contain a
+`/`. Make it absolute, as npm resolves a relative one against the project root. To start one,
+copy `flavours/generic` and edit its files. Nothing is written to it, and what the scripts write
+in the checkout is gitignored. Development signing only, for now.
+
+The bundled `application_build_config.json` is two files in the flavour's directory
+(`flavours/<generic|bingler>`, or yours) merged by
 `scripts/select_network.sh`, plus `env` from the signing:
 
-- `application_build_config_<staging|deployed>.json`: the deployment environment's endpoints
-  and values (testnet builds use staging, mainnet builds deployed);
-- `application_build_flavour_<generic|bingler>.json`: the app name (`app_name`), the app IDs
+- `environment_<testnet|mainnet>.json`: the deployment environment's endpoints and values for
+  that network (testnet builds use the staging stack, mainnet builds the deployed one);
+- `flavour.json`: the app name (`app_name`), the app IDs
   (`ios_bundle_id`, `android_application_id`), `funding_mode` and every messaging and safety
   policy.
 
-The script also checks `application_terms_<generic|bingler>.json`, the flavour's Terms of Use, and
+The script also checks `terms.json`, the flavour's Terms of Use, and
 copies it to `application_terms.json`, which Metro bundles (`src/legal/terms.ts`). The generic flavour
 shows the [Bingle network terms](https://binglefoundation.github.io/bingle_rust/terms/).
 Replace them if your app needs its own: give them a new `id`, which each user's acceptance records.
@@ -216,6 +223,9 @@ Replace them if your app needs its own: give them a new `id`, which each user's 
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
 bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it.
+
+An empty `report_handle` in an environment file hides reporting in builds for that network, as
+does a `reporting_policy` of `Off` in `flavour.json` for both.
 
 A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled

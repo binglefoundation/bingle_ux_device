@@ -7,36 +7,42 @@
 # which both the iOS bundle and the Android generated assets are built from.
 # Source it and call:
 #
-#   select_network <mainnet|testnet> <project_dir> [generic|bingler] [development|appstore] [build_number]
+#   select_network <mainnet|testnet> <project_dir> [flavour] [development|appstore] [build_number]
 #
 # The network defaults to mainnet, the flavour to generic and the signing to
 # development.
 #
-# The flavour is the product (issues #106, #111):
+# The flavour is the product (issues #106, #111), given as a directory (#227): the
+# name of one under flavours/, or a path, which contains a "/" and can be outside
+# the checkout. A relative path is resolved against the current directory. Its name
+# labels the build. The built-in ones are:
 #   - generic: "Bingle Client", self-funded accounts, every setting open;
 #   - bingler: "Bingler", prepaid accounts, every setting locked to meet App
 #     Store requirements.
-# Either flavour runs on either network, on a simulator or a device.
+# Any flavour runs on either network, on a simulator or a device.
 #
 # The signing is how the build is distributed, and sets the APNs environment
 # (`env`): development signing (simulators, run:ios, a development .ipa) uses
-# sandbox APNs, and an App Store Connect upload uses production. Only a bingler
-# build can be signed for the App Store: MainNet for release and beta testers,
+# sandbox APNs, and an App Store Connect upload uses production. Only the built-in
+# bingler flavour can be signed for the App Store: MainNet for release and beta testers,
 # TestNet for internal TestFlight testing against the staging stack (#89).
 #
 # The application build config is two files merged:
-#   - application_build_config_<staging|deployed>.json: the deployment
+#   - environment_<testnet|mainnet>.json in the flavour directory: the deployment
 #     environment's endpoints and values (testnet builds ship the staging stack,
 #     mainnet builds the deployed stack);
-#   - application_build_flavour_<generic|bingler>.json: the app name, the app
+#   - flavour.json in the flavour directory: the app name, the app
 #     IDs (iOS bundle ID and Android application ID), the funding mode
 #     (prepaid or self-funded), and every messaging and safety policy.
 # A key may be in only one of the two files, and neither sets `env`.
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes.
 #
-# The flavour's Terms of Use, application_terms_<generic|bingler>.json, are checked
-# and copied to application_terms.json (#224), which Metro bundles.
+# The flavour's Terms of Use, terms.json in its directory, are checked and copied
+# to application_terms.json (#224), which Metro bundles.
+#
+# Everything it writes is gitignored, so a flavour from outside the checkout leaves
+# no uncommitted changes.
 #
 # The store version and build number (issue #116) are added to the merged config
 # (`app_version`, `build_number`) and the generated xcconfig
@@ -46,6 +52,33 @@
 #     merge), or the build_number argument when given. Outside a git checkout it
 #     is 1, except for App Store signing, which needs a real one.
 
+# Print the absolute directory of a flavour: a name under flavours/, or a path.
+flavour_dir() {
+  local project_dir="$1"
+  local flavour="$2"
+  local dir="$flavour"
+  if [[ "$flavour" != */* ]]; then
+    dir="$project_dir/flavours/$flavour"
+  fi
+  if [[ -z "$flavour" || "$flavour" == "." || "$flavour" == ".." || ! -d "$dir" ]]; then
+    echo "Error: unknown flavour '$flavour' (expected 'generic', 'bingler' or the path of a flavour directory, containing a '/')." >&2
+    return 1
+  fi
+  (CDPATH='' cd -- "$dir" && pwd -P)
+}
+
+# Print the name that labels a flavour's builds, which is part of a file name.
+flavour_label() {
+  local dir
+  dir="$(flavour_dir "$1" "$2")" || return 1
+  local label="${dir##*/}"
+  if [[ ! "$label" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+    echo "Error: flavour directory name '$label' may hold only letters, digits, '.', '_' and '-', and starts with a letter or digit." >&2
+    return 1
+  fi
+  printf '%s\n' "$label"
+}
+
 select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
@@ -53,16 +86,13 @@ select_network() {
   local signing="${4:-development}"
   local build_number="${5:-}"
   local source_file
-  local build_config_source
 
   case "$network" in
     testnet)
       source_file="nodely_staging_testnet_node.json"
-      build_config_source="application_build_config_staging.json"
       ;;
     mainnet)
       source_file="nodely_deployed_mainnet_node.json"
-      build_config_source="application_build_config_deployed.json"
       ;;
     *)
       echo "Error: unknown network '$network' (expected 'mainnet' or 'testnet')." >&2
@@ -70,18 +100,15 @@ select_network() {
       ;;
   esac
 
-  case "$flavour" in
-    generic|bingler) ;;
-    *)
-      echo "Error: unknown flavour '$flavour' (expected 'generic' or 'bingler')." >&2
-      return 1
-      ;;
-  esac
+  local dir label
+  dir="$(flavour_dir "$project_dir" "$flavour")" || return 1
+  label="$(flavour_label "$project_dir" "$flavour")" || return 1
 
   case "$signing" in
     development) ;;
     appstore)
-      if [[ "$flavour" != "bingler" ]]; then
+      # By directory, not name: another directory called bingler isn't this one.
+      if [[ "$dir" != "$(flavour_dir "$project_dir" bingler 2>/dev/null)" ]]; then
         echo "Error: only a bingler build can be signed for the App Store (got '$flavour')." >&2
         return 1
       fi
@@ -112,9 +139,9 @@ select_network() {
     build_number=1
   fi
 
-  local build_config_path="$project_dir/$build_config_source"
-  local flavour_path="$project_dir/application_build_flavour_${flavour}.json"
-  local terms_path="$project_dir/application_terms_${flavour}.json"
+  local build_config_path="$dir/environment_${network}.json"
+  local flavour_path="$dir/flavour.json"
+  local terms_path="$dir/terms.json"
   local config_file
   for config_file in "$build_config_path" "$flavour_path" "$terms_path"; do
     if [[ ! -f "$config_file" ]]; then
@@ -127,7 +154,7 @@ select_network() {
   node -e '
     const fs = require("fs");
     const path = require("path");
-    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath] = process.argv.slice(1);
+    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath, label] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
     const generated = {
@@ -211,13 +238,13 @@ select_network() {
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
     fs.writeFileSync(xcconfigPath, [
-      `// Written by scripts/select_network.sh from ${path.basename(flavourPath)} and package.json; do not edit.`,
+      `// Written by scripts/select_network.sh from the ${label} flavour and package.json; do not edit.`,
       `BINGLE_BUNDLE_ID = ${merged.ios_bundle_id}`,
       `BINGLE_MARKETING_VERSION = ${merged.app_version}`,
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",
     ].join("\n"));
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" || return 1
+  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" "$label" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
@@ -230,5 +257,5 @@ select_network() {
   # assets, which would clash with the generated assets.
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
-  echo "Selected '$network' network, '$flavour' flavour, $signing signing, build $build_number (node: $source_file, build config: $build_config_source + application_build_flavour_${flavour}.json)."
+  echo "Selected '$network' network, '$label' flavour, $signing signing, build $build_number (node: $source_file, flavour: $dir)."
 }

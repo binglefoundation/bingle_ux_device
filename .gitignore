@@ -73,11 +73,10 @@ ios/Podfile.lock
 nodely_node.json
 android/app/src/main/assets/nodely_node.json
 # Canonical application build config, materialised the same way from the
-# tracked application_build_config_staging.json /
-# application_build_config_deployed.json sources; not committed.
+# selected flavour directory (flavours/, or one elsewhere); not committed.
 application_build_config.json
 android/app/src/main/assets/application_build_config.json
-# The flavour's Terms of Use, copied from application_terms_<flavour>.json.
+# The flavour's Terms of Use, copied from its directory's terms.json.
 application_terms.json
 # Legacy name of the above (before the rename), left in older checkouts.
 alerts.json

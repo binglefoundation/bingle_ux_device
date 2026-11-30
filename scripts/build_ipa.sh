@@ -10,6 +10,7 @@ set -euo pipefail
 #   generic (default): "Bingle Client", self-funded, every option open.
 #   bingler: "Bingler", prepaid, every option locked to meet App Store
 #     requirements.
+#   a directory (#227): another product, e.g. one kept outside this checkout.
 #
 # By default the build is development-signed (sandbox APNs) and can be
 # installed with `--install` onto registered devices. It is written to
@@ -37,7 +38,7 @@ set -euo pipefail
 #
 # Usage:
 #   bash scripts/build_ipa.sh [--mainnet|--testnet|--network mainnet|testnet]
-#                             [--flavour generic|bingler] [--appstore [--upload]]
+#                             [--flavour generic|bingler|<directory>] [--appstore [--upload]]
 #                             [--build-number <n>]
 #                             [--install <udid>]... [--install-all]
 #
@@ -123,6 +124,7 @@ fi
 # build number.
 source "$SCRIPT_DIR/select_network.sh"
 select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR" "$SIGNING" "$BUILD_NUMBER"
+FLAVOUR="$(flavour_label "$PROJECT_DIR" "$FLAVOUR")"
 
 read -r VERSION BUILD_NUMBER < <(node -e '
   const c = require(process.argv[1]);

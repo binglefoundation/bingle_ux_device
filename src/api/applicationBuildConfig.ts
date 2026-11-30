@@ -1,10 +1,8 @@
 // Application build configuration, bundled into the build per deployment
 // environment. Like the node config (nodely_node.json), a canonical
 // `application_build_config.json` is materialised at build time by
-// scripts/select_network.sh from the tracked
-// application_build_config_staging.json /
-// application_build_config_deployed.json sources (testnet -> staging, mainnet
-// -> deployed) and shipped in the app bundle (iOS) / assets (Android).
+// scripts/select_network.sh from the selected flavour directory's flavour.json
+// and environment_<testnet|mainnet>.json, and shipped in the app bundle (iOS) / assets (Android).
 //
 // It carries build-time policy for the notify, store-and-forward and content
 // filter settings, plus deployment endpoints. For notify it is the single
