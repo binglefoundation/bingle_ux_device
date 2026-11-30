@@ -180,6 +180,14 @@ android {
             // AGP 9 rejects a Provider here; the copy task is wired through preBuild below.
             assets.srcDir(generatedNodeConfigAssetsDir.get().asFile)
         }
+        // The flavour's app icons (issue #229), which scripts/select_network.sh writes
+        // when it has its own. A build type's resources override main's.
+        debug {
+            res.srcDir("flavour_icons/res")
+        }
+        release {
+            res.srcDir("flavour_icons/res")
+        }
     }
 }
 

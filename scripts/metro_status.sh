@@ -22,6 +22,17 @@ same_dir() {
   [[ -d "$1" && -d "$2" ]] && [[ "$(cd "$1" && pwd -P)" == "$(cd "$2" && pwd -P)" ]]
 }
 
+# Succeed when a running Metro has the selected flavour's colours (#229). It compiles
+# them into the stylesheets, and keeps the ones it started with. One that recorded none
+# started before flavours had them, so it has the standard ones.
+metro_has_theme() {
+  local project_dir="$1" started="{}"
+  if [[ -f "$project_dir/tmp/metro-style-theme" ]]; then
+    started="$(cat "$project_dir/tmp/metro-style-theme")"
+  fi
+  [[ "$started" == "$(node "$project_dir/scripts/flavour_theme.js")" ]]
+}
+
 # Remove Metro's on-disk caches for a project. Only call this when no Metro is
 # serving the project: a running Metro creates its cache directories once at
 # startup, so deleting them underneath it makes every later cache write fail

@@ -76,6 +76,10 @@ fi
 # Materialise the canonical node config for the selected network before building.
 source "$SCRIPT_DIR/select_network.sh"
 select_network "$NETWORK" "$PROJECT_DIR" "$FLAVOUR"
+if $METRO_RUNNING && ! metro_has_theme "$PROJECT_DIR"; then
+  echo "Error: the Metro on port $METRO_PORT has another flavour's colours. Stop it (Ctrl+C in its window) and rerun." >&2
+  exit 1
+fi
 # The selected flavour's bundle ID (issue #111).
 APP_BUNDLE_ID="$(node -p "require('$PROJECT_DIR/application_build_config.json').ios_bundle_id")"
 

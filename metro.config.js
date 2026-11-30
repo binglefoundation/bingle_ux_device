@@ -3,6 +3,7 @@ const { FileStore } = require('metro-cache');
 const fs = require('fs');
 const path = require('path');
 const { stripVTControlCharacters } = require('util');
+const { styleThemeKey } = require('./scripts/flavour_theme');
 
 const projectRoot = __dirname;
 const metroCacheDirectory = path.resolve(projectRoot, 'tmp/metro-cache');
@@ -13,6 +14,15 @@ const metroFileMapCacheDirectory = path.resolve(
 
 for (const cacheDir of [metroCacheDirectory, metroFileMapCacheDirectory]) {
   fs.mkdirSync(cacheDir, { recursive: true });
+}
+
+// A running Metro keeps the colours it started with (#229), so run_ios.sh
+// compares them with the selected flavour's.
+if (process.argv.includes('start')) {
+  fs.writeFileSync(
+    path.resolve(projectRoot, 'tmp/metro-style-theme'),
+    `${styleThemeKey(projectRoot)}\n`,
+  );
 }
 
 // Metro reads `fileMapCacheDirectory`, but its config validator builds the

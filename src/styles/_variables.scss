@@ -1,4 +1,6 @@
-$bingle-color: #32a87d;
+// The flavour's colours (#229). flavour-color is in sassTransformer.js: it gives the
+// selected flavour's colour, or the fallback.
+$bingle-color: flavour-color('accent_color', #32a87d);
 $ios-blue: $bingle-color;
 $ios-green: #34c759;
 $ios-orange: #ff9500;
@@ -6,10 +8,20 @@ $ios-red: #ff3b30;
 $ios-gray: #8e8e93;
 $ios-light-gray: #e3e3e8;
 $ios-separator: #c6c6c8;
-$ios-background: #ffffff;
+$ios-background: flavour-color('background_color', #ffffff);
 $ios-secondary-background: #f2f2f7;
 $ios-input-toolbar: #f9f9f9;
 $ios-received-bubble: #fff9c4;
 $ios-sent-bubble: #c3e3c8;
 $ios-white: #ffffff;
-$ios-black: #000000;
+$ios-black: flavour-color('text_color', #000000);
+$ios-dark-gray: flavour-color('text_color', #333333);
+$loading-dark: flavour-color('background_color', #000000);
+
+// For text with no colour of its own, which is the system's unless the flavour has one.
+@mixin flavour-text {
+  $color: flavour-color('text_color', null);
+  @if $color {
+    color: $color;
+  }
+}

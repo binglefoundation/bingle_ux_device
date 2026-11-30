@@ -10,6 +10,9 @@ BINGLE_DEVELOPMENT_TEAM =
 // The app's entitlements file (issue #226): the app group alone without the
 // generated file, as for the generic flavour.
 BINGLE_ENTITLEMENTS = bingle_ux
+// The app icon in Images.xcassets (issue #229): the standard one, or FlavourIcon,
+// which select_network.sh writes there.
+BINGLE_APP_ICON = AppIcon
 BINGLE_MARKETING_VERSION = 0.0.0
 BINGLE_BUILD_NUMBER = 1
 #include? "BuildFlavour.generated.xcconfig"

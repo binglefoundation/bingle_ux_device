@@ -255,6 +255,25 @@ Attest with a prepaid `funding_mode`, and the app group always. The generic flav
 only the app group, as free Apple developer accounts can't sign push. To sign a device build
 with your own team, [use your own bundle ID](#use-your-own-bundle-id).
 
+#### Icons and colors
+
+These `flavour.json` keys are optional (#229), so you can tell apps apart at a glance. Each is a
+color like `#6B3FA0`, and a flavour without one gets the standard color:
+
+- `icon_background`: the app icon's background, behind the white mark;
+- `text_color`: the app's main text;
+- `background_color`: the app's screens and menus;
+- `accent_color`: buttons, links, switches and icons.
+
+The grays, the message bubbles and the input fields are the same in every flavour. The scripts refuse
+colors that would be hard to read: the background must be light, and the text and the accent dark.
+
+For your own artwork, leave out `icon_background` and add `icons/ios` and `icons/android` to the
+flavour's directory, with the same file names and sizes as
+`ios/bingle_ux/Images.xcassets/AppIcon.appiconset/*.png` and `android/app/src/main/res/mipmap-*/*.png`.
+
+A running Metro keeps the colors it started with. `run:ios` tells you when to restart it.
+
 An empty `report_handle` in an environment file hides reporting in builds for that network, as
 does a `reporting_policy` of `Off` in `flavour.json` for both.
 

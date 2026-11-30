@@ -51,6 +51,10 @@
 # app treats any other as prepaid). Every app has the app group. The generated xcconfig
 # names the file in ios/bingle_ux as BINGLE_ENTITLEMENTS.
 #
+# The flavour's look (#229) is optional: colours in flavour.json (see flavour_theme.js),
+# and its own app icons in icons/ (see flavour_icons.js). The generated xcconfig names
+# the icon as BINGLE_APP_ICON.
+#
 # Everything it writes is gitignored, so a flavour from outside the checkout leaves
 # no uncommitted changes.
 #
@@ -153,11 +157,14 @@ select_network() {
     fi
   done
 
+  local scripts_dir
+  scripts_dir="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" || return 1
+
   # Merge before copying anything, so a bad merge leaves the previous configs in place.
   node -e '
     const fs = require("fs");
     const path = require("path");
-    const [environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath, label] = process.argv.slice(1);
+    const [scriptsDir, environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath, label] = process.argv.slice(1);
     const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
     const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
     const teamPattern = /^[A-Z0-9]{10}$/;
@@ -256,6 +263,18 @@ select_network() {
       ...(merged.push_registration === "on" ? ["push"] : []),
       ...(merged.funding_mode !== "self_funded" ? ["attest"] : []),
     ].join("_");
+    const colourError = require(path.join(scriptsDir, "flavour_theme.js")).themeError(merged);
+    if (colourError !== null) {
+      console.error(`Error: ${colourError}, in ${flavourPath}.`);
+      process.exit(1);
+    }
+    let icons;
+    try {
+      icons = require(path.join(scriptsDir, "flavour_icons.js")).prepareIcons(path.dirname(flavourPath), merged.icon_background);
+    } catch (error) {
+      console.error(`Error: app icons: ${error.message}.`);
+      process.exit(1);
+    }
     // The terms are a contract, so a flavour with none, or with broken ones, has
     // no fallback to the terms of another app.
     const termsText = fs.readFileSync(termsPath, "utf8");
@@ -288,6 +307,7 @@ select_network() {
         process.exit(1);
       }
     }
+    icons.write(path.dirname(outPath));
     fs.writeFileSync(termsOutPath, termsText);
     fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + "\n");
     fs.mkdirSync(path.dirname(xcconfigPath), { recursive: true });
@@ -295,12 +315,13 @@ select_network() {
       `// Written by scripts/select_network.sh from the ${label} flavour and package.json; do not edit.`,
       `BINGLE_BUNDLE_ID = ${merged.ios_bundle_id}`,
       `BINGLE_DEVELOPMENT_TEAM = ${team}`,
+      `BINGLE_APP_ICON = ${icons.name}`,
       `BINGLE_ENTITLEMENTS = ${entitlements}`,
       `BINGLE_MARKETING_VERSION = ${merged.app_version}`,
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",
     ].join("\n"));
-  ' "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" "$label" || return 1
+  ' "$scripts_dir" "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" "$label" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 

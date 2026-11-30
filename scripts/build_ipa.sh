@@ -153,6 +153,12 @@ if [[ "$SIGNING" == "appstore" ]]; then
   done
 fi
 
+# The same goes for its icons, if it has its own (#229).
+if [[ "$SIGNING" == "appstore" && -n "$(git -C "$FLAVOUR_DIR" ls-files --others --ignored --exclude-standard -- icons)" ]]; then
+  echo "Error: an App Store build needs every file in $FLAVOUR_DIR/icons committed." >&2
+  exit 1
+fi
+
 # Bundle the selected network's configs before archiving so they are baked
 # into the Release build. This also validates the flavour and signing, sets
 # the APNs environment the signing gives the app, and sets the version and

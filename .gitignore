@@ -112,6 +112,8 @@ current_build.log
 
 # Written by scripts/select_network.sh from the selected build flavour (issue #111)
 ios/BuildFlavour.generated.xcconfig
+ios/bingle_ux/Images.xcassets/FlavourIcon.appiconset/
+android/app/flavour_icons/
 
 # Claude Code worktrees (one per branch) live inside the repo; never track them.
 .claude/worktrees/

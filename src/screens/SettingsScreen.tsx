@@ -22,6 +22,7 @@ import {
   SfMode,
 } from '../api/messagingSettings';
 import styles from './SettingsScreen.scss';
+import { ACCENT_COLOR } from '../theme';
 
 // The four store-and-forward choices, in display order, with the privacy copy
 // that explains what each direction posts to / reads from an on-chain Mailbox.
@@ -401,7 +402,7 @@ const SettingsScreen = ({ navigation }: any) => {
 
       {loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#32a87d" />
+          <ActivityIndicator size="large" color={ACCENT_COLOR} />
         </View>
       ) : (
         <ScrollView
@@ -435,7 +436,7 @@ const SettingsScreen = ({ navigation }: any) => {
                 value={notifyOn}
                 onValueChange={onToggleNotify}
                 disabled={!notifyEditable || busy}
-                trackColor={{ true: '#32a87d' }}
+                trackColor={{ true: ACCENT_COLOR }}
                 testID="settings-notify-switch"
               />
             </View>
@@ -460,7 +461,7 @@ const SettingsScreen = ({ navigation }: any) => {
                   value={!keyStorage.device_only}
                   onValueChange={onToggleKeySync}
                   disabled={busy}
-                  trackColor={{ true: '#32a87d' }}
+                  trackColor={{ true: ACCENT_COLOR }}
                   testID="settings-key-sync-switch"
                 />
               </View>
@@ -486,7 +487,7 @@ const SettingsScreen = ({ navigation }: any) => {
                   value={backups}
                   onValueChange={onToggleBackups}
                   disabled={busy}
-                  trackColor={{ true: '#32a87d' }}
+                  trackColor={{ true: ACCENT_COLOR }}
                   testID="settings-backups-switch"
                 />
               </View>
@@ -541,7 +542,7 @@ const SettingsScreen = ({ navigation }: any) => {
                   value={contentFilterOn}
                   onValueChange={onToggleContentFilter}
                   disabled={busy}
-                  trackColor={{ true: '#32a87d' }}
+                  trackColor={{ true: ACCENT_COLOR }}
                   testID="settings-content-filter-switch"
                 />
               </View>
@@ -565,7 +566,7 @@ const SettingsScreen = ({ navigation }: any) => {
                   value={globalBlockOn}
                   onValueChange={onToggleGlobalBlock}
                   disabled={busy}
-                  trackColor={{ true: '#32a87d' }}
+                  trackColor={{ true: ACCENT_COLOR }}
                   testID="settings-global-block-switch"
                 />
               </View>

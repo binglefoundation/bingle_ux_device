@@ -1,12 +1,16 @@
 import React from 'react';
 import { Svg, Path, Circle, Rect } from 'react-native-svg';
+import { ACCENT_COLOR } from '../theme';
 
 export interface IconProps {
   size?: number;
   color?: string;
 }
 
-export const AttachmentIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const AttachmentIcon = ({
+  size = 24,
+  color = ACCENT_COLOR,
+}: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 5V19M5 12H19"
@@ -29,7 +33,7 @@ export const AvatarPlaceholder = ({ size = 50 }: { size?: number }) => (
   </Svg>
 );
 
-export const BackIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const BackIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M15 19L8 12L15 5"
@@ -54,7 +58,7 @@ export const CameraIcon = ({ size = 24, color = '#8E8E93' }: IconProps) => (
   </Svg>
 );
 
-export const ComposeIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const ComposeIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect
       x="3"
@@ -75,7 +79,7 @@ export const ComposeIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
   </Svg>
 );
 
-export const MenuIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const MenuIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M4 7H20M4 12H20M4 17H20"
@@ -89,7 +93,7 @@ export const MenuIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
 
 export const InfoIcon = ({
   size = 24,
-  color = '#32a87d',
+  color = ACCENT_COLOR,
   fill = 'none',
 }: IconProps & { fill?: string }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -104,7 +108,7 @@ export const InfoIcon = ({
   </Svg>
 );
 
-export const SendIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const SendIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="12" r="11" fill={color} />
     <Path
@@ -117,7 +121,7 @@ export const SendIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
   </Svg>
 );
 
-export const ZapIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const ZapIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M13 2L3 14H12L11 22L21 10H12L13 2Z"
@@ -129,7 +133,7 @@ export const ZapIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
   </Svg>
 );
 
-export const ShieldIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const ShieldIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
@@ -198,7 +202,7 @@ export const AlertIcon = ({ size = 24, color = '#FF3B30' }: IconProps) => (
   </Svg>
 );
 
-export const BingleIcon = ({ size = 24, color = '#32a87d' }: IconProps) => (
+export const BingleIcon = ({ size = 24, color = ACCENT_COLOR }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     {/* Stylized 'B' using vintage telephone ringer gongs and clappers */}
     <Path d="M6 4V20" stroke={color} strokeWidth="2.5" strokeLinecap="round" />

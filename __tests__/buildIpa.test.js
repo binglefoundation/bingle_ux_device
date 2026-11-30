@@ -80,6 +80,8 @@ describe('build_ipa.sh', () => {
     for (const name of [
       'scripts',
       'flavours/generic',
+      'ios/bingle_ux/Images.xcassets',
+      'android/app/src/main/res',
       'package.json',
       '.gitignore',
       'nodely_staging_testnet_node.json',
@@ -260,6 +262,18 @@ done
       );
     },
   );
+
+  it('refuses App Store signing with an icon ignored by git', () => {
+    const { build } = checkout();
+    const { repo, flavour } = overlay({ icon_background: undefined });
+    mkdirSync(join(flavour, 'icons/ios'), { recursive: true });
+    writeFileSync(join(flavour, 'icons/ios/icon-1024.png'), 'x');
+    writeFileSync(join(repo, '.gitignore'), '*.png\n');
+    commitAll(repo);
+    expect(() => build('--flavour', flavour, '--appstore')).toThrow(
+      /needs every file in .*icons committed/,
+    );
+  });
 
   it('refuses App Store signing of a flavour outside git, but builds it for development', () => {
     const { build } = checkout();

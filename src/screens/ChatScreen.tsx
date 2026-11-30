@@ -54,6 +54,7 @@ import { useAppMenu } from '../hooks/useAppMenu';
 import { useNudge } from '../context/NudgeContext';
 import AppMenu from '../components/AppMenu';
 import { APP_NAME } from '../branding';
+import { ACCENT_COLOR } from '../theme';
 
 const formatChatMessageDate = (dateString: string) => {
   const date = new Date(dateString);
@@ -699,7 +700,9 @@ const ChatScreen = ({ route, navigation }: any) => {
             >
               <SendIcon
                 size={24}
-                color={inputText.trim() && !isSending ? '#32a87d' : '#C6C6C8'}
+                color={
+                  inputText.trim() && !isSending ? ACCENT_COLOR : '#C6C6C8'
+                }
               />
             </TouchableOpacity>
             {isSending && (

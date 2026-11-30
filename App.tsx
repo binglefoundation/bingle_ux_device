@@ -47,6 +47,7 @@ import { usePushRegistration } from './src/hooks/usePushRegistration';
 import { useNudgeTap } from './src/hooks/useNudgeTap';
 import { useUnreadBadge } from './src/hooks/useUnreadBadge';
 import styles from './src/styles/App.scss';
+import { ACCENT_COLOR } from './src/theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -470,7 +471,7 @@ function App() {
             <BingleIcon size={80} />
             <ActivityIndicator
               size="large"
-              color="#32a87d"
+              color={ACCENT_COLOR}
               style={styles.loadingSpinner}
             />
           </SafeAreaView>

@@ -30,6 +30,7 @@ import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 import { APP_NAME } from '../branding';
 import type { FundingMode } from '../api/applicationBuildConfig';
+import { ACCENT_COLOR } from '../theme';
 
 // Monospaced font for the wallet address. Resolved once at module load; kept out
 // of the .scss module because the transformer has no platform awareness.
@@ -386,9 +387,9 @@ const ActivationScreen = ({
                 style={styles.copyButton}
               >
                 {copiedAddress ? (
-                  <Check size={20} color="#32a87d" />
+                  <Check size={20} color={ACCENT_COLOR} />
                 ) : (
-                  <Copy size={20} color="#32a87d" />
+                  <Copy size={20} color={ACCENT_COLOR} />
                 )}
               </TouchableOpacity>
             </View>
@@ -403,9 +404,9 @@ const ActivationScreen = ({
             <TouchableOpacity onPress={handleCopyUrl} style={styles.linkButton}>
               <View style={styles.linkWithIcon}>
                 {copiedUrl ? (
-                  <Check size={18} color="#32a87d" />
+                  <Check size={18} color={ACCENT_COLOR} />
                 ) : (
-                  <Copy size={18} color="#32a87d" />
+                  <Copy size={18} color={ACCENT_COLOR} />
                 )}
                 <Text style={styles.linkText}>
                   {copiedUrl ? 'Copied Link' : 'Copy Link'}

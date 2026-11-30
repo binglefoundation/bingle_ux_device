@@ -4,15 +4,15 @@
   flex: 1;
   justify-content: center;
   align-items: center;
-  background-color: $ios-white;
+  background-color: $ios-background;
 }
 
 .loadingContainerDark {
-  background-color: #000;
+  background-color: $loading-dark;
 }
 
 .loadingContainerLight {
-  background-color: #fff;
+  background-color: $ios-background;
 }
 
 .loadingSpinner {
