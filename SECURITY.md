@@ -13,7 +13,7 @@ Please include what you found, how to reproduce it, the version and build number
 
 ## Scope
 
-This repository is the React Native app, including the Bingler and Bingle Client builds. Report problems in the messaging engine, encryption or smart contract to the same contact: we will pass them to the [bingle_rust](https://github.com/binglefoundation/bingle_rust) maintainers.
+This repository is the React Native app, including the apps built from it, such as Bingle Client. Report problems in the messaging engine, encryption or smart contract to the same contact: we will pass them to the [bingle_rust](https://github.com/binglefoundation/bingle_rust) maintainers.
 
 ## Supported versions
 

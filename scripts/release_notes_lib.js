@@ -61,7 +61,7 @@ const validateNotes = notes => {
 };
 
 // The TestFlight build name doesn't show the network, so a TestNet build says
-// so first (TESTFLIGHT_TESTING.md).
+// so first.
 const whatToTestText = (notes, { testnet = false } = {}) =>
   testnet ? `TestNet build.\n\n${notes.whatToTest}` : notes.whatToTest;
 
