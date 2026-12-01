@@ -281,10 +281,14 @@ with your own team, [use your own bundle ID](#use-your-own-bundle-id).
 
 #### Device alerts
 
-When a message can't be delivered directly, the app can ask a push gateway to wake the recipient's
-device. This uses a proprietary device alert protocol, which isn't part of the Bingle messaging
-protocol. The generic flavour names the gateway on each network as a convenience for app builders,
-so that your app can wake users of apps the gateway pushes to. Using it is optional:
+Mobile devices running iOS or Android have limited capabilities to listen for messages when the
+application is closed.
+
+For this reason, when a message can't be delivered directly, the app can ask a push gateway to wake
+the recipient's device. This uses a proprietary device alert protocol, which isn't part of the
+Bingle messaging protocol. The generic flavour names the gateway on each network as a convenience
+for app builders, so that your app can wake users of apps the gateway pushes to. Using it is
+optional:
 
 - **To leave it out**, set `notify_gateway_url` to `null` in your flavour. The app then sends no
   alerts and Settings has no **Notify** section. Messages are otherwise unaffected, but a recipient
