@@ -96,7 +96,10 @@ npm run ios
 
 To run the app on a physical iPhone:
 
-Apple lets only one team register an app's bundle ID, so you can't sign the app with the generic
+The generic flavour has no Apple team, so it can't be signed for a device until you
+[set yours](#set-your-apple-team).
+
+Apple also lets only one team register an app's bundle ID, so you can't sign the app with the generic
 flavour's ID, `com.bingle.bingle-ux.ios`, unless you are in the team that registered it. Changing
 the team alone isn't enough. Make a flavour with your own ID once (see
 [Use your own bundle ID](#use-your-own-bundle-id)), then:
@@ -106,10 +109,24 @@ the team alone isn't enough. Make a flavour with your own ID once (see
 3. **Select Device**: Choose your connected iPhone from the device list in the top toolbar.
 4. **Run**: Press the Play button or `Cmd + R`.
 
+##### Set your Apple team
+
+A simulator build needs no team. A device build or an `.ipa` fails without one: `build:ipa` stops
+before building, and Xcode says that signing `bingle_ux` requires a development team.
+
+1. **Find your team ID**: In Xcode's settings, add your Apple account and create an Apple Development certificate, then run `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`. The team ID is the 10 characters after `OU=`. It reads one certificate. If you have several, put the full name of the right one, as Keychain Access shows it, in place of `Apple Development`.
+2. **Set it**, in one of two ways:
+   - in your own flavour's `ios_team_id` (recommended, as you need your own bundle ID too), or
+   - in the environment, for a development build of any flavour: `export DEVELOPMENT_TEAM=ABCDE12345`. Set it before running `run:ios`, `build:ipa` or `select_network`, which write it to the Xcode settings.
+
+The team is part of where iOS keeps an app's keys. If you already have the app installed, on a
+device or a simulator, keep using the same team: with another, or none, it may not find its account
+key. Export the recovery phrase first (**Export Key** in the menu).
+
 ##### Use your own bundle ID
 
 1. **Copy the generic flavour** outside the checkout: `mkdir -p "$HOME/bingle_flavours" && cp -R flavours/generic "$HOME/bingle_flavours/my_app"`
-2. **Find your team ID**: In Xcode's settings, add your Apple account and create an Apple Development certificate, then run `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`. The team ID is the 10 characters after `OU=`. It reads one certificate. If you have several, put the full name of the right one, as Keychain Access shows it, in place of `Apple Development`.
+2. **Find your team ID**: see [Set your Apple team](#set-your-apple-team).
 3. **Edit `flavour.json`** in the copy:
    - `ios_bundle_id`: an ID of your own, such as `org.example.my-app`. Use letters, digits, `-` and `.` only.
    - `ios_team_id`: your team ID.
@@ -242,7 +259,8 @@ copies it to `application_terms.json`, which Metro bundles (`src/legal/terms.ts`
 shows the [Bingle network terms](https://binglefoundation.github.io/bingle_rust/terms/).
 Replace them if your app needs its own: give them a new `id`, which each user's acceptance records.
 
-`ios_team_id` in `flavour.json` is the Apple team that signs the app (`DEVELOPMENT_TEAM` in the
+`ios_team_id` in `flavour.json` is the Apple team that signs the app, empty in the generic flavour
+(see [Set your Apple team](#set-your-apple-team); `DEVELOPMENT_TEAM` in the
 environment overrides it for development signing; a simulator needs none), and `appstore_signing`
 says whether it can be signed for the App Store (#228). Neither is bundled in the app.
 

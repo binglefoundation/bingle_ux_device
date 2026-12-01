@@ -658,6 +658,22 @@ describe('select_network', () => {
       expect(xcconfig(dir)).toMatch(/^BINGLE_DEVELOPMENT_TEAM = $/m);
     });
 
+    // Issue #231: whoever builds it sets their own.
+    it('gives the generic flavour no team, and says what that allows', () => {
+      expect(read('flavours/generic/flavour.json').ios_team_id).toBe('');
+      const dir = scratch();
+      expect(select(dir, 'testnet')).toMatch(
+        /only on a simulator.*Set your Apple team/,
+      );
+      expect(xcconfig(dir)).toMatch(/^BINGLE_DEVELOPMENT_TEAM = $/m);
+      process.env.DEVELOPMENT_TEAM = TEAM;
+      expect(select(dir, 'testnet')).not.toMatch(/No Apple team/);
+      expect(xcconfig(dir)).toContain(`BINGLE_DEVELOPMENT_TEAM = ${TEAM}\n`);
+      expect(readFileSync(join(ROOT, 'README.md'), 'utf8')).toContain(
+        '# Set your Apple team\n',
+      );
+    });
+
     it('keeps the signing settings out of the bundled config', () => {
       const dir = scratch();
       select(dir, 'mainnet', 'locked', 'appstore', '7');
@@ -776,7 +792,6 @@ describe('select_network', () => {
     });
 
     it('leaves no team ID in the scripts or the Xcode project', () => {
-      const team = read('flavours/generic/flavour.json').ios_team_id;
       const files = [
         ...readdirSync(join(ROOT, 'scripts')).map(name => `scripts/${name}`),
         'ios/bingle_ux.xcodeproj/project.pbxproj',
@@ -784,7 +799,10 @@ describe('select_network', () => {
       ];
       for (const file of files) {
         const text = readFileSync(join(ROOT, file), 'utf8');
-        expect([file, text.includes(team)]).toEqual([file, false]);
+        expect([file, /TEAMID0000|LOCKEDTEAM/.test(text)]).toEqual([
+          file,
+          false,
+        ]);
       }
       const pbxproj = readFileSync(
         join(ROOT, 'ios/bingle_ux.xcodeproj/project.pbxproj'),

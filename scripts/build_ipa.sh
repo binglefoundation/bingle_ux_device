@@ -54,7 +54,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# The signing team is the flavour's. Override it with DEVELOPMENT_TEAM=... if you
+# The signing team is the flavour's (generic has none). Override it with DEVELOPMENT_TEAM=... if you
 # use a different one (development signing only; see scripts/select_network.sh).
 SCHEME="bingle_ux"
 WORKSPACE="$PROJECT_DIR/ios/bingle_ux.xcworkspace"
@@ -172,7 +172,7 @@ read -r VERSION BUILD_NUMBER < <(node -e '
 ' "$PROJECT_DIR/application_build_config.json")
 TEAM_ID="$(sed -n 's/^BINGLE_DEVELOPMENT_TEAM = //p' "$PROJECT_DIR/ios/BuildFlavour.generated.xcconfig")"
 if [[ -z "$TEAM_ID" ]]; then
-  echo "Error: an .ipa needs a signing team. Set ios_team_id in $FLAVOUR_DIR/flavour.json, or DEVELOPMENT_TEAM." >&2
+  echo "Error: an .ipa needs a signing team, and the $FLAVOUR flavour has none. Set DEVELOPMENT_TEAM to your Apple team ID, or use your own flavour with its ios_team_id set. See 'Set your Apple team' in README.md." >&2
   exit 1
 fi
 echo "Version $VERSION, build $BUILD_NUMBER."

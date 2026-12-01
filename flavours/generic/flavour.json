@@ -6,7 +6,7 @@
   "accent_color": "#6B3FA0",
   "ios_bundle_id": "com.bingle.bingle-ux.ios",
   "android_application_id": "com.bingle_ux",
-  "ios_team_id": "TEAMID0000",
+  "ios_team_id": "",
   "appstore_signing": false,
   "funding_mode": "self_funded",
   "notify_policy": "DefaultOn",
