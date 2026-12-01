@@ -81,16 +81,16 @@ describe('build flavour files', () => {
     expect(terms.accepts_records_without_id).toBeUndefined();
   });
 
-  // Issues #223, #225: the services belong to whoever runs them, so they are set in a
-  // flavour of their own.
-  it('give the generic flavour no services', () => {
+  // Issues #223, #225: the gateway is there for sending alerts, a convenience for app
+  // builders. A registrar belongs to whoever runs it, so it is set in their flavour.
+  it('let the generic flavour send alerts, with no registrar or push', () => {
     expect(generic.push_registration).toBe('off');
     for (const environment of ENVIRONMENTS) {
-      expect(read(environment)).toMatchObject({
-        registrar_url: null,
-        notify_gateway_url: null,
-      });
+      const { registrar_url, notify_gateway_url } = read(environment);
+      expect(registrar_url).toBeNull();
+      expect(notify_gateway_url).toMatch(/^https:/);
     }
+    expect(generic.notify_policy).toBe('DefaultOn');
   });
 
   it('give the generic flavour its own name and app IDs', () => {
@@ -127,22 +127,32 @@ describe('build flavour files', () => {
     expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
   });
 
-  it('leave no deployed service address in the repository', () => {
+  it('leave no deployed service address but the gateway in the repository', () => {
     const found = execFileSync(
       'git',
       [
         '-C',
         ROOT,
         'grep',
-        '-lIE',
+        '-hIE',
         '--untracked',
         'execute-api|[.]amazonaws[.]com|[.]on[.]aws',
+        '--',
+        '.',
+        ':(exclude)__tests__/buildFlavours.test.js',
       ],
       { encoding: 'utf8' },
     );
-    expect(found.trim().split('\n')).toEqual([
-      '__tests__/buildFlavours.test.js',
-    ]);
+    const gateways = ENVIRONMENTS.map(
+      path => `"notify_gateway_url": "${read(path).notify_gateway_url}",`,
+    );
+    expect(
+      found
+        .trim()
+        .split('\n')
+        .map(line => line.trim())
+        .sort(),
+    ).toEqual(gateways.sort());
   });
 
   // Issues #230, #231: a product's name is in its flavour, which is in its own
@@ -221,7 +231,8 @@ describe('select_network', () => {
       funding_mode: 'self_funded',
       env: 'sandbox',
       registrar_url: null,
-      notify_gateway_url: null,
+      notify_gateway_url: read('flavours/generic/environment_testnet.json')
+        .notify_gateway_url,
       content_filter_policy: 'DefaultOn',
     });
     expect(readFileSync(join(dir, 'nodely_node.json'), 'utf8')).toBe(
@@ -364,13 +375,17 @@ describe('select_network', () => {
     ])('refuse %j with neither', (fields, message) => {
       const dir = scratch();
       withGeneric(dir, fields);
+      withServices(dir, 'generic', 'testnet', { notify_gateway_url: null });
       expect(() => select(dir, 'testnet')).toThrow(message);
     });
 
     it('need only the one a flavour uses', () => {
       const dir = scratch();
       withGeneric(dir, { funding_mode: 'prepaid' });
-      withServices(dir, 'generic', 'testnet', { registrar_url: registrar });
+      withServices(dir, 'generic', 'testnet', {
+        registrar_url: registrar,
+        notify_gateway_url: null,
+      });
       select(dir, 'testnet');
       const push = scratch();
       withGeneric(push, { push_registration: 'on' });

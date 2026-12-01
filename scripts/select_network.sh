@@ -258,8 +258,7 @@ select_network() {
         process.exit(1);
       }
     }
-    // These services belong to whoever makes the flavour. A missing one is null, and a build that
-    // needs it is refused.
+    // An unused service is null. A build that needs a missing one is refused.
     const services = {
       registrar_url: [merged.funding_mode !== "self_funded", "a prepaid flavour registers accounts through it"],
       notify_gateway_url: [merged.push_registration === "on", "push_registration is on"],
