@@ -125,21 +125,19 @@ describe('build flavour files', () => {
     expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
   });
 
-  // Issue #230: a product's name is in its flavour, not in the code.
-  it('leave no product name in the code', () => {
-    const files = execFileSync(
-      'git',
-      [
-        '-C',
-        ROOT,
-        'ls-files',
-        '-z',
-        ...['src', 'ios', 'android', 'scripts', 'App.tsx', 'index.js'],
-      ],
-      { encoding: 'utf8' },
-    )
+  // Issues #230, #231: a product's name is in its flavour, which is in its own
+  // repository. The exception is this pattern.
+  it('leave no product name in the repository', () => {
+    const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
+      encoding: 'utf8',
+    })
       .split('\0')
-      .filter(name => name !== '' && existsSync(join(ROOT, name)));
+      .filter(
+        name =>
+          name !== '' &&
+          name !== '__tests__/buildFlavours.test.js' &&
+          existsSync(join(ROOT, name)),
+      );
     expect(files.length).toBeGreaterThan(100);
     const named = files.filter(
       name =>

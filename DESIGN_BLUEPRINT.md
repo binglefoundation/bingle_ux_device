@@ -2,7 +2,7 @@
 
 This blueprint provides a structural and visual guide for building a client for the Bingle protocol (one of several possible protocol clients). It follows the conventions common to messaging apps generally. The visual identity is kept deliberately distinct — Bingle Green theming, green/yellow bubbles, and custom speech-bubble tails — so the app is not confusingly similar to any platform's built-in messaging app (App Store guideline 5.2.5). It is designed to be easily implemented in **Pencil Project** (using stencils and the provided SVGs) and translated into **React Native** code.
 
-The **brand name** shown in-app is configurable at build time (see bingle_ux_rn#46): the open-source default is "Bingle", and proprietary releases layer their own name on top (e.g. "Bingler" for the iOS release). Where this document specifies header text, "Bingle" stands for the configured brand name.
+The **brand name** shown in-app is configurable at build time (see bingle_ux_rn#46): the open-source default is "Bingle", and proprietary releases layer their own name on top. Where this document specifies header text, "Bingle" stands for the configured brand name.
 
 ## 1. Global Theme
 *   **Primary Color:** `#32a87d` (Bingle Green)

@@ -4,7 +4,7 @@ const globals = require('globals');
 module.exports = [
   ...reactNativeConfig,
   {
-    // Standalone Node scripts (e.g. send_alert.mjs) run under Node, not the
+    // Standalone Node scripts (e.g. asc_notes.js) run under Node, not the
     // React Native runtime, so declare the Node globals they rely on
     // (Buffer, TextEncoder, process, ...).
     files: ['scripts/**/*.{js,mjs,cjs}'],
