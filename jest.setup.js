@@ -67,10 +67,10 @@ jest.mock('react-native-bingle-jsi', () => ({
     sendMessageToHandle: jest.fn(async () => undefined),
     queueMessage: jest.fn(async () => undefined),
     networkAvailable: jest.fn(async () => true),
-    signNotifyEnvelope: jest.fn(async () => 'mock-sig'),
     // The signed notify /register body (bingle_rust #392).
-    buildNotifyRegisterRequest: jest.fn(async (iss, token, env, topic) => ({
-      iss,
+    buildNotifyRegisterRequest: jest.fn(async (token, env, topic) => ({
+      v: 2,
+      iss: 'MOCKADDRESS',
       token,
       env,
       ...(topic ? { topic } : {}),

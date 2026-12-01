@@ -1,4 +1,4 @@
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import {
   copyFileSync,
   cpSync,
@@ -127,8 +127,8 @@ describe('build flavour files', () => {
     expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
   });
 
-  it('leave no deployed service address but the gateway in the repository', () => {
-    const found = execFileSync(
+  it('leave no deployed service address in the repository', () => {
+    const result = spawnSync(
       'git',
       [
         '-C',
@@ -143,21 +143,13 @@ describe('build flavour files', () => {
       ],
       { encoding: 'utf8' },
     );
-    const gateways = ENVIRONMENTS.map(
-      path => `"notify_gateway_url": "${read(path).notify_gateway_url}",`,
-    );
-    expect(
-      found
-        .trim()
-        .split('\n')
-        .map(line => line.trim())
-        .sort(),
-    ).toEqual(gateways.sort());
+    // 1 is grep's status for finding nothing; an error is more.
+    expect([result.stdout, result.status]).toEqual(['', 1]);
   });
 
   // Issues #230, #231: a product's name is in its flavour, which is in its own
-  // repository. The exceptions are this pattern, and the README's statement of who
-  // provides the gateway.
+  // repository. The exceptions are this pattern, the README's statement of who
+  // provides the gateway, and the gateway's domain in the two environments.
   it('leave no product name in the repository', () => {
     const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
       encoding: 'utf8',
@@ -171,13 +163,19 @@ describe('build flavour files', () => {
       );
     expect(files.length).toBeGreaterThan(100);
     const provider = 'a service provided by Creatotronik Ltd on an as-is basis';
+    const gateway = domain => `"https://${domain}.bingler.creatotronik.com"`;
+    const allowed = {
+      'README.md': provider,
+      'flavours/generic/environment_testnet.json': gateway('notify-testnet'),
+      'flavours/generic/environment_mainnet.json': gateway('notify'),
+    };
     const content = name => {
       const text = readFileSync(join(ROOT, name), 'latin1');
-      return name === 'README.md' ? text.replace(provider, '') : text;
+      return allowed[name] ? text.replace(allowed[name], '') : text;
     };
-    expect(content('README.md')).not.toBe(
-      readFileSync(join(ROOT, 'README.md'), 'latin1'),
-    );
+    for (const [name, text] of Object.entries(allowed)) {
+      expect(readFileSync(join(ROOT, name), 'latin1')).toContain(text);
+    }
     const named = files.filter(
       name => PRODUCT.test(name) || PRODUCT.test(content(name)),
     );

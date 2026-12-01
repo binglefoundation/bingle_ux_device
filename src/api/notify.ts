@@ -9,6 +9,9 @@
 // bytes match the gateway's `verify.ts`, and the nonce and expiry are set only
 // once the engine's lock is held (issue #147). The APNs permission request and
 // device-token delivery are the native iOS piece.
+//
+// The envelope names the account by its address, never by its handle
+// (bingle_rust #590), so the core fills it in from the key it signs with.
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { BingleJsi } from 'react-native-bingle-jsi';
@@ -19,6 +22,8 @@ export type { ApnsEnv };
 
 // The signed `/register` body the gateway expects (notify_service design §3).
 export interface RegisterEnvelope {
+  v: number;
+  // The account's address.
   iss: string;
   token: string;
   env: ApnsEnv;
@@ -36,12 +41,11 @@ export interface RegisterEnvelope {
 // can't leave the envelope expired on arrival (issue #147).
 interface NotifyBridge {
   buildNotifyRegisterRequest(
-    iss: string,
     token: string,
     env: string,
     topic: string | null,
   ): Promise<RegisterEnvelope>;
-  keypairStatus(): Promise<{ handle: string | null }>;
+  keypairStatus(): Promise<{ id: string | null; handle: string | null }>;
 }
 const bridge = BingleJsi as unknown as NotifyBridge;
 
@@ -50,8 +54,11 @@ const bridge = BingleJsi as unknown as NotifyBridge;
 // or restored account, or another network (whose gateway URL differs), must
 // register again even with the same token (issue #146).
 interface PushRegistration {
+  // The envelope version. A registration made with an earlier one isn't read by
+  // the gateway, so an upgraded app registers again (bingle_rust #590).
+  version: number;
   gatewayUrl: string;
-  handle: string;
+  address: string;
   env: ApnsEnv;
   topic: string | null;
   token: string;
@@ -99,10 +106,13 @@ async function writeLastRegistration(
   }
 }
 
+const ENVELOPE_VERSION = 2;
+
 function sameRegistration(a: PushRegistration, b: PushRegistration): boolean {
   return (
     a.gatewayUrl === b.gatewayUrl &&
-    a.handle === b.handle &&
+    a.version === b.version &&
+    a.address === b.address &&
     a.env === b.env &&
     a.topic === b.topic &&
     a.token === b.token
@@ -120,7 +130,7 @@ export class NotifyRegisterError extends Error {
 
 // The registration this device should have now, or null when no gateway is
 // configured or the build doesn't register for push (#225). Throws when there
-// is no active handle to register under.
+// is no active handle: the gateway refuses an account without one.
 async function wantedRegistration(
   deviceToken: string,
   env?: ApnsEnv,
@@ -136,13 +146,14 @@ async function wantedRegistration(
     console.info('This build does not register for push');
     return null;
   }
-  const { handle } = await bridge.keypairStatus();
-  if (!handle) {
+  const { id, handle } = await bridge.keypairStatus();
+  if (!id || !handle) {
     throw new Error('cannot register for push: no active handle');
   }
   return {
+    version: ENVELOPE_VERSION,
     gatewayUrl: buildConfig.notifyGatewayUrl,
-    handle,
+    address: id,
     env: env ?? buildConfig.env,
     // APNs is iOS-only, so only an iOS build has a topic to send.
     topic: Platform.OS === 'ios' ? buildConfig.iosBundleId : null,
@@ -152,11 +163,15 @@ async function wantedRegistration(
 
 async function postRegistration(registration: PushRegistration): Promise<void> {
   const body = await bridge.buildNotifyRegisterRequest(
-    registration.handle,
     registration.token,
     registration.env,
     registration.topic,
   );
+  // The account can change while the core is waiting, or an older core can be
+  // linked. Remembering that as this registration would stop the right one.
+  if (body.iss !== registration.address || body.v !== registration.version) {
+    throw new Error('cannot register for push: not the registration wanted');
+  }
   // The gateway expects no topic field at all when there's none.
   const { topic, ...rest } = body;
   const payload: RegisterEnvelope = topic ? { ...rest, topic } : rest;
@@ -196,8 +211,8 @@ export async function registerPushToken(
   await postRegistration(registration);
 }
 
-// Register unless this exact registration (gateway, handle, env, topic and
-// token) was already accepted. Idempotent, so it is safe to call on every
+// Register unless this exact registration (version, gateway, account, env,
+// topic and token) was already accepted. Idempotent, so it is safe to call on every
 // launch and on every token callback. Returns true if it (re)registered.
 export async function syncPushRegistration(
   deviceToken: string,
