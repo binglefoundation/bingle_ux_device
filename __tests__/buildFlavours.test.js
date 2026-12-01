@@ -126,9 +126,8 @@ describe('build flavour files', () => {
   });
 
   // Issues #230, #231: a product's name is in its flavour, which is in its own
-  // repository. The exceptions are this pattern and the security contact.
+  // repository. The exception is this pattern.
   it('leave no product name in the repository', () => {
-    const exceptions = ['__tests__/buildFlavours.test.js', 'SECURITY.md'];
     const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
       encoding: 'utf8',
     })
@@ -136,7 +135,7 @@ describe('build flavour files', () => {
       .filter(
         name =>
           name !== '' &&
-          !exceptions.includes(name) &&
+          name !== '__tests__/buildFlavours.test.js' &&
           existsSync(join(ROOT, name)),
       );
     expect(files.length).toBeGreaterThan(100);

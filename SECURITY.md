@@ -7,7 +7,7 @@ Bingle carries private messages, so please report security problems privately fi
 Don't open a public issue, pull request or discussion for a vulnerability. Instead, either:
 
 - use **Report a vulnerability** on this repository's **Security** tab, where GitHub offers it; or
-- email **hello@creatotronik.com** with "Security" in the subject.
+- email **binglefoundation@gmail.com** with "Security" in the subject.
 
 Please include what you found, how to reproduce it, the version and build number (shown on the About screen), and the device and iOS version. Never send a real recovery phrase: use a test account. Remove handles, addresses and message text from any logs.
 
