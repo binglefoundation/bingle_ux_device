@@ -156,7 +156,8 @@ describe('build flavour files', () => {
   });
 
   // Issues #230, #231: a product's name is in its flavour, which is in its own
-  // repository. The exception is this pattern.
+  // repository. The exceptions are this pattern, and the README's statement of who
+  // provides the gateway.
   it('leave no product name in the repository', () => {
     const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
       encoding: 'utf8',
@@ -169,10 +170,16 @@ describe('build flavour files', () => {
           existsSync(join(ROOT, name)),
       );
     expect(files.length).toBeGreaterThan(100);
+    const provider = 'a service provided by Creatotronik Ltd on an as-is basis';
+    const content = name => {
+      const text = readFileSync(join(ROOT, name), 'latin1');
+      return name === 'README.md' ? text.replace(provider, '') : text;
+    };
+    expect(content('README.md')).not.toBe(
+      readFileSync(join(ROOT, 'README.md'), 'latin1'),
+    );
     const named = files.filter(
-      name =>
-        PRODUCT.test(name) ||
-        PRODUCT.test(readFileSync(join(ROOT, name), 'latin1')),
+      name => PRODUCT.test(name) || PRODUCT.test(content(name)),
     );
     expect(named).toEqual([]);
   });

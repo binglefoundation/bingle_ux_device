@@ -299,8 +299,10 @@ optional:
 
 An alert carries no message content. It is signed with the sender's account, so the gateway learns
 the sender's handle, the recipient's handle and the sender's IP address. The gateway limits how
-often an account can send alerts and how often a recipient is woken. It is run as a separate service
-and may change or stop.
+often an account can send alerts and how often a recipient is woken.
+
+**The gateway is a service provided by Creatotronik Ltd on an as-is basis**, without warranty of any
+kind. It may be unavailable, change or stop without notice, so don't depend on it.
 
 Your app can send alerts through this gateway but can't receive them: it pushes only to apps of the
 Apple team whose key it holds. To receive them, run your own gateway and set `push_registration`.
