@@ -97,6 +97,18 @@ describe('SettingsScreen', () => {
     });
   });
 
+  it('shows the notify section only with a gateway', async () => {
+    const sections = async (notifyGatewayUrl: string | null) => {
+      const { renderer } = await render({
+        ...editableEffective,
+        notifyGatewayUrl,
+      });
+      return JSON.stringify(renderer.toJSON()).includes('Push nudge');
+    };
+    expect(await sections('https://gw.example')).toBe(true);
+    expect(await sections(null)).toBe(false);
+  });
+
   it('applies a store-and-forward selection as the right gate pair', async () => {
     const { renderer } = await render(editableEffective);
 

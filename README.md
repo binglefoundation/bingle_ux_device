@@ -249,8 +249,9 @@ The bundled `application_build_config.json` is two files in the flavour's direct
 (`flavours/generic`, or yours) merged by
 `scripts/select_network.sh`, plus `env` from the signing:
 
-- `environment_<testnet|mainnet>.json`: the deployment environment's endpoints and values for
-  that network (testnet builds use the staging stack, mainnet builds the deployed one);
+- `environment_<testnet|mainnet>.json`: the endpoints and values for that network. `registrar_url`
+  is the registration service and `notify_gateway_url` the push gateway, each an https URL or `null`
+  for none. The generic flavour has neither, so set them in your own flavour to use yours;
 - `flavour.json`: the app name (`app_name`), the app IDs
   (`ios_bundle_id`, `android_application_id`), `funding_mode` and every messaging and safety
   policy.
@@ -267,7 +268,10 @@ says whether it can be signed for the App Store (#228). Neither is bundled in th
 
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
-bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it.
+bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it, only on
+`notify_gateway_url`: without one, the app sends no alerts and Settings has no **Notify** section.
+The scripts refuse a prepaid flavour without `registrar_url`, or one with `push_registration` on
+and no `notify_gateway_url`.
 
 The iOS entitlements follow from these settings (#226): push with `push_registration` `on`, App
 Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has

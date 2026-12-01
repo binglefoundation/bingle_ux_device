@@ -258,6 +258,23 @@ select_network() {
         process.exit(1);
       }
     }
+    // These services belong to whoever makes the flavour. A missing one is null, and a build that
+    // needs it is refused.
+    const services = {
+      registrar_url: [merged.funding_mode !== "self_funded", "a prepaid flavour registers accounts through it"],
+      notify_gateway_url: [merged.push_registration === "on", "push_registration is on"],
+    };
+    for (const [key, [needed, reason]] of Object.entries(services)) {
+      const url = merged[key] ?? null;
+      if (url === null && needed) {
+        console.error(`Error: ${key} is missing from ${environmentPath}; ${reason}.`);
+        process.exit(1);
+      }
+      if (url !== null && (typeof url !== "string" || !/^https:\/\/[^\s\/]+\S*$/.test(url))) {
+        console.error(`Error: ${key} in ${environmentPath} must be an https URL, or null for none.`);
+        process.exit(1);
+      }
+    }
     const entitlements = [
       "bingle_ux",
       ...(merged.push_registration === "on" ? ["push"] : []),

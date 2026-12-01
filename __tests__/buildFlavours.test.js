@@ -81,14 +81,16 @@ describe('build flavour files', () => {
     expect(terms.accepts_records_without_id).toBeUndefined();
   });
 
-  // Issue #225: only a bundle ID the gateway pushes for can register; sending
-  // alerts needs just the gateway URL.
-  it('let the generic flavour send alerts without registering for push', () => {
+  // Issues #223, #225: the services belong to whoever runs them, so they are set in a
+  // flavour of their own.
+  it('give the generic flavour no services', () => {
     expect(generic.push_registration).toBe('off');
     for (const environment of ENVIRONMENTS) {
-      expect(read(environment).notify_gateway_url).toMatch(/^https:/);
+      expect(read(environment)).toMatchObject({
+        registrar_url: null,
+        notify_gateway_url: null,
+      });
     }
-    expect(generic.notify_policy).toBe('DefaultOn');
   });
 
   it('give the generic flavour its own name and app IDs', () => {
@@ -123,6 +125,24 @@ describe('build flavour files', () => {
     );
     expect(xcconfig).toContain('BINGLE_MARKETING_VERSION = 0.0.0\n');
     expect(xcconfig).toContain('BINGLE_BUILD_NUMBER = 1\n');
+  });
+
+  it('leave no deployed service address in the repository', () => {
+    const found = execFileSync(
+      'git',
+      [
+        '-C',
+        ROOT,
+        'grep',
+        '-lIE',
+        '--untracked',
+        'execute-api|[.]amazonaws[.]com|[.]on[.]aws',
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(found.trim().split('\n')).toEqual([
+      '__tests__/buildFlavours.test.js',
+    ]);
   });
 
   // Issues #230, #231: a product's name is in its flavour, which is in its own
@@ -200,8 +220,8 @@ describe('select_network', () => {
       app_name: 'Bingle Client',
       funding_mode: 'self_funded',
       env: 'sandbox',
-      notify_gateway_url: read('flavours/generic/environment_testnet.json')
-        .notify_gateway_url,
+      registrar_url: null,
+      notify_gateway_url: null,
       content_filter_policy: 'DefaultOn',
     });
     expect(readFileSync(join(dir, 'nodely_node.json'), 'utf8')).toBe(
@@ -296,6 +316,88 @@ describe('select_network', () => {
     const dir = scratch();
     withGeneric(dir, { env: 'production' });
     expect(() => select(dir, 'testnet')).toThrow(/env is set in .*signing/);
+  });
+
+  describe('services', () => {
+    const withServices = (dir, flavour, network, fields) => {
+      const path = join(dir, `flavours/${flavour}/environment_${network}.json`);
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...JSON.parse(readFileSync(path, 'utf8')),
+          ...fields,
+        }),
+      );
+    };
+    const gateway = 'https://gw.example.org/dev';
+    const registrar = 'https://registrar.example.org';
+
+    it.each([['testnet'], ['mainnet']])(
+      'are set by a flavour on %s',
+      network => {
+        const dir = scratch();
+        const services = {
+          registrar_url: registrar,
+          notify_gateway_url: gateway,
+        };
+        withServices(dir, 'generic', network, services);
+        select(dir, network);
+        expect(merged(dir)).toMatchObject(services);
+      },
+    );
+
+    it.each([
+      ['registrar_url', null, /registrar_url is missing/],
+      ['registrar_url', undefined, /registrar_url is missing/],
+      ['notify_gateway_url', null, /notify_gateway_url is missing/],
+      ['notify_gateway_url', undefined, /notify_gateway_url is missing/],
+    ])('refuse a prepaid app with push and %s %s', (key, value, message) => {
+      const dir = scratch();
+      withServices(dir, 'locked', 'mainnet', { [key]: value });
+      expect(() => select(dir, 'mainnet', 'locked')).toThrow(message);
+    });
+
+    it.each([
+      [{ funding_mode: 'prepaid' }, /registrar_url is missing/],
+      [{ funding_mode: undefined }, /registrar_url is missing/],
+      [{ push_registration: 'on' }, /notify_gateway_url is missing/],
+    ])('refuse %j with neither', (fields, message) => {
+      const dir = scratch();
+      withGeneric(dir, fields);
+      expect(() => select(dir, 'testnet')).toThrow(message);
+    });
+
+    it('need only the one a flavour uses', () => {
+      const dir = scratch();
+      withGeneric(dir, { funding_mode: 'prepaid' });
+      withServices(dir, 'generic', 'testnet', { registrar_url: registrar });
+      select(dir, 'testnet');
+      const push = scratch();
+      withGeneric(push, { push_registration: 'on' });
+      withServices(push, 'generic', 'testnet', { notify_gateway_url: gateway });
+      select(push, 'testnet');
+    });
+
+    it.each(
+      ['registrar_url', 'notify_gateway_url'].flatMap(key =>
+        [
+          '',
+          '  ',
+          'http://a.example',
+          'https://',
+          'https://a b',
+          'gw.example',
+          7,
+          {},
+        ].map(value => [key, value]),
+      ),
+    )('refuse %s %j', (key, value) => {
+      const dir = scratch();
+      withServices(dir, 'generic', 'testnet', { [key]: value });
+      expect(() => select(dir, 'testnet')).toThrow(
+        new RegExp(`${key} in .* must be an https URL, or null`),
+      );
+    });
   });
 
   it.each([
@@ -472,6 +574,7 @@ describe('select_network', () => {
       write(`environment_${network}.json`, {
         ...read(`flavours/generic/environment_${network}.json`),
         registrar_url: `https://${network}.example.org`,
+        notify_gateway_url: `https://notify.${network}.example.org`,
         ...environment,
       });
     }
