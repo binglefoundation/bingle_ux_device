@@ -50,9 +50,7 @@ describe('build_ipa.sh', () => {
 
   // Issue #227: the whole script, with a stub xcodebuild, in a git checkout.
   const ROOT = join(__dirname, '..');
-  const TEAM = JSON.parse(
-    readFileSync(join(ROOT, 'flavours/generic/flavour.json'), 'utf8'),
-  ).ios_team_id;
+  const TEAM = 'AAAAAAAAA1';
   const commitAll = dir => {
     const git = (...args) =>
       execFileSync(
@@ -129,8 +127,9 @@ done
   };
   const version = require('../package.json').version;
 
-  it('builds the generic flavour with no arguments', () => {
-    const { dir, git, build } = checkout();
+  it('builds the generic flavour with no arguments but a team', () => {
+    const { dir, git, build, withEnv } = checkout();
+    withEnv({ DEVELOPMENT_TEAM: TEAM });
     build();
     expect(readdirSync(join(dir, 'deliverables'))).toEqual([
       `bingle_ios_${version}_1_generic_mainnet.ipa`,
@@ -142,6 +141,14 @@ done
     const { dir, git, build } = checkout();
     const flavour = join(mkdtempSync(join(tmpdir(), 'flavour-')), 'my_app');
     cpSync(join(ROOT, 'flavours/generic'), flavour, { recursive: true });
+    const file = join(flavour, 'flavour.json');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...JSON.parse(readFileSync(file, 'utf8')),
+        ios_team_id: TEAM,
+      }),
+    );
     build('--testnet', '--flavour', `${flavour}/`);
     expect(readdirSync(join(dir, 'deliverables'))).toEqual([
       `bingle_ios_${version}_1_my_app_testnet.ipa`,
@@ -301,7 +308,7 @@ done
 
   it("signs with the flavour's team, or DEVELOPMENT_TEAM", () => {
     const { dir, build, withEnv } = checkout();
-    build();
+    build('--flavour', overlay().flavour);
     expect(exportOptions(dir)).toContain(`<string>${TEAM}</string>`);
     withEnv({ DEVELOPMENT_TEAM: 'BBBBBBBBB2' });
     build();
@@ -312,8 +319,13 @@ done
   });
 
   it('refuses to build an .ipa with no team', () => {
-    const { build } = checkout();
+    const { dir, build } = checkout();
     const { flavour } = overlay({ ios_team_id: '' });
     expect(() => build('--flavour', flavour)).toThrow(/needs a signing team/);
+    // The generic flavour as it is, with nothing archived.
+    expect(() => build()).toThrow(
+      /the generic flavour has none.*Set your Apple team/,
+    );
+    expect(existsSync(join(dir, 'tmp/ipa-build'))).toBe(false);
   });
 });

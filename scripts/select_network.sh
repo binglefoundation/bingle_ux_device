@@ -335,4 +335,7 @@ select_network() {
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
   echo "Selected '$network' network, '$label' flavour, $signing signing, build $build_number (node: $source_file, flavour: $dir)."
+  if grep -q '^BINGLE_DEVELOPMENT_TEAM = $' "$project_dir/ios/BuildFlavour.generated.xcconfig"; then
+    echo "No Apple team is set, so on iOS this can run only on a simulator. See 'Set your Apple team' in README.md."
+  fi
 }

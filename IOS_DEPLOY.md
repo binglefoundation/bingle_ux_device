@@ -73,7 +73,8 @@ are `0.0.0` (1).
 - **Pods installed** — run `npm run setup` (or `npm run pod-install`) once first. The script
   errors early if `ios/bingle_ux.xcworkspace` is missing.
 - **An Apple Developer Program membership** (paid) and its **Team**. The flavour's
-  `ios_team_id` names it (#228); override it with the `DEVELOPMENT_TEAM` env var for a
+  `ios_team_id` names it (#228). The generic flavour has none, so its builds stop until you
+  [set your Apple team](README.md#set-your-apple-team); override it with the `DEVELOPMENT_TEAM` env var for a
   development build under a different team. Changing the team of an app you already have
   installed can cut it off from its stored keys.
 - **Each target device registered** in the Apple Developer portal (see
