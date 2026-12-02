@@ -43,6 +43,7 @@
 
 1. Run jest and verify all unit tests pass with no warnings.
 2. Ensure `scripts/run_quality_checks.sh --strict` passes.
+3. If it leaves a check that needs a released build, add it to `POST_RELEASE_CHECKS.md`.
 
 Skip both for a doc-only PR, one that changes only Markdown (`*.md`) files: jest doesn't read them, and the quality checks don't cover them.
 
