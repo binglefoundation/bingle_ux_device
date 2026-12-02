@@ -126,6 +126,7 @@ jest.mock('react-native-bingle-jsi', () => ({
     registerKeypair: jest.fn(async () => undefined),
     foregrounding: jest.fn(async () => undefined),
     backgrounding: jest.fn(async () => undefined),
+    networkChange: jest.fn(async () => undefined),
     setStoreAndForward: jest.fn(async () => undefined),
     setNotify: jest.fn(async () => undefined),
     setGlobalBlock: jest.fn(async () => undefined),
@@ -192,3 +193,11 @@ jest.mock('@pagopa/io-react-native-integrity', () => ({
   getAttestation: jest.fn(async () => ''),
   generateHardwareSignatureWithAssertion: jest.fn(async () => ''),
 }));
+
+// NetInfo is native (#211); its own mock reports a connected cellular network
+// and never calls a listener.
+// Shaped like the real ES module, whose default export the app loads.
+jest.mock('@react-native-community/netinfo', () => {
+  const mock = require('@react-native-community/netinfo/jest/netinfo-mock.js');
+  return { __esModule: true, default: mock, ...mock };
+});
