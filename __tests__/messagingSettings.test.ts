@@ -33,6 +33,7 @@ const buildConfig = (
   buildNumber: null,
   ipFamily: 'auto',
   ipFamilyControl: 'hide',
+  ipv6TriangleTest: false,
   ...over,
 });
 

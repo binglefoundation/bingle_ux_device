@@ -42,6 +42,7 @@ const withGuidelinesUrl = (
       buildNumber,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
 
 const BASE_VERSION = {

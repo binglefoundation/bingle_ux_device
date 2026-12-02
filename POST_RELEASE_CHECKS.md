@@ -67,6 +67,18 @@ Checks that need a released build: a production-signed app on a real device. Con
   2. Read the entitlements: `codesign -d --entitlements - --xml tmp/ipa_check/Payload/bingle_ux.app | plutil -p -`
 - **Passes when:** `aps-environment` is `production`, `com.apple.developer.devicecheck.appattest-environment` is `production`, the app group is `group.` followed by the bundle ID, and `get-task-allow` is false.
 
+### #245 a TestNet build runs the IPv6 triangle test
+
+- **Merged in:** #245; `react-native-bingle-jsi` 0.3.43 has the engine side. This is the app step of binglefoundation/bingle_rust's `POST_RELEASE_CHECKS.md` entry for #587. MainNet builds don't run the test yet.
+- **Needs:** a Debug TestNet build, from a flavour whose `environment_testnet.json` has `"ipv6_triangle_test": true`, on a device with a TestNet account, with its log visible (Xcode or Metro). A network with native IPv6 and no IPv6 NAT (most home broadband and mobile hotspots), and an IPv4-only one (for example Wi-Fi with IPv6 turned off on the router).
+- **Steps:**
+  1. On the native IPv6 network, open the app and leave it in the foreground for two minutes.
+  2. Search the log for `IPv6 triangle` and `endpoint6`.
+  3. Repeat on the IPv4-only network.
+- **Passes when:**
+  - on the native IPv6 network, the log shows `IPv6 triangle: ... Succeeded`, then `advert re-published with endpoint6` with the device's IPv6 address;
+  - on the IPv4-only network, no `endpoint6` is published;
+  - messages still send and arrive on both.
 ### #211 the engine is told when the network changes
 
 - **Merged in:** #211; `react-native-bingle-jsi` 0.3.43 has `networkChange()`. The build must have run `npm run pod-install` after the merge, as NetInfo is a new native dependency. Without it the app still opens, and logs `NetInfo is not linked`.
