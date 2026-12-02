@@ -62,6 +62,7 @@ describe('application build config loader', () => {
       buildNumber: 274,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
   });
 
@@ -131,6 +132,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
   });
 
@@ -167,6 +169,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
 
     const bogus = setup({
@@ -185,6 +188,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
 
     const off = setup({
@@ -222,6 +226,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
   });
 
@@ -253,6 +258,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
   });
   it.each([['274'], [0], [-3], [2.5], [null]])(
@@ -325,6 +331,7 @@ describe('application build config loader', () => {
     await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
+      ipv6TriangleTest: false,
     });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -340,6 +347,42 @@ describe('application build config loader', () => {
       expect((await loadApplicationBuildConfig()).ipFamily).toBe('auto');
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('Unknown ip_family'),
+      );
+      warn.mockRestore();
+    },
+  );
+
+  // Issue #245: the engine's IPv6 triangle test, switched on per network.
+  it.each([true, false])('accepts an ipv6_triangle_test of %p', async value => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({ ipv6_triangle_test: value }),
+    });
+    expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('leaves the IPv6 triangle test off, without a warning, when the key is absent', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({}),
+    });
+    expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each([['true'], [1], [null], [{}]])(
+    'leaves the IPv6 triangle test off with a warning for %p',
+    async value => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ ipv6_triangle_test: value }),
+      });
+      expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBe(false);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('ipv6_triangle_test'),
       );
       warn.mockRestore();
     },

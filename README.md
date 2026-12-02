@@ -331,6 +331,12 @@ A running Metro keeps the colors it started with. `run:ios` tells you when to re
 An empty `report_handle` in an environment file hides reporting in builds for that network, as
 does a `reporting_policy` of `Off` in `flavour.json` for both.
 
+`"ipv6_triangle_test": true` in an environment file turns on the engine's IPv6 triangle test in
+builds for that network: a device whose IPv6 address isn't behind a NAT has a relay check that it
+can be reached, and then publishes the address. The generic flavour turns it on for TestNet only,
+until the MainNet relays publish IPv6 addresses. Absent, or anything but `true` or `false`, means
+off; the app logs a warning for the latter. There is no setting for users.
+
 A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
 config can't be read, the app treats the build as prepaid, so it can never show Algo funding by

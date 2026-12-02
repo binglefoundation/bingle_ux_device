@@ -43,7 +43,10 @@ const inMemoryFs = (files: Files) => ({
 // family fields.
 const start = (
   files: Files,
-  build: { ipFamily: string; ipFamilyControl: string },
+  build: { ipFamily: string; ipFamilyControl: string } & Record<
+    string,
+    unknown
+  >,
   network = 'mainnet',
 ) => {
   jest.resetModules();
@@ -71,6 +74,7 @@ const start = (
         iosBundleId: null,
         registrarUrl: null,
         buildNumber: null,
+        ipv6TriangleTest: false,
         ...build,
       })),
     };
@@ -234,4 +238,20 @@ describe('IP family setting (issue #208)', () => {
       ).resolves.toBe('v6');
     });
   });
+});
+
+// Issue #245: the build's ipv6_triangle_test reaches the engine as a boolean.
+describe('IPv6 triangle test', () => {
+  it.each([true, false])(
+    'passes ipv6_triangle_test %p to the engine',
+    async value => {
+      const { client, initBingleJsi } = start(new Map(), {
+        ipFamily: 'auto',
+        ipFamilyControl: 'hide',
+        ipv6TriangleTest: value,
+      });
+      await client.getNatType();
+      expect(initBingleJsi.mock.calls[0][0].ipv6_triangle_test).toBe(value);
+    },
+  );
 });

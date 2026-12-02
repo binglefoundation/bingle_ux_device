@@ -124,6 +124,10 @@ export interface ApplicationBuildConfig {
   // Whether Settings shows the IP family control (#208). Hidden in an App
   // Store build, which has no hidden features (guideline 2.5.19).
   ipFamilyControl: ControlVisibility;
+  // Whether the engine runs its IPv6 triangle test (#245, bingle_rust #587),
+  // which publishes a reachable IPv6 address as `endpoint6`. A developer rollout
+  // switch per network, with no user setting.
+  ipv6TriangleTest: boolean;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -152,6 +156,7 @@ const DORMANT: ApplicationBuildConfig = {
   buildNumber: null,
   ipFamily: 'auto',
   ipFamilyControl: 'hide',
+  ipv6TriangleTest: false,
 };
 
 function parsePolicy(
@@ -182,6 +187,20 @@ function parseIpFamily(value: unknown): IpFamily {
     `Unknown ip_family ${JSON.stringify(value)} in the build config; using auto.`,
   );
   return 'auto';
+}
+
+// An absent ipv6_triangle_test is off; anything but a boolean is too, with a
+// warning, so a quoted "true" doesn't look like it switched the test on.
+function parseIpv6TriangleTest(value: unknown): boolean {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (value !== undefined) {
+    console.warn(
+      `ipv6_triangle_test ${JSON.stringify(value)} in the build config is not true or false; leaving the test off.`,
+    );
+  }
+  return false;
 }
 
 let cached: ApplicationBuildConfig | null = null;
@@ -233,6 +252,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       build_number?: unknown;
       ip_family?: unknown;
       ip_family_control?: unknown;
+      ipv6_triangle_test?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -277,6 +297,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ipFamily: parseIpFamily(parsed.ip_family),
       // Anything but an explicit show is hidden (fail closed, guideline 2.5.19).
       ipFamilyControl: parsed.ip_family_control === 'show' ? 'show' : 'hide',
+      ipv6TriangleTest: parseIpv6TriangleTest(parsed.ipv6_triangle_test),
     };
   } catch (e) {
     console.warn(

@@ -73,6 +73,19 @@ describe('build flavour files', () => {
     expect(generic.ip_family_control).toBe('show');
   });
 
+  // Issue #245: the IPv6 triangle test runs on TestNet only, until the MainNet
+  // relays publish IPv6 addresses (bingle_rust #587).
+  it('turn the IPv6 triangle test on for generic TestNet builds only', () => {
+    expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
+      'ipv6_triangle_test',
+      true,
+    );
+    expect(
+      read('flavours/generic/environment_mainnet.json'),
+    ).not.toHaveProperty('ipv6_triangle_test');
+    expect(generic).not.toHaveProperty('ipv6_triangle_test');
+  });
+
   it('give the generic flavour the network terms, which name no product', () => {
     const terms = read('flavours/generic/terms.json');
     expect(terms.id).toBe('bingle_network');

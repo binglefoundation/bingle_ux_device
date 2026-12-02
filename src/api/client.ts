@@ -768,6 +768,7 @@ async function _initialize() {
   // the user's saved choice where the build shows the control. After
   // prepareDeviceStorage, since the choice is kept in device_only/.
   const ipFamily = await getEffectiveIpFamily(selectedNetwork);
+  const { ipv6TriangleTest } = await loadApplicationBuildConfig();
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
@@ -785,6 +786,9 @@ async function _initialize() {
     // engine builds the blocklist and setGlobalBlock can switch it (#213).
     enable_global_block: messaging.globalBlock.value,
     ip_family: ipFamily.value,
+    // The IPv6 triangle test (#245, bingle_rust #587): on per network, from the
+    // environment file. Always a boolean, so the engine never guesses.
+    ipv6_triangle_test: ipv6TriangleTest,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events. Once per
