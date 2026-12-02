@@ -57,6 +57,10 @@ const builtBody = (token: string, env: string, topic: string | null) => ({
   sig: 'the-sig',
 });
 
+// The tests' clock, and a day in milliseconds.
+const NOW = Date.UTC(2026, 11, 2);
+const DAY = 24 * 60 * 60 * 1000;
+
 const savedRegistration = (overrides: Record<string, unknown> = {}) =>
   JSON.stringify({
     version: 2,
@@ -65,6 +69,7 @@ const savedRegistration = (overrides: Record<string, unknown> = {}) =>
     env: 'sandbox',
     topic: BUNDLE_ID,
     token: 'device-tok',
+    registeredAt: NOW - DAY,
     ...overrides,
   });
 
@@ -97,6 +102,7 @@ describe('notify push registration', () => {
     rnfs.writeFile = jest.fn(async () => undefined);
     rnfs.unlink = jest.fn(async () => undefined);
     globalThis.fetch = okFetch();
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
   // Undoes jest.replaceProperty (Platform.OS) between tests.
@@ -123,7 +129,7 @@ describe('notify push registration', () => {
 
     expect(rnfs.writeFile).toHaveBeenCalledWith(
       expect.stringContaining('/device_only/notify_registration.json'),
-      savedRegistration(),
+      savedRegistration({ registeredAt: NOW }),
       'utf8',
     );
     expect(rnfs.unlink).toHaveBeenCalledWith(
@@ -274,6 +280,9 @@ describe('notify push registration', () => {
       ['the APNs environment differs', { env: 'production' }],
       ['it used an earlier envelope', { version: 1 }],
       ['the topic differs', { topic: 'com.example.other' }],
+      ['it is a week old', { registeredAt: NOW - 7 * DAY }],
+      ['it has no time', { registeredAt: undefined }],
+      ['its time is in the future', { registeredAt: NOW + DAY }],
     ])('registers again when %s', async (_label, overrides) => {
       withSaved(savedRegistration(overrides));
 
@@ -283,6 +292,25 @@ describe('notify push registration', () => {
         'sandbox',
         BUNDLE_ID,
       );
+    });
+
+    it('skips one registered just under a week ago', async () => {
+      withSaved(savedRegistration({ registeredAt: NOW - 7 * DAY + 1 }));
+
+      expect(await syncPushRegistration('device-tok')).toBe(false);
+    });
+
+    it('saves the time of a refresh, so the next launch skips it', async () => {
+      let saved = savedRegistration({ registeredAt: NOW - 30 * DAY });
+      rnfs.exists = jest.fn(async () => true);
+      rnfs.readFile = jest.fn(async () => saved);
+      rnfs.writeFile = jest.fn(async (_path: string, text: string) => {
+        saved = text;
+      });
+
+      expect(await syncPushRegistration('device-tok')).toBe(true);
+      expect(JSON.parse(saved).registeredAt).toBe(NOW);
+      expect(await syncPushRegistration('device-tok')).toBe(false);
     });
 
     it('registers again once after an upgrade from handles', async () => {
