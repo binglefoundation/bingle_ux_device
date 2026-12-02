@@ -1,0 +1,78 @@
+# Post-release checks
+
+Checks that need a released build: a production-signed app on a real device. Continuous integration (CI) can't cover them.
+
+## How to use this list
+
+- **Adding a check:** a pull request (PR) that leaves a check for after release adds an entry here, in the same PR. Write it in the PR description as "Part of #N" so the issue stays open.
+- **Running a check:** one release build covers every entry below, in the order given, so later ones reuse earlier installs. Run the upgrade checks before any check that needs a new install.
+  - If it passes, post the result (version, build number, device and iOS version) on the issue, then remove the entry in a PR. Close the issue when nothing else is left on it.
+  - If it fails, post what happened on the issue and keep the entry.
+- **Entry format:** `### #N short title`, then **Merged in**, **Needs**, **Steps** and **Passes when**.
+- **App Store build** means a flavour signed with `--appstore`, here installed from TestFlight. The entries need one that registers for push. The generic flavour doesn't, so its builds can't run those checks.
+- **Never test with the only copy of an account.** Export the recovery phrase first. A build for the other network replaces the app and hides the account, so install only a MainNet build over a MainNet one.
+
+## Waiting for a release
+
+### #223 an upgrade keeps the account, and doesn't ask for the terms again
+
+- **Merged in:** #232 (terms by flavour), #235, #236 and #240; first ships in the next MainNet App Store build.
+- **Needs:** a phone with a MainNet App Store build from before #232, with an account, conversations, and the current terms version accepted; its recovery phrase exported.
+- **Steps:**
+  1. Note the handle, the conversations and their unread counts, and the build number in About.
+  2. Install the new build over it from TestFlight. Don't delete the app.
+  3. Open it.
+- **Passes when:**
+  - the conversations, unread counts and handle are the same, with no recovery phrase asked for;
+  - the Terms of Use aren't shown;
+  - About shows the new version, and a higher build number;
+  - the icon, name and colors are unchanged.
+- **If the account is missing:** don't delete the app or restore. Check the network first: About shows it.
+
+### #223 push still works after the upgrade
+
+- **Merged in:** #233 (push registration is a build option), #236 (entitlements); first ships in the next MainNet App Store build.
+- **Needs:** the upgraded phone above, with notifications allowed; a second MainNet account.
+- **Steps:**
+  1. Open the app once, then close it from the app switcher.
+  2. Send it a message from the second account.
+- **Passes when:** a notification arrives that names no sender and has no message text, it raises the icon badge by one, and the message is there when the app is opened.
+
+### #223 registration still works after the upgrade
+
+- **Merged in:** #232 to #240; first ships in the next MainNet App Store build.
+- **Needs:** the upgraded phone above; a second MainNet account.
+- **Steps:**
+  1. From the second account, search for the upgraded phone's handle and send it a message.
+  2. Reply from the upgraded phone.
+- **Passes when:** the handle is found, and both messages arrive.
+
+### #222 the system log has no message text, handles or push tokens
+
+- **Merged in:** #222; first ships in the next MainNet App Store build. The engine's own fix is binglefoundation/bingle_rust#559, which `react-native-bingle-jsi` 0.3.42 doesn't have. Repeat the check on the first build that does.
+- **Needs:** the upgraded phone above, connected to a Mac; a second MainNet account.
+- **Steps:**
+  1. In Console on the Mac, choose the phone, and turn on **Action > Include Info Messages** and **Action > Include Debug Messages**. Without them the check passes whatever the app logs.
+  2. Start streaming, and filter on the process `bingle_ux`. Check that some lines appear when the app is opened.
+  3. Open the app, then send and receive a message, each with a distinctive word.
+  4. Search the streamed lines for both words, both handles and the string `token`.
+- **Passes when:** neither word, neither handle and no push token appears.
+
+### #226 a production build is signed with the right entitlements
+
+- **Merged in:** #236. Checked on a TestNet App Store build (0.3.42); repeat it on the first MainNet one.
+- **Needs:** the `.ipa` from the upload.
+- **Steps:**
+  1. Unpack it: `mkdir -p tmp/ipa_check && unzip -q -o <ipa> -d tmp/ipa_check`
+  2. Read the entitlements: `codesign -d --entitlements - --xml tmp/ipa_check/Payload/bingle_ux.app | plutil -p -`
+- **Passes when:** `aps-environment` is `production`, `com.apple.developer.devicecheck.appattest-environment` is `production`, the app group is `group.` followed by the bundle ID, and `get-task-allow` is false.
+
+### #223 a new install registers, then asks for notifications
+
+- **Merged in:** #232 and #233; first ships in the next MainNet App Store build. Optional: run it last, and only if a new MainNet account is wanted. A MainNet registration is permanent, costs the registration service funds, and is allowed once for each Apple Account.
+- **Needs:** a device that has never had the app, on an Apple Account that hasn't registered; a second MainNet account.
+- **Steps:**
+  1. Install from TestFlight and open the app.
+  2. Agree to the terms, register, and finish the recovery phrase steps.
+  3. Allow notifications, close the app, and send it a message from the second account.
+- **Passes when:** the terms are shown first, registration succeeds with no Algo shown, the notification prompt comes only after the recovery phrase steps, and the message brings a notification.
