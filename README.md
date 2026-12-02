@@ -293,12 +293,14 @@ optional:
 - **To leave it out**, set `notify_gateway_url` to `null` in your flavour. The app then sends no
   alerts and Settings has no **Notify** section. Messages are otherwise unaffected, but a recipient
   whose app is closed isn't woken.
-- **To use your own gateway**, set `notify_gateway_url` to its address, for each network.
+- **To use your own gateway**, set `notify_gateway_url` to its address, for each network. The app uses
+  version 2 of the protocol (bingle_rust #590).
 - **To let users choose**, set `notify_policy` to `DefaultOn` (as in generic) or `DefaultOff`. They
   can change it in Settings.
 
 An alert carries no message content. It is signed with the sender's account, so the gateway learns
-the sender's handle, the recipient's handle and the sender's IP address. The gateway limits how
+the sender's address, the recipient's address and the sender's IP address. It is sent no handles, but
+the blockchain shows which handle an address has. The gateway limits how
 often an account can send alerts and how often a recipient is woken.
 
 **The gateway is a service provided by Creatotronik Ltd on an as-is basis**, without warranty of any

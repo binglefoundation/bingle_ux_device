@@ -428,8 +428,8 @@ const SettingsScreen = ({ navigation }: any) => {
                   <Text style={styles.rowDescription}>
                     When a message can't be delivered directly, ask a push
                     gateway to wake the recipient's device. The gateway learns
-                    that someone is trying to reach them — never the message
-                    content.
+                    which accounts are involved and your IP address — never the
+                    message content.
                   </Text>
                   {!notifyEditable ? (
                     <Text style={styles.lockedNote}>Set by this build.</Text>
