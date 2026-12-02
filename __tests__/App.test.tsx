@@ -282,10 +282,13 @@ test('forwards app background/foreground transitions to the engine once started'
     .spyOn(client, 'backgrounding')
     .mockResolvedValue(undefined);
 
-  // Capture App's AppState listener so we can drive transitions by hand.
-  let appStateHandler: ((state: string) => void) | undefined;
+  // Capture every AppState listener (App's, and its hooks', such as #211's) so
+  // we can drive transitions by hand.
+  const appStateHandlers: ((state: string) => void)[] = [];
+  const appStateHandler = (state: string) =>
+    appStateHandlers.forEach(handler => handler(state));
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, cb) => {
-    appStateHandler = cb as (state: string) => void;
+    appStateHandlers.push(cb as (state: string) => void);
     return { remove: jest.fn() } as any;
   });
 
@@ -299,19 +302,19 @@ test('forwards app background/foreground transitions to the engine once started'
   // cold-launch foregrounding (covered by its own test) and count edges only.
   foregroundSpy.mockClear();
   await ReactTestRenderer.act(async () => {
-    appStateHandler!('background');
+    appStateHandler('background');
   });
   expect(backgroundSpy).toHaveBeenCalledTimes(1);
   expect(foregroundSpy).not.toHaveBeenCalled();
 
   await ReactTestRenderer.act(async () => {
-    appStateHandler!('active');
+    appStateHandler('active');
   });
   expect(foregroundSpy).toHaveBeenCalledTimes(1);
 
   // The transient 'inactive' edge (app-switcher peek) must not fire either hook.
   await ReactTestRenderer.act(async () => {
-    appStateHandler!('inactive');
+    appStateHandler('inactive');
   });
   expect(backgroundSpy).toHaveBeenCalledTimes(1);
   expect(foregroundSpy).toHaveBeenCalledTimes(1);

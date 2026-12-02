@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+import type NetInfoModule from '@react-native-community/netinfo';
+import type { NetInfoState } from '@react-native-community/netinfo';
+import { client } from '../api/client';
+
+/** How long in the background before a return counts as a possible move. */
+export const BACKGROUND_NETWORK_RECHECK_MS = 30_000;
+
+// NetInfo, or null in a build whose pods were installed before it was added:
+// importing it there throws, and at the top of a module App imports, that
+// would stop the app launching.
+function loadNetInfo(): typeof NetInfoModule | null {
+  try {
+    return require('@react-native-community/netinfo').default;
+  } catch (error) {
+    console.error('Network changes not watched: NetInfo is not linked:', error);
+    return null;
+  }
+}
+
+/**
+ * Tells the engine when the device's network changes (#211, bingle_rust #526):
+ * a Wi-Fi to cellular switch, or a move onto an IPv6-only NAT64 network such
+ * as App Review's. Without it, sends can fail until the engine's 60 s hold
+ * runs out.
+ *
+ * It calls `client.networkChange()` when the connection type changes to a
+ * connected one, or the connection comes back. Losing the connection isn't a
+ * change the engine can act on, so it waits for the next connection. NetInfo's
+ * first event is the state at subscription, not a change, so it is skipped.
+ * It also calls it when the app returns to the foreground after more than 30 s
+ * in the background, as iOS may have moved networks while the app was
+ * suspended. A failure is only logged (in the client). A build without NetInfo
+ * linked keeps the foreground check.
+ */
+export function useNetworkChange(active: boolean): void {
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const notify = (reason: string) => {
+      console.log(`Network may have changed (${reason}); telling the engine`);
+      client.networkChange();
+    };
+
+    let last: Pick<NetInfoState, 'type' | 'isConnected'> | null = null;
+    const unsubscribe = loadNetInfo()?.addEventListener(state => {
+      const previous = last;
+      last = { type: state.type, isConnected: state.isConnected };
+      if (previous === null || state.isConnected === false) {
+        return;
+      }
+      if (state.type !== previous.type) {
+        notify(`connection type ${previous.type} to ${state.type}`);
+      } else if (previous.isConnected === false) {
+        notify('reconnected');
+      }
+    });
+
+    let backgroundedAt: number | null =
+      AppState.currentState === 'background' ? Date.now() : null;
+    const subscription = AppState.addEventListener(
+      'change',
+      (next: AppStateStatus) => {
+        if (next === 'background') {
+          backgroundedAt ??= Date.now();
+        } else if (next === 'active') {
+          const since = backgroundedAt;
+          backgroundedAt = null;
+          if (
+            since !== null &&
+            Date.now() - since > BACKGROUND_NETWORK_RECHECK_MS
+          ) {
+            notify('back from the background');
+          }
+        }
+      },
+    );
+
+    return () => {
+      unsubscribe?.();
+      subscription.remove();
+    };
+  }, [active]);
+}

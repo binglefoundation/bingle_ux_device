@@ -79,6 +79,19 @@ Checks that need a released build: a production-signed app on a real device. Con
   - on the native IPv6 network, the log shows `IPv6 triangle: ... Succeeded`, then `advert re-published with endpoint6` with the device's IPv6 address;
   - on the IPv4-only network, no `endpoint6` is published;
   - messages still send and arrive on both.
+### #211 the engine is told when the network changes
+
+- **Merged in:** #211; `react-native-bingle-jsi` 0.3.43 has `networkChange()`. The build must have run `npm run pod-install` after the merge, as NetInfo is a new native dependency. Without it the app still opens, and logs `NetInfo is not linked`.
+- **Needs:** a Debug build on a device with an account, with Wi-Fi and cellular data, and its log visible (Xcode or Metro); a second account to message.
+- **Steps:**
+  1. Open the app on Wi-Fi, and check the log has no `NetInfo is not linked`.
+  2. Turn Wi-Fi off, then on again, waiting for each connection.
+  3. Switch to another app for a few seconds and back; then for more than 30 seconds and back.
+  4. After each step, send a message to the second account.
+- **Passes when:**
+  - each switch between Wi-Fi and cellular logs `Network may have changed (connection type ...)` once;
+  - the long app switch logs `Network may have changed (back from the background)` and the short one doesn't;
+  - no `BingleJsi.networkChange() failed` is logged, and every message arrives.
 
 ### #223 a new install registers, then asks for notifications
 

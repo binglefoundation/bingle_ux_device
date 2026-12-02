@@ -45,6 +45,7 @@ import { AccountContext } from './src/context/AccountContext';
 import { NudgeContext } from './src/context/NudgeContext';
 import { usePushRegistration } from './src/hooks/usePushRegistration';
 import { useNudgeTap } from './src/hooks/useNudgeTap';
+import { useNetworkChange } from './src/hooks/useNetworkChange';
 import { useUnreadBadge } from './src/hooks/useUnreadBadge';
 import styles from './src/styles/App.scss';
 import { ACCENT_COLOR } from './src/theme';
@@ -109,6 +110,10 @@ function App() {
 
   // Keep the app icon badge at the unread count (issue #180) once ACTIVE.
   useUnreadBadge(isActivated === true);
+
+  // Tell the engine when the network changes (#211), once ACTIVE, which is
+  // when the engine is started.
+  useNetworkChange(isActivated === true);
 
   // Wipe the state file's key as the device locks, and load a state file that
   // a locked launch couldn't open once it unlocks (#142).

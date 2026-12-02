@@ -280,6 +280,13 @@ export interface BingleClient {
   foregrounding(): Promise<void>;
   backgrounding(): Promise<void>;
   /**
+   * Tells the engine the device's network changed (#211, bingle_rust #526), so
+   * it finds its NAT64 prefix, IPv4 route and STUN addresses again at once
+   * instead of after its 60 s hold. Best-effort like the lifecycle calls: never
+   * throws, and does nothing before the engine is initialised.
+   */
+  networkChange(): Promise<void>;
+  /**
    * Runtime messaging-settings API (bingle_jsi #242). The Settings screen
    * (issue #52) applies notify / store-and-forward toggles to the running
    * session with these — no re-init, so keypair, contacts, history, and active
@@ -1677,6 +1684,10 @@ class JsiBingleClient implements BingleClient {
     await this.notifyLifecycle('backgrounding');
   }
 
+  async networkChange() {
+    await this.notifyLifecycle('networkChange');
+  }
+
   async setStoreAndForward(send: boolean, receive: boolean) {
     await ensureInitialized();
     await BingleJsi.setStoreAndForward(send, receive);
@@ -1707,13 +1718,19 @@ class JsiBingleClient implements BingleClient {
   // methods are new in bingle_rust PR #51 and the `BingleJsi` binding does not
   // type them (and an older/Android bridge may lack them), so we feature-detect
   // and swallow errors: lifecycle hints are best-effort, and the native
-  // fallbacks (issue #50) self-heal if one is dropped.
-  private async notifyLifecycle(method: 'foregrounding' | 'backgrounding') {
+  // fallbacks (issue #50) self-heal if one is dropped. networkChange (#211) is
+  // the same kind of hint: a missed one only waits for the engine's own hold.
+  private async notifyLifecycle(
+    method: 'foregrounding' | 'backgrounding' | 'networkChange',
+  ) {
     if (!initPromise) {
       return;
     }
     const native = BingleJsi as unknown as Partial<
-      Record<'foregrounding' | 'backgrounding', () => Promise<void>>
+      Record<
+        'foregrounding' | 'backgrounding' | 'networkChange',
+        () => Promise<void>
+      >
     >;
     const fn = native[method];
     if (typeof fn !== 'function') {
