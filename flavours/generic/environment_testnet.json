@@ -1,5 +1,5 @@
 {
-  "registrar_url": "https://registrar.example.com/staging",
+  "registrar_url": null,
   "notify_gateway_url": "https://3dr4s7ww1h.execute-api.us-east-1.amazonaws.com/dev",
   "store_and_forward_poll_interval_secs": null,
   "report_handle": "@@admin_report",

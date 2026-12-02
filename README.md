@@ -249,8 +249,10 @@ The bundled `application_build_config.json` is two files in the flavour's direct
 (`flavours/generic`, or yours) merged by
 `scripts/select_network.sh`, plus `env` from the signing:
 
-- `environment_<testnet|mainnet>.json`: the deployment environment's endpoints and values for
-  that network (testnet builds use the staging stack, mainnet builds the deployed one);
+- `environment_<testnet|mainnet>.json`: the endpoints and values for that network. `registrar_url`
+  is the registration service and `notify_gateway_url` the push gateway, each an https URL or `null`
+  for none. The generic flavour has no registrar, and names a gateway for
+  [device alerts](#device-alerts);
 - `flavour.json`: the app name (`app_name`), the app IDs
   (`ios_bundle_id`, `android_application_id`), `funding_mode` and every messaging and safety
   policy.
@@ -267,12 +269,43 @@ says whether it can be signed for the App Store (#228). Neither is bundled in th
 
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
-bundle IDs of the Apple team whose key it holds. Sending alerts doesn't depend on it.
+bundle IDs of the Apple team whose key it holds.
+[Sending alerts](#device-alerts) doesn't depend on it.
+The scripts refuse a prepaid flavour without `registrar_url`, or one with `push_registration` on
+and no `notify_gateway_url`.
 
 The iOS entitlements follow from these settings (#226): push with `push_registration` `on`, App
 Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
 only the app group, as free Apple developer accounts can't sign push. To sign a device build
 with your own team, [use your own bundle ID](#use-your-own-bundle-id).
+
+#### Device alerts
+
+Mobile devices running iOS or Android have limited capabilities to listen for messages when the
+application is closed.
+
+For this reason, when a message can't be delivered directly, the app can ask a push gateway to wake
+the recipient's device. This uses a proprietary device alert protocol, which isn't part of the
+Bingle messaging protocol. The generic flavour names the gateway on each network as a convenience
+for app builders, so that your app can wake users of apps the gateway pushes to. Using it is
+optional:
+
+- **To leave it out**, set `notify_gateway_url` to `null` in your flavour. The app then sends no
+  alerts and Settings has no **Notify** section. Messages are otherwise unaffected, but a recipient
+  whose app is closed isn't woken.
+- **To use your own gateway**, set `notify_gateway_url` to its address, for each network.
+- **To let users choose**, set `notify_policy` to `DefaultOn` (as in generic) or `DefaultOff`. They
+  can change it in Settings.
+
+An alert carries no message content. It is signed with the sender's account, so the gateway learns
+the sender's handle, the recipient's handle and the sender's IP address. The gateway limits how
+often an account can send alerts and how often a recipient is woken.
+
+**The gateway is a service provided by Creatotronik Ltd on an as-is basis**, without warranty of any
+kind. It may be unavailable, change or stop without notice, so don't depend on it.
+
+Your app can send alerts through this gateway but can't receive them: it pushes only to apps of the
+Apple team whose key it holds. To receive them, run your own gateway and set `push_registration`.
 
 #### Icons and colors
 

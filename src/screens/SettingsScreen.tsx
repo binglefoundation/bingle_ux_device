@@ -418,29 +418,33 @@ const SettingsScreen = ({ navigation }: any) => {
             </Text>
           ) : null}
 
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Notify</Text>
-            <View style={styles.toggleRow}>
-              <View style={styles.toggleLabelColumn}>
-                <Text style={styles.rowLabel}>Push nudge on give-up</Text>
-                <Text style={styles.rowDescription}>
-                  When a message can't be delivered directly, ask a push gateway
-                  to wake the recipient's device. The gateway learns that
-                  someone is trying to reach them — never the message content.
-                </Text>
-                {!notifyEditable ? (
-                  <Text style={styles.lockedNote}>Set by this build.</Text>
-                ) : null}
+          {/* With no gateway there is nothing to ask (#223). */}
+          {notifyGatewayUrl !== null ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Notify</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleLabelColumn}>
+                  <Text style={styles.rowLabel}>Push nudge on give-up</Text>
+                  <Text style={styles.rowDescription}>
+                    When a message can't be delivered directly, ask a push
+                    gateway to wake the recipient's device. The gateway learns
+                    that someone is trying to reach them — never the message
+                    content.
+                  </Text>
+                  {!notifyEditable ? (
+                    <Text style={styles.lockedNote}>Set by this build.</Text>
+                  ) : null}
+                </View>
+                <Switch
+                  value={notifyOn}
+                  onValueChange={onToggleNotify}
+                  disabled={!notifyEditable || busy}
+                  trackColor={{ true: ACCENT_COLOR }}
+                  testID="settings-notify-switch"
+                />
               </View>
-              <Switch
-                value={notifyOn}
-                onValueChange={onToggleNotify}
-                disabled={!notifyEditable || busy}
-                trackColor={{ true: ACCENT_COLOR }}
-                testID="settings-notify-switch"
-              />
             </View>
-          </View>
+          ) : null}
 
           {keyStorage ? (
             <View style={styles.section} testID="settings-key-storage">
