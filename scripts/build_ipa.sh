@@ -342,7 +342,7 @@ fi
 
 echo ""
 if $UPLOAD; then
-  echo "Done. Uploaded $VERSION ($BUILD_NUMBER). When App Store Connect has processed it, answer its export compliance question (#36) and add it to a TestFlight group."
+  echo "Done. Uploaded $VERSION ($BUILD_NUMBER). When App Store Connect has processed it, add it to a TestFlight group. (No export compliance question: Info.plist sets ITSAppUsesNonExemptEncryption to false.)"
 elif [[ "$SIGNING" == "appstore" ]]; then
   echo "Done. Upload it to App Store Connect with Transporter (or Xcode Organizer), or rebuild with --upload, then distribute it with TestFlight."
 else
