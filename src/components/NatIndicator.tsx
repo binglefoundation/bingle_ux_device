@@ -43,11 +43,13 @@ export const NatIndicator = ({ natType, size = 24 }: NatIndicatorProps) => {
       title = 'Restricted Cone NAT';
       message = `An external host can send a packet to your device only if another device has previously sent a packet to that IP address. ${APP_NAME} will still work using relayed operation`;
       break;
+    // Connected, but reachable only through relays (#251): common on mobile networks and
+    // IPv6-only (NAT64) networks. Not a fault, so not the red no-connection icon.
     case 'Symmetric':
-      Icon = WifiOffIcon;
-      color = '#FF3B30'; // iOS Red
+      Icon = ShieldIcon;
+      color = '#FF9500'; // iOS Orange
       title = 'Symmetric NAT';
-      message = `Unique mappings are created for each unique destination IP/Port. If your device sends a packet to a different destination, a different mapping is used.  ${APP_NAME} will still work using relayed operation`;
+      message = `Your network gives each connection its own address, so other devices can't reach yours directly. ${APP_NAME} sends and receives your messages through relays instead.`;
       break;
     case 'NoConnection':
       Icon = WifiOffIcon;

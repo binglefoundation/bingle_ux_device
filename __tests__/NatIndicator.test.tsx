@@ -2,6 +2,7 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Text, TouchableOpacity } from 'react-native';
 import { NatIndicator } from '../src/components/NatIndicator';
+import { ShieldIcon, WifiOffIcon } from '../src/components/Icons';
 
 jest.mock('react-native/Libraries/Modal/Modal', () => {
   const ReactActual = require('react');
@@ -116,4 +117,62 @@ describe('NatIndicator', () => {
       'No connection to the Bingle network detected.',
     );
   });
+
+  // Symmetric is connected through relays, not a fault (#251): the orange shield, never the red
+  // no-connection icon.
+  it.each([
+    [
+      'Restricted',
+      ShieldIcon,
+      '#FF9500',
+      'Restricted Cone NAT',
+      'relayed operation',
+    ],
+    [
+      'Symmetric',
+      ShieldIcon,
+      '#FF9500',
+      'Symmetric NAT',
+      'through relays instead',
+    ],
+    [
+      'NoConnection',
+      WifiOffIcon,
+      '#FF3B30',
+      'No Connection',
+      'check your internet connection',
+    ],
+  ])(
+    'shows %s with its icon, colour and text',
+    (natType, icon, color, title, detail) => {
+      let testRenderer: ReactTestRenderer.ReactTestRenderer;
+      ReactTestRenderer.act(() => {
+        testRenderer = ReactTestRenderer.create(
+          <NatIndicator natType={natType} />,
+        );
+      });
+
+      const shown = testRenderer!.root.findByType(icon);
+      expect(shown.props.color).toBe(color);
+      const other = icon === ShieldIcon ? WifiOffIcon : ShieldIcon;
+      expect(testRenderer!.root.findAllByType(other)).toHaveLength(0);
+
+      const trigger = testRenderer!.root
+        .findAllByType(TouchableOpacity)
+        .find(node => node.props.style === 'container');
+      ReactTestRenderer.act(() => {
+        trigger!.props.onPress({ nativeEvent: { pageX: 320, pageY: 40 } });
+      });
+      const renderedText = testRenderer!.root
+        .findAllByType(Text)
+        .map(node =>
+          Array.isArray(node.props.children)
+            ? node.props.children.join('')
+            : node.props.children,
+        )
+        .join(' ');
+      expect(renderedText).toContain(title);
+      expect(renderedText).toContain(detail);
+    },
+  );
 });
