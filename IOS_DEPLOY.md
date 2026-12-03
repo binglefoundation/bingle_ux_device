@@ -177,6 +177,45 @@ For more than a handful of testers, or to avoid UDID management, prefer **TestFl
 instead: build your flavour for the App Store (`npm run build:ipa -- --flavour /path/to/my_app --appstore`),
 upload it to App Store Connect, and testers install over the air via the TestFlight app.
 
+## IPv6-only (NAT64) test
+
+App Review tests apps on an IPv6-only network that uses NAT64 (Network Address Translation from IPv6 to IPv4) and DNS64 (DNS that makes up IPv6 addresses for IPv4-only names). Guideline 2.5.5 requires the app to work there (#205). Run this test on the release candidate before submitting.
+
+**Limit:** an IPv6-only network *without* NAT64 doesn't work yet: the engine doesn't register (binglefoundation/bingle_rust#551). The test below uses NAT64, as App Review does.
+
+### Set up the network on a Mac
+
+1. Connect the Mac to the internet by Ethernet (or a second interface), not by the Wi-Fi it will share.
+2. Open **System Settings → General → Sharing**. Hold **Option** and click the info button next to **Internet Sharing**.
+3. Tick **Create NAT64 Network**. Share from the connected interface to **Wi-Fi**, set the network name and password, and turn Internet Sharing on.
+4. On the device, join that Wi-Fi. **Settings → Wi-Fi → (i)** should show an IPv6 address and no IPv4 address.
+
+Caveats:
+- Apple's Developer Technical Support (DTS) calls this set-up unmaintained, and some macOS Sequoia users find Internet Sharing doesn't pass traffic. Turning off the Mac firewall (**System Settings → Network → Firewall**) often fixes it.
+- **Fallback:** a Linux box with two interfaces, running a NAT64 translator (Jool or Tayga) on the `64:ff9b::/96` prefix and a DNS64 resolver (BIND or Unbound with `dns64` on), serving an IPv6-only Wi-Fi network.
+
+### Install
+
+- **TestFlight:** install the release candidate from TestFlight, as testers do.
+- **Development build:** install with `devicectl`, as in [Install onto a device](#install-onto-a-device). Join the NAT64 Wi-Fi only after the install, or install over USB.
+
+### What to check
+
+Use the release candidate, and a second account on the same network (on any normal network) to message.
+
+1. **Onboarding:** create an account, or restore one. The registrar answers, and the handle is accepted.
+2. **Algorand reads:** the conversation list and contacts load. Nodely has IPv6 (AAAA) records, so nothing should change here.
+3. **STUN:** the NAT indicator doesn't show **No Connection**. With the log visible (Xcode or Metro), STUN reports a public address.
+4. **Messaging:** send a message to the second account and get a reply, while both apps are open.
+5. **Store-and-forward:** with the second account's app closed, send a message. It's held, not "Recipient unreachable". Open the second app and check it arrives. Then do the reverse: close this app, message it, open it, and check the message is read from the Mailbox.
+6. **Long message:** send a message of several thousand characters, including emoji. It should arrive whole. Large packets can be fragmented and dropped over IPv6 (binglefoundation/bingle_rust#518).
+
+Record the build, device, iOS version and a pass or fail for each step on #205.
+
+### Android
+
+Android is unsupported for now (see the README), so this part waits until it ships. When it does, run the same checks on an Android device on the NAT64 Wi-Fi twice: once with **Private DNS** off, and once with it set to a public resolver (for example `dns.google`). Encrypted DNS can bypass DNS64, which leaves IPv4-only names unresolvable. If possible, also use a device without CLAT (Customer-side translator, part of 464XLAT).
+
 ## Troubleshooting
 
 - **"No profiles for '…' were found" / device not eligible.** The device UDID isn't registered
