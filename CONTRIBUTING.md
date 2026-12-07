@@ -43,4 +43,4 @@ Don't open a public issue or pull request for a vulnerability. [SECURITY.md](SEC
 
 ## Licence
 
-By contributing, you agree that your contribution is licensed under this repository's [licence](LICENSE).
+By contributing, you agree that your contribution is licensed under this repository's [licence](LICENSE): MIT for code, and CC BY 4.0 for changes to the Bingle logo files listed in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
