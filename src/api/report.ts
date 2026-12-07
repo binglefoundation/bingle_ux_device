@@ -1,5 +1,5 @@
 /**
- * Content reporting (issue #33, App Store guideline 1.2).
+ * Content reporting (issue bingle_ux_rn#33, App Store guideline 1.2).
  *
  * A report is a JSON message sent to the build's report handle, where the
  * gateway (bingle_rust #96) forwards it to moderators, whose tools check its
@@ -216,7 +216,7 @@ interface ReportLogEntry {
   at: number;
 }
 
-// The file the log of sent reports was kept in before #196, next to the
+// The file the log of sent reports was kept in before bingle_ux_rn#196, next to the
 // per-network identity state. The log is now an app record in that state file,
 // so mainnet and testnet are still limited independently.
 function reportLogPath(network: string | null): string {

@@ -1,4 +1,4 @@
-// Passphrase import (issue #3).
+// Passphrase import (issue bingle_ux_rn#3).
 
 describe('client importKeypair', () => {
   const loadClient = () => {

@@ -6,7 +6,7 @@ const sassTransformer = require('react-native-sass-transformer');
 const { rgb, styleTheme, styleThemeKey } = require('./scripts/flavour_theme');
 
 // flavour-color($key, $fallback) in a stylesheet: the selected flavour's colour, or
-// the fallback (#229).
+// the fallback (bingle_ux_rn#229).
 const flavourColor = (key, fallback) => {
   const colour = styleTheme(__dirname)[key.getValue()];
   if (colour === undefined) {

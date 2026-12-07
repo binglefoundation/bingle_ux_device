@@ -17,8 +17,8 @@ jest.mock('react-error-boundary', () => ({
 }));
 
 // The nudge-tap "checking for messages…" banner is rendered by the Chat screen
-// below its header (issue #12). The screen only renders the shared nudge state;
-// clearing it is app-wide (useNudgeTap, issue #100).
+// below its header (issue bingle_ux_rn#12). The screen only renders the shared nudge state;
+// clearing it is app-wide (useNudgeTap, issue bingle_ux_rn#100).
 describe('ChatScreen nudge affordance', () => {
   beforeEach(() => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
@@ -93,7 +93,7 @@ describe('ChatScreen nudge affordance', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  it('shows the Mailbox check stage in the banner (#174)', async () => {
+  it('shows the Mailbox check stage in the banner (bingle_ux_rn#174)', async () => {
     const mailboxCheck = {
       stage: 'reading' as const,
       read: 2,

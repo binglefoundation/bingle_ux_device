@@ -268,7 +268,7 @@ describe('SettingsScreen', () => {
     ).toHaveLength(0);
   });
 
-  describe('moderator blocklist (issue #213)', () => {
+  describe('moderator blocklist (issue bingle_ux_rn#213)', () => {
     const globalBlockSwitch = (renderer: ReactTestRenderer.ReactTestRenderer) =>
       renderer.root.findByProps({ testID: 'settings-global-block-switch' });
 
@@ -404,7 +404,7 @@ describe('SettingsScreen', () => {
 
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
-  describe('account key (issue #141)', () => {
+  describe('account key (issue bingle_ux_rn#141)', () => {
     const keyStorage = (deviceOnly: boolean, backedUp: boolean) => ({
       backend: 'keychain' as const,
       device_only: deviceOnly,
@@ -509,7 +509,7 @@ describe('SettingsScreen', () => {
     });
   });
 
-  describe('device backups (issue #143)', () => {
+  describe('device backups (issue bingle_ux_rn#143)', () => {
     const backupsSwitch = (renderer: ReactTestRenderer.ReactTestRenderer) =>
       renderer.root.findByProps({ testID: 'settings-backups-switch' });
 

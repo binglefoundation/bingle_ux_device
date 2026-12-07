@@ -1,6 +1,6 @@
 // Loading + validating the bundled buildConfig (notify gateway) config. Verifies the
 // iOS bundle read path, snake_case -> camelCase mapping, the notify/store-and-
-// forward policy parsing (#52), the legacy notify_on_giveup fallback, and the
+// forward policy parsing (bingle_ux_rn#52), the legacy notify_on_giveup fallback, and the
 // dormant fallback when the config is missing/unreadable. See
 // src/api/applicationBuildConfig.ts.
 
@@ -271,7 +271,7 @@ describe('application build config loader', () => {
     },
   );
 
-  // Issue #225.
+  // Issue bingle_ux_rn#225.
   it.each([
     ['on', true],
     ['off', false],
@@ -311,7 +311,7 @@ describe('application build config loader', () => {
     });
   });
 
-  // Issue #208: the IP family the engine binds, and whether Settings shows it.
+  // Issue bingle_ux_rn#208: the IP family the engine binds, and whether Settings shows it.
   it.each(['auto', 'v4', 'v6'])('accepts an ip_family of %s', async value => {
     const { loadApplicationBuildConfig } = setup({
       readFile: async () =>
@@ -352,7 +352,7 @@ describe('application build config loader', () => {
     },
   );
 
-  // Issue #245: the engine's IPv6 triangle test, switched on per network.
+  // Issue bingle_ux_rn#245: the engine's IPv6 triangle test, switched on per network.
   it.each([true, false])('accepts an ipv6_triangle_test of %p', async value => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { loadApplicationBuildConfig } = setup({

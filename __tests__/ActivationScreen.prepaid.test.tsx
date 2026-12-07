@@ -4,7 +4,7 @@ import { Image, Text } from 'react-native';
 import ActivationScreen from '../src/screens/ActivationScreen';
 import { client } from '../src/api/client';
 
-// A prepaid build (issue #106) must never show Algo funding: no address, amount,
+// A prepaid build (issue bingle_ux_rn#106) must never show Algo funding: no address, amount,
 // QR code or wallet link, and no keypair generation.
 
 jest.mock('react-native-safe-area-context', () => ({

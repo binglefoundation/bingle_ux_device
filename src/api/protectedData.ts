@@ -1,4 +1,4 @@
-// The device's protected data (issue #142), from the BingleProtectedData native
+// The device's protected data (issue bingle_ux_rn#142), from the BingleProtectedData native
 // module: the sealed state file's key is readable only while the device is
 // unlocked. Elsewhere (Android, or a build without the module) it is always
 // available and never changes.

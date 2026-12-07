@@ -1,6 +1,6 @@
-// Assembles the iOS evidence for one registration request (issue #90): the signed AppTransaction,
+// Assembles the iOS evidence for one registration request (issue bingle_ux_rn#90): the signed AppTransaction,
 // and an App Attest assertion bound to the address, handle and appTransactionID. The onboarding
-// flow (#89) posts it to the registration service with the address and handle.
+// flow (bingle_ux_rn#89) posts it to the registration service with the address and handle.
 import { AppAttestDevice, appAttestKeyFile, pagopaAppAttest } from './appAttest';
 import {
   AppTransactionSource,

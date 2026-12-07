@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Release notes files (issue #175): release_notes/<version>.md holds a
+// Release notes files (issue bingle_ux_rn#175): release_notes/<version>.md holds a
 // "What's New" section for the App Store version and a "What to Test" section
 // for TestFlight. scripts/release_notes.sh drafts them and scripts/asc_notes.js
 // sets them in App Store Connect; both read them through this module.

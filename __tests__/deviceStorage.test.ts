@@ -1,4 +1,4 @@
-// Device storage (issues #37 and #143): the protection class, the device backup
+// Device storage (issues bingle_ux_rn#37 and bingle_ux_rn#143): the protection class, the device backup
 // choice and the device_only/ directory.
 const STATE_DIR = '/tmp/Application Support';
 const DEVICE_ONLY = `${STATE_DIR}/device_only`;

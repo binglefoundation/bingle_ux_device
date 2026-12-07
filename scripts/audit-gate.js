@@ -89,7 +89,7 @@ function main() {
   // Surface exactly what was tolerated — never a silent pass.
   if (allowed.length) {
     console.log(
-      `Allowlisted ${allowed.length} high/critical advisory(ies) (see scripts/audit-gate.js / #54):`,
+      `Allowlisted ${allowed.length} high/critical advisory(ies) (see scripts/audit-gate.js / bingle_ux_rn#54):`,
     );
     for (const adv of allowed) {
       console.log(
@@ -99,12 +99,12 @@ function main() {
   }
 
   // Flag allowlist entries that no longer match anything, so a React Native
-  // upgrade that drops the vulnerable dep prompts us to prune the allowlist (#54).
+  // upgrade that drops the vulnerable dep prompts us to prune the allowlist (bingle_ux_rn#54).
   const stale = Object.keys(ALLOWLIST).filter(ghsa => !advisories.has(ghsa));
   if (stale.length) {
     console.log('');
     console.log(
-      'WARNING: stale allowlist entry(ies) no longer present in the tree — remove from scripts/audit-gate.js (#54):',
+      'WARNING: stale allowlist entry(ies) no longer present in the tree — remove from scripts/audit-gate.js (bingle_ux_rn#54):',
     );
     for (const ghsa of stale) {
       console.log(`  - ${ghsa}`);
@@ -124,7 +124,7 @@ function main() {
     }
     console.error('');
     console.error(
-      'Fix the advisory (npm audit fix / bump the dep). If it is genuinely unfixable and build-time-only, add it to the allowlist in scripts/audit-gate.js with a justification and reference #54.',
+      'Fix the advisory (npm audit fix / bump the dep). If it is genuinely unfixable and build-time-only, add it to the allowlist in scripts/audit-gate.js with a justification and reference bingle_ux_rn#54.',
     );
     process.exit(1);
   }

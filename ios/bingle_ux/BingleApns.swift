@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 import React
 
-// Native module bridging APNs registration to JS (issue #10, Part B).
+// Native module bridging APNs registration to JS (issue bingle_ux_rn#10, Part B).
 //
 // - `requestPermission` (called from JS once the account is ACTIVE) asks for
 //   notification authorization and, on grant, registers for remote
@@ -14,9 +14,9 @@ import React
 //   notify gateway.
 // - It likewise forwards a tapped nudge (`bingleNudgeTapNotification`, posted by
 //   AppDelegate) to JS as a `bingle:nudgeTap` event, which drives the
-//   "checking for messages…" affordance (issue #12).
+//   "checking for messages…" affordance (issue bingle_ux_rn#12).
 // - `setBadgeCount` sets the app icon badge to the unread count the app works
-//   out (issue #180); 0 clears it. It also stores the count for the
+//   out (issue bingle_ux_rn#180); 0 clears it. It also stores the count for the
 //   Notification Service Extension, which adds to it while the app is closed.
 @objc(BingleApns)
 class BingleApns: RCTEventEmitter {
@@ -54,7 +54,7 @@ class BingleApns: RCTEventEmitter {
     hasListeners = true
     // Drain a nudge tap that arrived before JS was listening (cold launch, or a
     // tap that resumed the app before this module re-attached). Delivered now so
-    // the affordance still fires (issue #12).
+    // the affordance still fires (issue bingle_ux_rn#12).
     if binglePendingNudgeTap {
       binglePendingNudgeTap = false
       sendEvent(withName: "bingle:nudgeTap", body: [:])

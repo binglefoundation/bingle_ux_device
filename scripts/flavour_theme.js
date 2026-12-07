@@ -1,4 +1,4 @@
-// A flavour's colours (#229), optional keys of its flavour.json:
+// A flavour's colours (bingle_ux_rn#229), optional keys of its flavour.json:
 //   icon_background   the app icon's background, behind the white mark
 //   text_color        the app's main text
 //   background_color  the app's screens

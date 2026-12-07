@@ -1,4 +1,4 @@
-// Opening a state file restored from a backup (issue #142).
+// Opening a state file restored from a backup (issue bingle_ux_rn#142).
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, AlertButton } from 'react-native';

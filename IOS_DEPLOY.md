@@ -6,8 +6,8 @@ device being tethered to your Metro dev server.
 
 The build is driven by **`scripts/build_ipa.sh`** (`npm run build:ipa`). It archives a
 **Release** build (so the JS bundle and the selected network config are baked in) and exports
-a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (issues #106,
-#111), and a **signing**, how it is distributed:
+a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (issues bingle_ux_rn#106,
+bingle_ux_rn#111), and a **signing**, how it is distributed:
 
 | Flavour | `generic` (default) | Your own (see the [README](README.md#build-flavours)) |
 |---|---|---|
@@ -20,10 +20,10 @@ a signed `.ipa` to `deliverables/`. Each build has a **flavour**, the product (i
 |---|---|---|
 | For | testing on registered devices | TestFlight and the App Store |
 | Flavours | any | those with `appstore_signing` true (generic has it off) |
-| Network | mainnet or testnet | mainnet, or testnet for internal testing (#89) |
+| Network | mainnet or testnet | mainnet, or testnet for internal testing (bingle_ux_rn#89) |
 | Apple Push Notification service (APNs) | sandbox tokens | production tokens |
 
-The entitlements follow the flavour (#226): push needs `push_registration` `on` and App Attest a
+The entitlements follow the flavour (bingle_ux_rn#226): push needs `push_registration` `on` and App Attest a
 prepaid `funding_mode`, so a generic build has neither, only the app group.
 
 In a flavour with push, development signing gives the app the `aps-environment: development` entitlement, so it
@@ -52,7 +52,7 @@ be committed.
 
 ## Version and build number
 
-Each build carries a version and a build number (#116), set by `scripts/select_network.sh` for
+Each build carries a version and a build number (bingle_ux_rn#116), set by `scripts/select_network.sh` for
 Xcode and Gradle alike:
 
 - **Version** (`CFBundleShortVersionString`, Android `versionName`): `package.json` `version`,
@@ -73,7 +73,7 @@ are `0.0.0` (1).
 - **Pods installed** — run `npm run setup` (or `npm run pod-install`) once first. The script
   errors early if `ios/bingle_ux.xcworkspace` is missing.
 - **An Apple Developer Program membership** (paid) and its **Team**. The flavour's
-  `ios_team_id` names it (#228). The generic flavour has none, so its builds stop until you
+  `ios_team_id` names it (bingle_ux_rn#228). The generic flavour has none, so its builds stop until you
   [set your Apple team](README.md#set-your-apple-team); override it with the `DEVELOPMENT_TEAM` env var for a
   development build under a different team. Changing the team of an app you already have
   installed can cut it off from its stored keys.
@@ -108,10 +108,10 @@ distribute the build with TestFlight.
 
 ### Uploading to App Store Connect
 
-- **`--upload`** (#118) uploads the build after exporting it, using the Apple Account signed in
+- **`--upload`** (bingle_ux_rn#118) uploads the build after exporting it, using the Apple Account signed in
   to Xcode, so no password or API key is needed. One-time setup: add an Apple Account with the
   App Manager or Admin role in App Store Connect under Xcode → Settings → Accounts. The upload
-  keeps the version and build number `select_network.sh` set (#116). If it fails, the script
+  keeps the version and build number `select_network.sh` set (bingle_ux_rn#116). If it fails, the script
   exits with xcodebuild's error, and the `.ipa` is still in `deliverables/`.
 - **Transporter:** Apple's free Mac app. Sign in, drag in the `.ipa`, and click Deliver.
 - **altool**, which needs an app-specific password or an App Store Connect API key:
@@ -179,7 +179,7 @@ upload it to App Store Connect, and testers install over the air via the TestFli
 
 ## IPv6-only (NAT64) test
 
-App Review tests apps on an IPv6-only network that uses NAT64 (Network Address Translation from IPv6 to IPv4) and DNS64 (DNS that makes up IPv6 addresses for IPv4-only names). Guideline 2.5.5 requires the app to work there (#205). Run this test on the release candidate before submitting.
+App Review tests apps on an IPv6-only network that uses NAT64 (Network Address Translation from IPv6 to IPv4) and DNS64 (DNS that makes up IPv6 addresses for IPv4-only names). Guideline 2.5.5 requires the app to work there (bingle_ux_rn#205). Run this test on the release candidate before submitting.
 
 **Limit:** an IPv6-only network *without* NAT64 doesn't work yet: the engine doesn't register (binglefoundation/bingle_rust#551). The test below uses NAT64, as App Review does.
 
@@ -210,7 +210,7 @@ Use the release candidate, and a second account on the same network (on any norm
 5. **Store-and-forward:** with the second account's app closed, send a message. It's held, not "Recipient unreachable". Open the second app and check it arrives. Then do the reverse: close this app, message it, open it, and check the message is read from the Mailbox.
 6. **Long message:** send a message of several thousand characters, including emoji. It should arrive whole. Large packets can be fragmented and dropped over IPv6 (binglefoundation/bingle_rust#518).
 
-Record the build, device, iOS version and a pass or fail for each step on #205.
+Record the build, device, iOS version and a pass or fail for each step on bingle_ux_rn#205.
 
 ### Android
 

@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-// scripts/build_ipa.sh's argument checks (issues #106, #118), which run before
+// scripts/build_ipa.sh's argument checks (issues bingle_ux_rn#106, bingle_ux_rn#118), which run before
 // anything is selected or built.
 
 const SCRIPT = join(__dirname, '..', 'scripts/build_ipa.sh');
@@ -48,7 +48,7 @@ describe('build_ipa.sh', () => {
     expect(() => buildIpa('--uplaod')).toThrow();
   });
 
-  // Issue #227: the whole script, with a stub xcodebuild, in a git checkout.
+  // Issue bingle_ux_rn#227: the whole script, with a stub xcodebuild, in a git checkout.
   const ROOT = join(__dirname, '..');
   const TEAM = 'AAAAAAAAA1';
   const commitAll = dir => {
@@ -87,7 +87,7 @@ describe('build_ipa.sh', () => {
     ]) {
       cpSync(join(ROOT, name), join(dir, name), { recursive: true });
     }
-    // A flavour that can be signed for the App Store (#230).
+    // A flavour that can be signed for the App Store (bingle_ux_rn#230).
     cpSync(
       join(ROOT, '__fixtures__/flavours/locked'),
       join(dir, 'flavours/locked'),
@@ -166,7 +166,7 @@ done
     ).toBe(true);
   });
 
-  // Issue #228: an outside flavour that can be signed for the App Store.
+  // Issue bingle_ux_rn#228: an outside flavour that can be signed for the App Store.
   const overlay = (fields = {}) => {
     const repo = mkdtempSync(join(tmpdir(), 'overlay-'));
     const flavour = join(repo, 'my_app');

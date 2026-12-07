@@ -1,4 +1,4 @@
-// Self-service blocking helpers (issue #34): the build policy and the
+// Self-service blocking helpers (issue bingle_ux_rn#34): the build policy and the
 // confirm-then-block flow. See src/api/blocking.ts.
 import { Alert, AlertButton } from 'react-native';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';

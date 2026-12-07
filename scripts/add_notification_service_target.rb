@@ -1,5 +1,5 @@
 # Adds the BingleNotificationService app extension target to the Xcode project
-# (issue #180, badge part 2) and embeds it in the bingle_ux app. Run once from
+# (issue bingle_ux_rn#180, badge part 2) and embeds it in the bingle_ux app. Run once from
 # the project root; it refuses to run again once the target exists:
 #   bundle exec ruby scripts/add_notification_service_target.rb
 require 'xcodeproj'

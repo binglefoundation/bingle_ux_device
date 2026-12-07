@@ -1,5 +1,5 @@
 /**
- * Client-side outbound content filter (issue #32, App Store guideline 1.2).
+ * Client-side outbound content filter (issue bingle_ux_rn#32, App Store guideline 1.2).
  *
  * Bingle is serverless and end-to-end encrypted (E2E), so moderation has to
  * happen on-device on the plaintext, before it is encrypted and sent:

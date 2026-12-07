@@ -1,5 +1,5 @@
 // Replacing a key the user syncs through iCloud Keychain removes that account
-// from every device on their Apple Account (issue #179, bingle_rust #452). The
+// from every device on their Apple Account (issue bingle_ux_rn#179, bingle_rust #452). The
 // engine refuses it until the app says the user agreed: this asks, then retries.
 import { Alert } from 'react-native';
 import { APP_NAME } from '../branding';

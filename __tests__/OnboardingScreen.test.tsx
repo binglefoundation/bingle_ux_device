@@ -17,7 +17,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-// Words that must never reach the user (#89): "account" and "recovery phrase" instead.
+// Words that must never reach the user (bingle_ux_rn#89): "account" and "recovery phrase" instead.
 const CRYPTO_TERMS =
   /\b(algo|algorand|wallet|crypto|keypair|blockchain|seed|mnemonic|address|passphrase)\b/i;
 
@@ -270,7 +270,7 @@ describe('OnboardingScreen', () => {
     expect(fakes.onFinished).toHaveBeenCalled();
   });
 
-  it('offers the iCloud Keychain choice on the backup and restore screens (#141)', async () => {
+  it('offers the iCloud Keychain choice on the backup and restore screens (bingle_ux_rn#141)', async () => {
     const fakes = makeFakes({ platform: 'ios' });
     const { renderer } = await render(fakes);
     await press(renderer, 'onboarding-restore');
@@ -381,7 +381,7 @@ describe('OnboardingScreen', () => {
     expect(allText(renderer)).toContain('Waiting for approval');
   });
 
-  it('offers no corrections or suggestions on the handle and invite code (#40)', async () => {
+  it('offers no corrections or suggestions on the handle and invite code (bingle_ux_rn#40)', async () => {
     const plainEntry = {
       autoCorrect: false,
       spellCheck: false,

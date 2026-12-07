@@ -1,4 +1,4 @@
-// Message identity and timing (issues #50, #51): getMessages / getConversations
+// Message identity and timing (issues bingle_ux_rn#50, bingle_ux_rn#51): getMessages / getConversations
 // key messages on the engine's stable id, and order and display them by send
 // time rather than the deprecated native `timestamp`. See sentTime and
 // deliveredTime in src/api/client.ts.

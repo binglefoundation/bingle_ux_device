@@ -43,7 +43,7 @@ export const NatIndicator = ({ natType, size = 24 }: NatIndicatorProps) => {
       title = 'Restricted Cone NAT';
       message = `An external host can send a packet to your device only if another device has previously sent a packet to that IP address. ${APP_NAME} will still work using relayed operation`;
       break;
-    // Connected, but reachable only through relays (#251): common on mobile networks and
+    // Connected, but reachable only through relays (bingle_ux_rn#251): common on mobile networks and
     // IPv6-only (NAT64) networks. Not a fault, so not the red no-connection icon.
     case 'Symmetric':
       Icon = ShieldIcon;

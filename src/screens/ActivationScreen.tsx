@@ -39,9 +39,9 @@ const monospaceFontFamily = Platform.select({
   default: 'monospace',
 });
 
-// In a prepaid build (issue #106) nothing here mentions Algo or funding: an
+// In a prepaid build (issue bingle_ux_rn#106) nothing here mentions Algo or funding: an
 // existing account is restored from its recovery phrase, and new accounts come
-// from the app-store onboarding flow (#89), which replaces this screen for them.
+// from the app-store onboarding flow (bingle_ux_rn#89), which replaces this screen for them.
 const ActivationScreen = ({
   onActivated,
   onBlockchainError,
@@ -104,7 +104,7 @@ const ActivationScreen = ({
       setAddress(data.address);
     } catch (error: any) {
       if (error instanceof ReplaceCancelledError) {
-        // The user kept their synced account key (#179): nothing changed.
+        // The user kept their synced account key (bingle_ux_rn#179): nothing changed.
       } else if (error?.message === 'NoBlockchain') {
         onBlockchainError();
       } else {
@@ -130,7 +130,7 @@ const ActivationScreen = ({
       await refreshStatus();
     } catch (error: any) {
       if (error instanceof ReplaceCancelledError) {
-        // The user kept their synced account key (#179): nothing changed.
+        // The user kept their synced account key (bingle_ux_rn#179): nothing changed.
       } else if (error?.message === 'NoBlockchain') {
         onBlockchainError();
       } else if (error instanceof InvalidPassphraseError) {

@@ -1,4 +1,4 @@
-// Builds the onboarding flow (#89) over the real service, native core and store.
+// Builds the onboarding flow (bingle_ux_rn#89) over the real service, native core and store.
 import { Platform } from 'react-native';
 import type { ApplicationBuildConfig } from '../api/applicationBuildConfig';
 import { client } from '../api/client';
@@ -30,14 +30,14 @@ export const createOnboarding = (
         ? null
         : new Registrar(config.registrarUrl, fetch),
     account: new JsiOnboardingAccount(),
-    // Android's Play Integrity, Play Billing and Install Referrer support is #93.
+    // Android's Play Integrity, Play Billing and Install Referrer support is bingle_ux_rn#93.
     platform:
       Platform.OS === 'ios' ? new IosPlatform(createIosRegistration()) : null,
     progress: progressFile(),
     restore: {
       registered: async phrase =>
         (await client.inspectPassphrase(phrase)).status === 'ACTIVE',
-      // Replacing a key synced through iCloud Keychain asks first (#179).
+      // Replacing a key synced through iCloud Keychain asks first (bingle_ux_rn#179).
       restore: phrase =>
         withSyncedKeyConsent(replace => client.importKeypair(phrase, replace)),
     },

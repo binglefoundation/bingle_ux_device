@@ -32,7 +32,7 @@ import { TERMS_TITLE } from '../legal/terms';
 import styles from './ReportScreen.scss';
 import { ACCENT_COLOR } from '../theme';
 
-// Wording aligned with the Terms of Use (src/legal/terms.ts, issue #35).
+// Wording aligned with the Terms of Use (src/legal/terms.ts, issue bingle_ux_rn#35).
 const CONTEXT_NOTICE =
   'Include the messages just before this one (at least the last 5, or the last 5 minutes). This shares more of your conversation, including your own messages, with Bingle moderators.';
 const EULA_WARNING = `Filing a report you know to be false, or filing reports maliciously or to harass another user, is a breach of the ${TERMS_TITLE}.`;
@@ -43,10 +43,10 @@ const ACK_BODY =
 type Step = 'compose' | 'review';
 
 /**
- * Report a received message (issue #33): choose a reason, optionally describe
+ * Report a received message (issue bingle_ux_rn#33): choose a reason, optionally describe
  * it and include conversation context, then review the full report before it is
  * sent to the build's report handle. When local blocking is enabled the sender
- * is also blocked, unless the reporter opts out (issue #82).
+ * is also blocked, unless the reporter opts out (issue bingle_ux_rn#82).
  */
 const ReportScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();

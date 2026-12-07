@@ -14,10 +14,10 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
-### #223 an upgrade keeps the account, and doesn't ask for the terms again
+### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
-- **Merged in:** #232 (terms by flavour), #235, #236 and #240; first ships in the next MainNet App Store build.
-- **Needs:** a phone with a MainNet App Store build from before #232, with an account, conversations, and the current terms version accepted; its recovery phrase exported.
+- **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.
+- **Needs:** a phone with a MainNet App Store build from before bingle_ux_rn#232, with an account, conversations, and the current terms version accepted; its recovery phrase exported.
 - **Steps:**
   1. Note the handle, the conversations and their unread counts, and the build number in About.
   2. Install the new build over it from TestFlight. Don't delete the app.
@@ -29,27 +29,27 @@ Checks that need a released build: a production-signed app on a real device. Con
   - the icon, name and colors are unchanged.
 - **If the account is missing:** don't delete the app or restore. Check the network first: About shows it.
 
-### #223 push still works after the upgrade
+### bingle_ux_rn#223 push still works after the upgrade
 
-- **Merged in:** #233 (push registration is a build option), #236 (entitlements); first ships in the next MainNet App Store build.
+- **Merged in:** bingle_ux_rn#233 (push registration is a build option), bingle_ux_rn#236 (entitlements); first ships in the next MainNet App Store build.
 - **Needs:** the upgraded phone above, with notifications allowed; a second MainNet account.
 - **Steps:**
   1. Open the app once, then close it from the app switcher.
   2. Send it a message from the second account.
 - **Passes when:** a notification arrives that names no sender and has no message text, it raises the icon badge by one, and the message is there when the app is opened.
 
-### #223 registration still works after the upgrade
+### bingle_ux_rn#223 registration still works after the upgrade
 
-- **Merged in:** #232 to #240; first ships in the next MainNet App Store build.
+- **Merged in:** bingle_ux_rn#232 to bingle_ux_rn#240; first ships in the next MainNet App Store build.
 - **Needs:** the upgraded phone above; a second MainNet account.
 - **Steps:**
   1. From the second account, search for the upgraded phone's handle and send it a message.
   2. Reply from the upgraded phone.
 - **Passes when:** the handle is found, and both messages arrive.
 
-### #222 the system log has no message text, handles or push tokens
+### bingle_ux_rn#222 the system log has no message text, handles or push tokens
 
-- **Merged in:** #222; first ships in the next MainNet App Store build. The engine's own fix is binglefoundation/bingle_rust#559, which `react-native-bingle-jsi` 0.3.42 doesn't have. Repeat the check on the first build that does.
+- **Merged in:** bingle_ux_rn#222; first ships in the next MainNet App Store build. The engine's own fix is binglefoundation/bingle_rust#559, which `react-native-bingle-jsi` 0.3.42 doesn't have. Repeat the check on the first build that does.
 - **Needs:** the upgraded phone above, connected to a Mac; a second MainNet account.
 - **Steps:**
   1. In Console on the Mac, choose the phone, and turn on **Action > Include Info Messages** and **Action > Include Debug Messages**. Without them the check passes whatever the app logs.
@@ -58,18 +58,18 @@ Checks that need a released build: a production-signed app on a real device. Con
   4. Search the streamed lines for both words, both handles and the string `token`.
 - **Passes when:** neither word, neither handle and no push token appears.
 
-### #226 a production build is signed with the right entitlements
+### bingle_ux_rn#226 a production build is signed with the right entitlements
 
-- **Merged in:** #236. Checked on a TestNet App Store build (0.3.42); repeat it on the first MainNet one.
+- **Merged in:** bingle_ux_rn#236. Checked on a TestNet App Store build (0.3.42); repeat it on the first MainNet one.
 - **Needs:** the `.ipa` from the upload.
 - **Steps:**
   1. Unpack it: `mkdir -p tmp/ipa_check && unzip -q -o <ipa> -d tmp/ipa_check`
   2. Read the entitlements: `codesign -d --entitlements - --xml tmp/ipa_check/Payload/bingle_ux.app | plutil -p -`
 - **Passes when:** `aps-environment` is `production`, `com.apple.developer.devicecheck.appattest-environment` is `production`, the app group is `group.` followed by the bundle ID, and `get-task-allow` is false.
 
-### #245 a TestNet build runs the IPv6 triangle test
+### bingle_ux_rn#245 a TestNet build runs the IPv6 triangle test
 
-- **Merged in:** #245; `react-native-bingle-jsi` 0.3.43 has the engine side. This is the app step of binglefoundation/bingle_rust's `POST_RELEASE_CHECKS.md` entry for #587. MainNet builds don't run the test yet.
+- **Merged in:** bingle_ux_rn#245; `react-native-bingle-jsi` 0.3.43 has the engine side. This is the app step of binglefoundation/bingle_rust's `POST_RELEASE_CHECKS.md` entry for bingle_rust #587. MainNet builds don't run the test yet.
 - **Needs:** a Debug TestNet build, from a flavour whose `environment_testnet.json` has `"ipv6_triangle_test": true`, on a device with a TestNet account, with its log visible (Xcode or Metro). A network with native IPv6 and no IPv6 NAT (most home broadband and mobile hotspots), and an IPv4-only one (for example Wi-Fi with IPv6 turned off on the router).
 - **Steps:**
   1. On the native IPv6 network, open the app and leave it in the foreground for two minutes.
@@ -79,9 +79,9 @@ Checks that need a released build: a production-signed app on a real device. Con
   - on the native IPv6 network, the log shows `IPv6 triangle: ... Succeeded`, then `advert re-published with endpoint6` with the device's IPv6 address;
   - on the IPv4-only network, no `endpoint6` is published;
   - messages still send and arrive on both.
-### #211 the engine is told when the network changes
+### bingle_ux_rn#211 the engine is told when the network changes
 
-- **Merged in:** #211; `react-native-bingle-jsi` 0.3.43 has `networkChange()`. The build must have run `npm run pod-install` after the merge, as NetInfo is a new native dependency. Without it the app still opens, and logs `NetInfo is not linked`.
+- **Merged in:** bingle_ux_rn#211; `react-native-bingle-jsi` 0.3.43 has `networkChange()`. The build must have run `npm run pod-install` after the merge, as NetInfo is a new native dependency. Without it the app still opens, and logs `NetInfo is not linked`.
 - **Needs:** a Debug build on a device with an account, with Wi-Fi and cellular data, and its log visible (Xcode or Metro); a second account to message.
 - **Steps:**
   1. Open the app on Wi-Fi, and check the log has no `NetInfo is not linked`.
@@ -93,9 +93,9 @@ Checks that need a released build: a production-signed app on a real device. Con
   - the long app switch logs `Network may have changed (back from the background)` and the short one doesn't;
   - no `BingleJsi.networkChange() failed` is logged, and every message arrives.
 
-### #223 a new install registers, then asks for notifications
+### bingle_ux_rn#223 a new install registers, then asks for notifications
 
-- **Merged in:** #232 and #233; first ships in the next MainNet App Store build. Optional: run it last, and only if a new MainNet account is wanted. A MainNet registration is permanent, costs the registration service funds, and is allowed once for each Apple Account.
+- **Merged in:** bingle_ux_rn#232 and bingle_ux_rn#233; first ships in the next MainNet App Store build. Optional: run it last, and only if a new MainNet account is wanted. A MainNet registration is permanent, costs the registration service funds, and is allowed once for each Apple Account.
 - **Needs:** a device that has never had the app, on an Apple Account that hasn't registered; a second MainNet account.
 - **Steps:**
   1. Install from TestFlight and open the app.

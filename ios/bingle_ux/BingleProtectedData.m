@@ -2,7 +2,7 @@
 #import <React/RCTEventEmitter.h>
 
 // ObjC bridge that exposes the Swift BingleProtectedData RCTEventEmitter to
-// React Native (issue #142). See BingleProtectedData.swift for the
+// React Native (issue bingle_ux_rn#142). See BingleProtectedData.swift for the
 // implementation.
 @interface RCT_EXTERN_MODULE (BingleProtectedData, RCTEventEmitter)
 

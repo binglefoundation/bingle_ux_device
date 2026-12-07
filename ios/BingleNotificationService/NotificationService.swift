@@ -1,7 +1,7 @@
 import UserNotifications
 
 // Sets the app icon badge on a nudge that arrives while the app is closed
-// (issue #180, badge part 2). The gateway marks the nudge `mutable-content`, so
+// (issue bingle_ux_rn#180, badge part 2). The gateway marks the nudge `mutable-content`, so
 // iOS passes it here before showing it. Only the badge changes: the nudge
 // stays content-free, and any other notification is shown as it came.
 class NotificationService: UNNotificationServiceExtension {

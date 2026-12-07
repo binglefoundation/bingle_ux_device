@@ -8,7 +8,7 @@ import {
   sanitizeReadState,
 } from '../src/api/readState';
 
-// The file the state was kept in before it became an app record (#196); absent
+// The file the state was kept in before it became an app record (bingle_ux_rn#196); absent
 // here, so these tests are about the record. Migration is in appRecords.test.ts.
 const LEGACY = '/tmp/read_state_testnet.json';
 

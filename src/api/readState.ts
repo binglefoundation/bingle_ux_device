@@ -1,9 +1,9 @@
 /**
- * Unread state (issue #180, badge part 1).
+ * Unread state (issue bingle_ux_rn#180, badge part 1).
  *
  * Each conversation keeps the time it was last read. A received message is
  * unread when this client received it after that time. The state is an app
- * record in the engine's state file (#196), so it is sealed with the contacts
+ * record in the engine's state file (bingle_ux_rn#196), so it is sealed with the contacts
  * and messages, survives restarts, and is kept per network like the identity
  * state. It replaced a plain `read_state_<network>.json` file.
  *
@@ -86,7 +86,7 @@ export class ReadStateStore {
   }
 
   /** Forget the read state and remove its record (the account was deleted,
-   * #45). The next read starts afresh from then. */
+   * bingle_ux_rn#45). The next read starts afresh from then. */
   async clear(): Promise<void> {
     this.state = null;
     try {

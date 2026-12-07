@@ -1,10 +1,10 @@
 // The user's notify and store-and-forward choices are an app record in the
-// state file (issue #196), which the engine loads during initBingleJsi. So the
+// state file (issue bingle_ux_rn#196), which the engine loads during initBingleJsi. So the
 // engine starts from the build policy's defaults, and start-up applies the
 // saved choices with the runtime setters before it resolves: before anything is
 // sent or polled. The old messaging_settings file moves into the record.
 
-describe('client saved messaging settings (#196)', () => {
+describe('client saved messaging settings (bingle_ux_rn#196)', () => {
   const STATE_DIR = '/lib/Application Support';
   const LEGACY = `${STATE_DIR}/messaging_settings_mainnet.json`;
   const BUILD_CONFIG = {
@@ -154,7 +154,7 @@ describe('client saved messaging settings (#196)', () => {
     ]);
   });
 
-  describe('moderator blocklist (#213)', () => {
+  describe('moderator blocklist (bingle_ux_rn#213)', () => {
     it('starts with the policy default and applies a saved choice to turn it off', async () => {
       const { client, jsi, events } = setup({
         record: JSON.stringify({ globalBlock: false }),

@@ -5,7 +5,7 @@ import HandleText, {
   HANDLE_MIN_FONT_SCALE,
 } from '../src/components/HandleText';
 
-// Issue #42: a handle shows in full, shrinking to HANDLE_MIN_FONT_SCALE and
+// Issue bingle_ux_rn#42: a handle shows in full, shrinking to HANDLE_MIN_FONT_SCALE and
 // then wrapping. Jest can't lay out text, so each test reports the widths
 // native would: the room given (onLayout) and the text's lines (onTextLayout).
 describe('HandleText', () => {

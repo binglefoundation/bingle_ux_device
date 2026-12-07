@@ -1,4 +1,4 @@
-// Content reporting (issue #33): payload contract for the moderators'
+// Content reporting (issue bingle_ux_rn#33): payload contract for the moderators'
 // report verification, context selection, the human-readable review, enablement and
 // the client-side rate limit / dedup. See src/api/report.ts.
 import RNFS from 'react-native-fs';
@@ -246,7 +246,7 @@ describe('report', () => {
   });
 
   describe('sendReport', () => {
-    // The report log's app record (#196).
+    // The report log's app record (bingle_ux_rn#196).
     let reportLog: string | null = null;
 
     beforeEach(() => {

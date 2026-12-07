@@ -1,7 +1,7 @@
 /**
  * @format
  */
-// Telling the engine about network changes (#211): a connection type change, a
+// Telling the engine about network changes (bingle_ux_rn#211): a connection type change, a
 // reconnect, the skipped first event, and the 30 s foreground threshold.
 
 import React from 'react';

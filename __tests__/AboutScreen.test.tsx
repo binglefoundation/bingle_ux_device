@@ -113,7 +113,7 @@ describe('AboutScreen', () => {
     expect(text).toContain('MIT License');
   });
 
-  it("shows the app's build number beside its version (#125)", async () => {
+  it("shows the app's build number beside its version (bingle_ux_rn#125)", async () => {
     const { renderer } = await render();
 
     expect(
@@ -131,7 +131,7 @@ describe('AboutScreen', () => {
     ).toBe(`mainnet ${APP_VERSION}`);
   });
 
-  it('lists every native module, Base first (#166)', async () => {
+  it('lists every native module, Base first (bingle_ux_rn#166)', async () => {
     const { renderer } = await render();
 
     const modules = renderer.root
@@ -157,7 +157,7 @@ describe('AboutScreen', () => {
     expect(client.getVersion).not.toHaveBeenCalled();
   });
 
-  it('falls back to the core version when getVersions fails (#166)', async () => {
+  it('falls back to the core version when getVersions fails (bingle_ux_rn#166)', async () => {
     (client.getVersions as jest.Mock).mockRejectedValue(new Error('old jsi'));
 
     const { renderer } = await render();
@@ -231,7 +231,7 @@ describe('AboutScreen', () => {
     expect(openSpy).toHaveBeenCalledWith(legal.TERMS_URL);
   });
 
-  it('hides the privacy policy link when the app has none (#224)', async () => {
+  it('hides the privacy policy link when the app has none (bingle_ux_rn#224)', async () => {
     const { renderer } = await render();
     expect(legal.PRIVACY_URL).toBeNull();
     expect(

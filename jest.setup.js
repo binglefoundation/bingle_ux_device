@@ -130,7 +130,7 @@ jest.mock('react-native-bingle-jsi', () => ({
     setStoreAndForward: jest.fn(async () => undefined),
     setNotify: jest.fn(async () => undefined),
     setGlobalBlock: jest.fn(async () => undefined),
-    // Key storage (bingle_rust #385, #466) and the sealed state file (#459).
+    // Key storage (bingle_rust #385, #466) and the sealed state file (bingle_rust #459).
     keyStorageStatus: jest.fn(async () => ({
       backend: 'keychain',
       device_only: true,
@@ -177,7 +177,7 @@ jest.mock('@react-native-clipboard/clipboard', () => ({
   getString: jest.fn(async () => ''),
 }));
 
-// The registration native modules (issue #90). Tests of src/registration/ios inject fakes into the
+// The registration native modules (issue bingle_ux_rn#90). Tests of src/registration/ios inject fakes into the
 // classes; these keep the native packages from loading under jest.
 jest.mock('react-native-iap', () => ({
   initConnection: jest.fn(async () => true),
@@ -194,7 +194,7 @@ jest.mock('@pagopa/io-react-native-integrity', () => ({
   generateHardwareSignatureWithAssertion: jest.fn(async () => ''),
 }));
 
-// NetInfo is native (#211); its own mock reports a connected cellular network
+// NetInfo is native (bingle_ux_rn#211); its own mock reports a connected cellular network
 // and never calls a listener.
 // Shaped like the real ES module, whose default export the app loads.
 jest.mock('@react-native-community/netinfo', () => {

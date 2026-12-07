@@ -20,7 +20,7 @@ function loadNetInfo(): typeof NetInfoModule | null {
 }
 
 /**
- * Tells the engine when the device's network changes (#211, bingle_rust #526):
+ * Tells the engine when the device's network changes (bingle_ux_rn#211, bingle_rust #526):
  * a Wi-Fi to cellular switch, or a move onto an IPv6-only NAT64 network such
  * as App Review's. Without it, sends can fail until the engine's 60 s hold
  * runs out.

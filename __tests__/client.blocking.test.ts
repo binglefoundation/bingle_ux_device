@@ -1,4 +1,4 @@
-// Self-service blocking in the client (issue #34): blockUser records an
+// Self-service blocking in the client (issue bingle_ux_rn#34): blockUser records an
 // unknown sender as a contact before blocking, and messages stored before a
 // block are hidden from conversations and chats.
 describe('client blocking', () => {
@@ -103,7 +103,7 @@ describe('client blocking', () => {
     await expect(client.getMessages('bobx')).resolves.toEqual([]);
   });
 
-  // A moderator's on-chain block (#214, bingle_rust #533) hides the same way.
+  // A moderator's on-chain block (bingle_ux_rn#214, bingle_rust #533) hides the same way.
   it('hides conversations and messages with a contact a moderator has blocked', async () => {
     const { client, BingleJsi } = loadClient();
     BingleJsi.getContacts.mockResolvedValue([]);
@@ -203,7 +203,7 @@ describe('client blocking', () => {
     await expect(client.getBlockedContacts()).resolves.toEqual([]);
   });
 
-  // #214: a blocked user is invisible: not suggested, not found by search, and
+  // bingle_ux_rn#214: a blocked user is invisible: not suggested, not found by search, and
   // can't be messaged.
   it('leaves a moderator-blocked user out of contacts', async () => {
     const { client, BingleJsi } = loadClient();

@@ -119,7 +119,7 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSending, setIsSending] = useState(false);
   // The back button sizes to its content; the right-hand column takes the
-  // same width, so the name between them stays centred (#42).
+  // same width, so the name between them stays centred (bingle_ux_rn#42).
   const [backWidth, setBackWidth] = useState<number | undefined>(undefined);
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
@@ -165,14 +165,14 @@ const ChatScreen = ({ route, navigation }: any) => {
       // STUN-blocked by a connectivity outage. On WiFi loss the backend keeps
       // "listening" and never emits an onListening(false) we could key off, so
       // the indicator would otherwise sit on the ambiguous startup "Unknown"
-      // state for the whole outage (issue #2). Disambiguate: when the type is
+      // state for the whole outage (issue bingle_ux_rn#2). Disambiguate: when the type is
       // still Unknown, probe reachability and show NoConnection if the transport
       // is actually down. A real NAT type (Restricted/…) is authoritative and
       // used as-is without the extra probe.
       //
       // Unknown with no transport route is not proof of an outage, though: on an
       // IPv6-only (NAT64) network STUN can fail while the relays and the
-      // Algorand node still answer (issue #204). So it is NoConnection only when
+      // Algorand node still answer (issue bingle_ux_rn#204). So it is NoConnection only when
       // no Algorand read has succeeded either.
       if (natTypeData === 'Unknown') {
         const reachable =
@@ -189,7 +189,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const menu = useAppMenu(isKeypairActive, showBoundary);
 
-  // Reading a conversation marks it read (issue #180): when it opens or new
+  // Reading a conversation marks it read (issue bingle_ux_rn#180): when it opens or new
   // messages load while it's on screen, and when the user comes back to it
   // from another screen or the background. Not while the app is in the
   // background or another screen covers it.
@@ -312,7 +312,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     };
   }, []);
 
-  // Block this conversation's user (issue #34), then leave the conversation.
+  // Block this conversation's user (issue bingle_ux_rn#34), then leave the conversation.
   // Every message carries the peer's address, so any one identifies them.
   const handleBlock = useCallback(async () => {
     const address = messages.find(m => m.algoAddress)?.algoAddress ?? null;
@@ -361,8 +361,8 @@ const ChatScreen = ({ route, navigation }: any) => {
     [openInfo],
   );
 
-  // Long-press a received message: Info, plus Report (issue #33) and Block
-  // (issue #34) when this build enables them.
+  // Long-press a received message: Info, plus Report (issue bingle_ux_rn#33) and Block
+  // (issue bingle_ux_rn#34) when this build enables them.
   const handleMessageLongPress = useCallback(
     (item: Message, event: GestureResponderEvent) => {
       const { pageX, pageY } = event.nativeEvent;
@@ -422,9 +422,9 @@ const ChatScreen = ({ route, navigation }: any) => {
     return () => clearInterval(timer);
   }, [hasPendingMessages, fetchData]);
 
-  // The nudge-tap "checking for messages…" affordance (issue #12), raised at the
+  // The nudge-tap "checking for messages…" affordance (issue bingle_ux_rn#12), raised at the
   // app level and rendered below the header. The app-wide nudge state clears it
-  // (issue #100); a tap on the banner dismisses it.
+  // (issue bingle_ux_rn#100); a tap on the banner dismisses it.
   const { checkingForMessages, mailboxCheck, dismissCheckingForMessages } =
     useNudge();
 
@@ -435,7 +435,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   // Tapping Send doesn't accept a pending iOS autocorrection; ending editing
   // does, and the corrected text arrives as a change before the blur. So blur,
-  // wait for it, then refocus, and send the text as corrected (#38).
+  // wait for it, then refocus, and send the text as corrected (bingle_ux_rn#38).
   const commitPendingCorrection = async (): Promise<string> => {
     const input = inputRef.current;
     if (input?.isFocused()) {
@@ -464,11 +464,11 @@ const ChatScreen = ({ route, navigation }: any) => {
       setIsSending(false);
       return;
     }
-    // Outbound content filter (issue #32): check the plaintext on-device before
+    // Outbound content filter (issue bingle_ux_rn#32): check the plaintext on-device before
     // it is encrypted and sent. A match is a hard block — nothing is sent or
     // queued, and the text stays in the composer so the user can edit it.
     try {
-      // A blocked user can't be messaged (#214). The chat may have been open
+      // A blocked user can't be messaged (bingle_ux_rn#214). The chat may have been open
       // before the block was found, so check again at send time.
       if (await client.isBlocked(handle)) {
         Alert.alert('Message not sent', "This user can't be messaged.");
@@ -492,7 +492,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     }
     setComposerText('');
     try {
-      // Always queue (#43). Queuing returns at once and the message shows as a
+      // Always queue (bingle_ux_rn#43). Queuing returns at once and the message shows as a
       // pending bubble; the engine's sender delivers it, live or through the
       // Mailbox. A live send here blocked on the handle lookup, route and
       // handshake, over 20 s for a new chat.
@@ -660,7 +660,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         </View>
       </View>
 
-      {/* Nudge-tap affordance: below the status row, above the messages (#12). */}
+      {/* Nudge-tap affordance: below the status row, above the messages (bingle_ux_rn#12). */}
       <CheckingForMessages
         visible={checkingForMessages}
         progress={mailboxCheck}

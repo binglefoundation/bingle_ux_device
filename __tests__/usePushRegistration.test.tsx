@@ -1,5 +1,5 @@
-// Registering for push (issue #10), and asking for notification permission only
-// in a build that does (#225).
+// Registering for push (issue bingle_ux_rn#10), and asking for notification permission only
+// in a build that does (bingle_ux_rn#225).
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';

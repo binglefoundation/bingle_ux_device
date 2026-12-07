@@ -6,9 +6,9 @@ set -euo pipefail
 # The archive is a Release build, so it embeds the JS bundle and the selected
 # network's config — no Metro and no rebuild needed to install it.
 #
-# The flavour is the product (issues #106, #111; see scripts/select_network.sh):
+# The flavour is the product (issues bingle_ux_rn#106, bingle_ux_rn#111; see scripts/select_network.sh):
 #   generic (default): "Bingle Client", self-funded, every option open.
-#   another name under flavours/, or the path of a directory (#227), which can be
+#   another name under flavours/, or the path of a directory (bingle_ux_rn#227), which can be
 #     outside this checkout.
 #
 # By default the build is development-signed (sandbox APNs) and can be
@@ -16,25 +16,25 @@ set -euo pipefail
 # deliverables/bingle_ios_<version>_<build>_<flavour>_<network>.ipa.
 #
 # --appstore signs the build for App Store Connect (production APNs). The flavour
-# must allow it, with `appstore_signing` (#228).
+# must allow it, with `appstore_signing` (bingle_ux_rn#228).
 # Upload it with Transporter or Xcode Organizer; it can't be installed directly.
 # It is written to deliverables/bingle_ios_<version>_<build>_<flavour>_<network>_appstore.ipa,
 # and needs a checkout, and a flavour directory, with no uncommitted changes, so its
 # build number names a real commit. A MainNet build is the release and the TestFlight beta. A TestNet
-# build uses the staging stack, for internal TestFlight testing only (#89):
+# build uses the staging stack, for internal TestFlight testing only (bingle_ux_rn#89):
 # TestFlight is the only install that gets the sandbox App Store data the
 # staging registration service accepts. Never submit it for review.
 #
 # --upload (with --appstore) then also uploads it to App Store Connect (issue
-# #118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
+# bingle_ux_rn#118), using the Apple Account signed in to Xcode (Xcode > Settings > Accounts,
 # with the App Manager or Admin role), so no password or API key is needed. The
 # .ipa stays in deliverables/ either way. After the upload it sets the build's
 # TestFlight "What to Test" from <version>.md in
-# release_notes/, or in the directory --notes-dir names (#228), with
-# scripts/asc_notes.js, when ASC_KEY_ID and ASC_ISSUER_ID are set (#175).
+# release_notes/, or in the directory --notes-dir names (bingle_ux_rn#228), with
+# scripts/asc_notes.js, when ASC_KEY_ID and ASC_ISSUER_ID are set (bingle_ux_rn#175).
 #
 # The version is package.json `version` and the build number is the checkout's
-# commit count (issue #116; see scripts/select_network.sh). --build-number <n>
+# commit count (issue bingle_ux_rn#116; see scripts/select_network.sh). --build-number <n>
 # overrides it, e.g. to upload a second build of the same commit.
 #
 # Usage:
@@ -101,7 +101,7 @@ if $UPLOAD && [[ "$SIGNING" != "appstore" ]]; then
 fi
 
 # A TestNet App Store build is for internal TestFlight testing against the
-# staging stack (#89); beta testers' accounts must be MainNet.
+# staging stack (bingle_ux_rn#89); beta testers' accounts must be MainNet.
 if [[ "$SIGNING" == "appstore" && "$NETWORK" != "mainnet" ]]; then
   echo "Warning: TestNet App Store build. Give it to internal TestFlight testers only, and never submit it for review." >&2
 fi
@@ -133,7 +133,7 @@ fi
 source "$SCRIPT_DIR/select_network.sh"
 FLAVOUR_DIR="$(flavour_dir "$PROJECT_DIR" "$FLAVOUR")"
 
-# Nor can it be built from a flavour that no commit holds (#228). An ignored file
+# Nor can it be built from a flavour that no commit holds (bingle_ux_rn#228). An ignored file
 # doesn't show as a change, so each one the build reads must be tracked too.
 if [[ "$SIGNING" == "appstore" ]]; then
   if ! FLAVOUR_CHANGES="$(git -C "$FLAVOUR_DIR" status --porcelain --untracked-files=all -- . 2>/dev/null)"; then
@@ -153,7 +153,7 @@ if [[ "$SIGNING" == "appstore" ]]; then
   done
 fi
 
-# The same goes for its icons, if it has its own (#229).
+# The same goes for its icons, if it has its own (bingle_ux_rn#229).
 if [[ "$SIGNING" == "appstore" && -n "$(git -C "$FLAVOUR_DIR" ls-files --others --ignored --exclude-standard -- icons)" ]]; then
   echo "Error: an App Store build needs every file in $FLAVOUR_DIR/icons committed." >&2
   exit 1
@@ -255,7 +255,7 @@ echo ""
 echo "Built: $IPA_PATH"
 
 # Upload the same archive with Xcode's signed-in account. manageAppVersionAndBuildNumber
-# is off so Xcode keeps the version and build number select_network set (#116)
+# is off so Xcode keeps the version and build number select_network set (bingle_ux_rn#116)
 # instead of choosing its own.
 if $UPLOAD; then
   UPLOAD_OPTIONS="$BUILD_DIR/UploadOptions.plist"
@@ -291,7 +291,7 @@ PLIST
     exit 1
   fi
 
-  # Set the build's "What to Test" from its release notes (#175). The
+  # Set the build's "What to Test" from its release notes (bingle_ux_rn#175). The
   # upload has succeeded by now, so a missing key or notes file only warns.
   NOTES_ARGS=(--flavour "$FLAVOUR_DIR" --notes-dir "$NOTES_DIR" --version "$VERSION" --build "$BUILD_NUMBER")
   [[ "$NETWORK" == "testnet" ]] && NOTES_ARGS+=(--testnet)

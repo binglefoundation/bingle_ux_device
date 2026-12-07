@@ -52,7 +52,7 @@ const SF_OPTIONS: { mode: SfMode; label: string; description: string }[] = [
   },
 ];
 
-// The IP family choices (issue #208), shown only in builds whose
+// The IP family choices (issue bingle_ux_rn#208), shown only in builds whose
 // ip_family_control is `show` (developer and test builds).
 const IP_FAMILY_OPTIONS: { value: IpFamily; label: string }[] = [
   { value: 'auto', label: 'IPv4 + IPv6 (automatic)' },
@@ -76,23 +76,23 @@ const SettingsScreen = ({ navigation }: any) => {
   const [contentFilterOn, setContentFilterOn] = useState(true);
   const [contentFilterEditable, setContentFilterEditable] = useState(false);
 
-  // The moderator blocklist (issue #213); shown only when the build lets the
+  // The moderator blocklist (issue bingle_ux_rn#213); shown only when the build lets the
   // user change it.
   const [globalBlockOn, setGlobalBlockOn] = useState(true);
   const [globalBlockEditable, setGlobalBlockEditable] = useState(false);
 
-  // Self-service block list (issue #34); null when the build disables it.
+  // Self-service block list (issue bingle_ux_rn#34); null when the build disables it.
   const [blocked, setBlocked] = useState<Contact[] | null>(null);
 
-  // Where the account key is kept (issue #141); null where the phrase stays in
+  // Where the account key is kept (issue bingle_ux_rn#141); null where the phrase stays in
   // the state file (Android).
   const [keyStorage, setKeyStorage] = useState<KeyStorageStatus | null>(null);
 
-  // Whether the app's data goes into device backups (issue #143); null where
+  // Whether the app's data goes into device backups (issue bingle_ux_rn#143); null where
   // there is no such choice (Android).
   const [backups, setBackups] = useState<boolean | null>(null);
 
-  // The IP family the next start uses (issue #208); the section shows only
+  // The IP family the next start uses (issue bingle_ux_rn#208); the section shows only
   // when the build shows the control.
   const [ipFamily, setIpFamily] = useState<IpFamily>('auto');
   const [ipFamilyVisible, setIpFamilyVisible] = useState(false);
@@ -267,7 +267,7 @@ const SettingsScreen = ({ navigation }: any) => {
   };
 
   // Switch the running engine's blocklist and save the choice, so start-up
-  // applies it again (#213). If the engine refuses, restore the previously
+  // applies it again (bingle_ux_rn#213). If the engine refuses, restore the previously
   // saved choice and revert the switch.
   const onToggleGlobalBlock = async (next: boolean) => {
     if (!globalBlockEditable || busy) {
@@ -335,7 +335,7 @@ const SettingsScreen = ({ navigation }: any) => {
   };
 
   // Turning sync off deletes the synced copy, which removes it from the user's
-  // other devices, so it needs the recovery phrase saved first (#141).
+  // other devices, so it needs the recovery phrase saved first (bingle_ux_rn#141).
   const onToggleKeySync = (sync: boolean) => {
     const current = keyStorage;
     if (current === null || busy) {
@@ -418,7 +418,7 @@ const SettingsScreen = ({ navigation }: any) => {
             </Text>
           ) : null}
 
-          {/* With no gateway there is nothing to ask (#223). */}
+          {/* With no gateway there is nothing to ask (bingle_ux_rn#223). */}
           {notifyGatewayUrl !== null ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Notify</Text>

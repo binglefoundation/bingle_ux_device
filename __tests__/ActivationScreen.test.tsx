@@ -80,7 +80,7 @@ describe('ActivationScreen', () => {
     });
 
     const handleInput = testRenderer!.root.findByType(TextInput);
-    // A handle is one word: no autocorrect, spelling or suggestions (#40).
+    // A handle is one word: no autocorrect, spelling or suggestions (bingle_ux_rn#40).
     expect(handleInput.props).toMatchObject(PLAIN_ENTRY);
     await ReactTestRenderer.act(async () => {
       handleInput.props.onChangeText('alice');

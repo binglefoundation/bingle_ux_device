@@ -1,4 +1,4 @@
-// Where the account key is kept (issue #141): synced through iCloud Keychain, or on this device
+// Where the account key is kept (issue bingle_ux_rn#141): synced through iCloud Keychain, or on this device
 // only. Shown on the onboarding backup and restore screens, at launch while no choice is
 // recorded, and in Settings.
 import React from 'react';

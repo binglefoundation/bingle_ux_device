@@ -32,7 +32,7 @@ type Measurement = {
 };
 
 /**
- * Shows a handle in full (#42): unchanged when it fits on one line, else one
+ * Shows a handle in full (bingle_ux_rn#42): unchanged when it fits on one line, else one
  * line at the size that fits, down to HANDLE_MIN_FONT_SCALE of the style's
  * font size, else wrapped at that size.
  *

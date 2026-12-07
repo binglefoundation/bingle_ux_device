@@ -108,7 +108,7 @@ describe('notify push registration', () => {
   // Undoes jest.replaceProperty (Platform.OS) between tests.
   afterEach(() => jest.restoreAllMocks());
 
-  it('POSTs the body the Rust core builds, unchanged (#147)', async () => {
+  it('POSTs the body the Rust core builds, unchanged (bingle_ux_rn#147)', async () => {
     await registerPushToken('device-tok', 'sandbox');
 
     expect(jsi.buildNotifyRegisterRequest).toHaveBeenCalledWith(
@@ -229,7 +229,7 @@ describe('notify push registration', () => {
     expect(rnfs.writeFile).not.toHaveBeenCalled();
   });
 
-  // Issue #225: the gateway URL alone, which alerts need, doesn't register.
+  // Issue bingle_ux_rn#225: the gateway URL alone, which alerts need, doesn't register.
   it('never registers in a build without push registration', async () => {
     (loadApplicationBuildConfig as jest.Mock).mockResolvedValue({
       notifyGatewayUrl: GATEWAY_URL,
@@ -259,7 +259,7 @@ describe('notify push registration', () => {
     },
   );
 
-  describe('syncPushRegistration (#146)', () => {
+  describe('syncPushRegistration (bingle_ux_rn#146)', () => {
     const withSaved = (saved: string) => {
       rnfs.exists = jest.fn(async () => true);
       rnfs.readFile = jest.fn(async () => saved);

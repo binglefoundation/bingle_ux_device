@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import { join } from 'path';
 
-// Release notes files and the App Store Connect text set from them (#175).
+// Release notes files and the App Store Connect text set from them (bingle_ux_rn#175).
 
 const {
   MAX_CHARS,
@@ -207,7 +207,7 @@ describe('asc_notes', () => {
     ).toThrow(/no release notes/);
   });
 
-  // Issue #228: the app is the flavour's, and the notes can be elsewhere.
+  // Issue bingle_ux_rn#228: the app is the flavour's, and the notes can be elsewhere.
   it('needs a flavour, even to check the key', () => {
     expect(() => parseArgs(['--check-key'])).toThrow(/--flavour/);
     expect(() => parseArgs(['--version', '1.2.3', '--build', '7'])).toThrow(
@@ -305,7 +305,7 @@ describe('release_notes.sh', () => {
     expect(() => inDir('--notes-dir', '')).toThrow(/needs a directory/);
   });
 
-  // Issue #230: the notes name the flavour's app.
+  // Issue bingle_ux_rn#230: the notes name the flavour's app.
   it('needs a flavour with a name', () => {
     const dir = fs.mkdtempSync(join(os.tmpdir(), 'notes-'));
     const notes = ['1.2.3', '--notes-dir', dir];

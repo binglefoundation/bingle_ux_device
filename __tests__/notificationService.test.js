@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 // The Notification Service Extension that sets the icon badge while the app is
-// closed (issue #180, badge part 2). It is embedded in the app, and the two
+// closed (issue bingle_ux_rn#180, badge part 2). It is embedded in the app, and the two
 // share an App Group named after the flavour's bundle ID, so each flavour gets
 // its own.
 

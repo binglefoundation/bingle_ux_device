@@ -1,4 +1,4 @@
-// A state file restored from a device backup (issue #142). It is sealed under a
+// A state file restored from a device backup (issue bingle_ux_rn#142). It is sealed under a
 // key that stays on the old device and under the recovery phrase, so it opens
 // here only with the phrase, which brings the messages back. Without the
 // phrase, the user can start afresh without them.

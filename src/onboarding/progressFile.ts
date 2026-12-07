@@ -1,6 +1,6 @@
-// Onboarding progress (#89) as a JSON file in the app's state directory, beside the core's state
+// Onboarding progress (bingle_ux_rn#89) as a JSON file in the app's state directory, beside the core's state
 // file, so an interrupted registration resumes on the next launch. It is kept per network, like the
-// core's state (#134), so a build on one network never resumes another network's registration.
+// core's state (bingle_ux_rn#134), so a build on one network never resumes another network's registration.
 import RNFS from 'react-native-fs';
 import { client, networkFileSuffix } from '../api/client';
 import { deviceFilePath } from '../api/deviceStorage';
@@ -35,7 +35,7 @@ export const progressFile = (
 ): ProgressStore => {
   let resolved: Promise<string> | null = null;
   // Kept in device_only/: progress belongs to this device's registration, so it
-  // is never backed up (#143).
+  // is never backed up (bingle_ux_rn#143).
   const pathOf = (): Promise<string> => {
     resolved ??= (async () => {
       const legacy = await deviceFilePath(LEGACY_FILE);

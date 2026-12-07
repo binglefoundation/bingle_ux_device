@@ -23,7 +23,7 @@ const conversation = (handle: string, unreadCount: number) => ({
   unreadCount,
 });
 
-// Unread markers on the conversation list (issue #180).
+// Unread markers on the conversation list (issue bingle_ux_rn#180).
 describe('ConversationListScreen unread markers', () => {
   beforeEach(() => {
     jest.clearAllMocks();

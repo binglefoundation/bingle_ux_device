@@ -8,12 +8,12 @@ interface BingleApnsModule {
 
 /**
  * Registers this device's APNs token with the notify gateway once the account
- * is ACTIVE (issue #10). Asks the native `BingleApns` module for notification
+ * is ACTIVE (issue bingle_ux_rn#10). Asks the native `BingleApns` module for notification
  * permission, then registers the device token it emits (and re-registers on
  * rotation). Registration is best-effort — a failure only logs.
  *
  * A build that doesn't register for push, or has no gateway, never asks for
- * permission (#225). No-ops off iOS and when the native module isn't linked
+ * permission (bingle_ux_rn#225). No-ops off iOS and when the native module isn't linked
  * yet, so the app runs unchanged before the native piece is added to the build.
  */
 export function usePushRegistration(active: boolean): void {

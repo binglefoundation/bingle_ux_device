@@ -1,4 +1,4 @@
-// The app-store onboarding flow (issue #89; design in epic #86), as a state machine the onboarding
+// The app-store onboarding flow (issue bingle_ux_rn#89; design in epic bingle_ux_rn#86), as a state machine the onboarding
 // screens render. iOS: Welcome → Choose handle → Setting up → Back up. Android: Welcome → Choose
 // handle → Invite code / Purchase / "Free during beta" → Setting up → Back up. Progress is
 // saved after each step that reaches the service, so a registration interrupted by a network
@@ -40,7 +40,7 @@ export type FailureReason =
   | 'refused';
 
 // Why onboarding went back to its first screen. `unregisteredPhrase`: a store install refused a
-// recovery phrase whose account isn't registered on this network (#135).
+// recovery phrase whose account isn't registered on this network (bingle_ux_rn#135).
 export type OnboardingNotice = 'unregisteredPhrase';
 
 export type OnboardingState =
@@ -60,7 +60,7 @@ export type OnboardingState =
       readonly screen: 'restore';
       readonly busy: boolean;
       readonly error: string | null;
-      // Sync the restored key through iCloud Keychain (#141); null where there is no choice.
+      // Sync the restored key through iCloud Keychain (bingle_ux_rn#141); null where there is no choice.
       readonly keySync: boolean | null;
     }
   | {
@@ -97,7 +97,7 @@ export type OnboardingState =
       readonly stage: 'show' | 'confirm';
       readonly confirmIndexes: readonly number[];
       readonly error: boolean;
-      // Sync the key through iCloud Keychain (#141); null where there is no choice.
+      // Sync the key through iCloud Keychain (bingle_ux_rn#141); null where there is no choice.
       readonly keySync: boolean | null;
     }
   | { readonly screen: 'done' };
@@ -146,7 +146,7 @@ const utf8Length = (text: string): number =>
     );
   }, 0);
 
-// The user kept a synced account key that creating or restoring would have replaced (#179).
+// The user kept a synced account key that creating or restoring would have replaced (bingle_ux_rn#179).
 const cancelledReplace = (error: unknown): boolean =>
   error instanceof Error && error.name === 'ReplaceCancelled';
 
@@ -166,7 +166,7 @@ export class OnboardingController {
   #retry: () => Promise<void> = () => this.start();
   // Where Cancel on the restore screen returns to.
   #beforeRestore: OnboardingState = { screen: 'loading' };
-  // Whether the backup and restore screens offer the iCloud Keychain choice (#141).
+  // Whether the backup and restore screens offer the iCloud Keychain choice (bingle_ux_rn#141).
   #keySyncOffered = false;
 
   constructor(deps: OnboardingDeps) {
@@ -212,7 +212,7 @@ export class OnboardingController {
         return;
       }
       if (address !== progress.address) {
-        // Not this network's account (#134), or an account no longer on the device: it can't
+        // Not this network's account (bingle_ux_rn#134), or an account no longer on the device: it can't
         // complete, so start again from Welcome.
         await this.#deps.progress.clear();
         progress = null;
@@ -271,7 +271,7 @@ export class OnboardingController {
       this.#chooseHandle('', null);
     } catch (error) {
       if (cancelledReplace(error)) {
-        // The user kept their synced account key (#179): nothing changed.
+        // The user kept their synced account key (bingle_ux_rn#179): nothing changed.
         this.#set(before);
         return;
       }
@@ -502,7 +502,7 @@ export class OnboardingController {
     }
   }
 
-  // The iCloud Keychain choice on the backup and restore screens (#141), applied when the step
+  // The iCloud Keychain choice on the backup and restore screens (bingle_ux_rn#141), applied when the step
   // finishes.
   setKeySync(sync: boolean): void {
     const state = this.#state;
@@ -524,7 +524,7 @@ export class OnboardingController {
     try {
       // A store install only restores accounts that exist: creating one is the explicit "Create
       // an account" path, so a phrase whose account isn't registered here is refused before its
-      // key is saved (#135).
+      // key is saved (bingle_ux_rn#135).
       if (
         this.#deps.storeInstall &&
         !(await this.#deps.restore.registered(phrase))
@@ -535,7 +535,7 @@ export class OnboardingController {
       await this.#deps.restore.restore(phrase);
     } catch (error) {
       if (cancelledReplace(error)) {
-        // The user kept their synced account key (#179): nothing changed.
+        // The user kept their synced account key (bingle_ux_rn#179): nothing changed.
         this.#set({ screen: 'restore', busy: false, error: null, keySync });
         return;
       }

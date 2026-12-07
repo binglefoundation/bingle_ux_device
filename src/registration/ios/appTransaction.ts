@@ -1,4 +1,4 @@
-// The install's signed AppTransaction (issue #90), through react-native-iap's StoreKit 2 bridge.
+// The install's signed AppTransaction (issue bingle_ux_rn#90), through react-native-iap's StoreKit 2 bridge.
 // Bingle on iOS is a paid app with no in-app purchase (binglefoundation/bingle_ux_rn#86): the
 // AppTransaction is the App Store's signed record of the download, and its appTransactionID limits
 // each Apple Account to one registration.

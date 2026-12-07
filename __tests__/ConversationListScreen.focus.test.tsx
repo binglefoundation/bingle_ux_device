@@ -23,7 +23,7 @@ const conversation = (handle: string) => ({
   unreadCount: 0,
 });
 
-// The list reloads when it regains focus (issue #200), so a conversation
+// The list reloads when it regains focus (issue bingle_ux_rn#200), so a conversation
 // blocked or unblocked on another screen leaves or rejoins it on return.
 describe('ConversationListScreen focus reload', () => {
   let focusListener: (() => void) | undefined;

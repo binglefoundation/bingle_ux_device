@@ -1,9 +1,9 @@
-// The sealed state file (issue #142): the client seals the state file on iOS
+// The sealed state file (issue bingle_ux_rn#142): the client seals the state file on iOS
 // only, maps a recovery phrase that doesn't open a restored file onto
 // InvalidPassphraseError, forgets the file's key only once initialised, and
 // deletes a restored file the user can't open.
 
-describe('client sealed state file (issue #142)', () => {
+describe('client sealed state file (issue bingle_ux_rn#142)', () => {
   const STATE_FILE = '/lib/Application Support/bingle_state_mainnet.json';
 
   const setup = (os: 'ios' | 'android' = 'ios') => {

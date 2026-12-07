@@ -1,9 +1,9 @@
 /**
- * Messaging settings policy engine + per-identity persistence (issue #52).
+ * Messaging settings policy engine + per-identity persistence (issue bingle_ux_rn#52).
  *
  * Two privacy-sensitive features — notify (give-up push nudge) and
  * store-and-forward (offline delivery via a Sidewinder Mailbox) — plus the
- * outbound content filter (issue #32) and the moderator blocklist (issue #213)
+ * outbound content filter (issue bingle_ux_rn#32) and the moderator blocklist (issue bingle_ux_rn#213)
  * are gated by
  * a build-time policy bundled in the per-environment application build config
  * (application_build_config.json, see applicationBuildConfig.ts) layered over
@@ -23,7 +23,7 @@ import { client, getStateDir } from './client';
 
 export type { MessagingPolicy };
 
-/** The store-and-forward direction the user has selected (issue #52). */
+/** The store-and-forward direction the user has selected (issue bingle_ux_rn#52). */
 export type SfMode = 'both' | 'send' | 'receive' | 'none';
 
 /** The user's persisted choices for a given identity. Absent keys fall back to
@@ -47,7 +47,7 @@ export interface EffectiveStoreAndForward {
   mode: SfMode;
   /** false when the policy is On/Off (locked) or the control is hidden. */
   editable: boolean;
-  /** false when the build hides the control (issue #58). */
+  /** false when the build hides the control (issue bingle_ux_rn#58). */
   visible: boolean;
 }
 
@@ -57,9 +57,9 @@ export interface EffectiveStoreAndForward {
 export interface EffectiveMessaging {
   notify: EffectiveToggle;
   storeAndForward: EffectiveStoreAndForward;
-  /** Outbound content filter (issue #32); only shown in Settings when editable. */
+  /** Outbound content filter (issue bingle_ux_rn#32); only shown in Settings when editable. */
   contentFilter: EffectiveToggle;
-  /** Hide messages from users a moderator has blocked (issue #213); only shown
+  /** Hide messages from users a moderator has blocked (issue bingle_ux_rn#213); only shown
    * in Settings when editable. */
   globalBlock: EffectiveToggle;
   notifyGatewayUrl: string | null;
@@ -141,7 +141,7 @@ export function applySfPolicy(
   }
 }
 
-/** Apply the build-time policy and control visibility (issue #58) over the
+/** Apply the build-time policy and control visibility (issue bingle_ux_rn#58) over the
  * user's choice. A hidden control leaves the user no way to see or change the
  * setting, so the policy value applies and a saved preference is ignored. */
 export function resolveStoreAndForward(
@@ -184,7 +184,7 @@ function sanitizePrefs(parsed: unknown): UserMessagingPrefs {
   return prefs;
 }
 
-// The file the prefs were kept in before #196, next to the per-network
+// The file the prefs were kept in before bingle_ux_rn#196, next to the per-network
 // identity state. They are now an app record in that state file, so mainnet and
 // testnet still keep independent choices.
 function prefsFilePath(network: string | null): string {
@@ -193,7 +193,7 @@ function prefsFilePath(network: string | null): string {
   return `${getStateDir()}/messaging_settings_${suffix}.json`;
 }
 
-// The user's choices for `network`, as an app record in its state file (#196).
+// The user's choices for `network`, as an app record in its state file (bingle_ux_rn#196).
 const prefsRecord = (network: string | null, records: AppRecords = client) =>
   appRecordStore<UserMessagingPrefs>(
     'messaging_settings',
@@ -230,7 +230,7 @@ export async function saveUserPrefs(
  * (from the bundled application build config) applied over the persisted user
  * preference, or over `prefs` when given. Start-up seeds the BingleJsi config
  * from the policy alone (`prefs` = {}), since the saved choices are in the
- * state file the engine hasn't loaded yet, then applies them (#196). The
+ * state file the engine hasn't loaded yet, then applies them (bingle_ux_rn#196). The
  * Settings screen renders from the saved choices.
  */
 export async function getEffectiveMessaging(

@@ -95,7 +95,7 @@ tasks.register("copyNodeConfigToGeneratedAssets", Copy) {
     into(generatedNodeConfigAssetsDir)
 }
 
-// The app's home-screen name (issues #46, #111), from the build flavour's
+// The app's home-screen name (issues bingle_ux_rn#46, bingle_ux_rn#111), from the build flavour's
 // `app_name` key in the materialised application_build_config.json; see
 // src/branding.ts. Falls back to the generic flavour's "Bingle Client"
 // when the file or key is absent at configuration time (the copy
@@ -111,7 +111,7 @@ def brandedAppName = {
     return "Bingle Client"
 }()
 
-// The application ID (issue #111), from the build flavour's
+// The application ID (issue bingle_ux_rn#111), from the build flavour's
 // `android_application_id` key in the materialised application_build_config.json.
 // Falls back to the generic flavour's ID when the file or key is absent.
 def flavourApplicationId = {
@@ -125,7 +125,7 @@ def flavourApplicationId = {
     return "com.bingle_ux"
 }()
 
-// The store version and build number (issue #116), from the `app_version` and
+// The store version and build number (issue bingle_ux_rn#116), from the `app_version` and
 // `build_number` keys scripts/select_network.sh adds to the materialised
 // application_build_config.json (package.json `version` and the checkout's
 // commit count). Falls back to an unversioned build when they are absent.
@@ -180,7 +180,7 @@ android {
             // AGP 9 rejects a Provider here; the copy task is wired through preBuild below.
             assets.srcDir(generatedNodeConfigAssetsDir.get().asFile)
         }
-        // The flavour's app icons (issue #229), which scripts/select_network.sh writes
+        // The flavour's app icons (issue bingle_ux_rn#229), which scripts/select_network.sh writes
         // when it has its own. A build type's resources override main's.
         debug {
             res.srcDir("flavour_icons/res")

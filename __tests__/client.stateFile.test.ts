@@ -1,10 +1,10 @@
-// Per-network state file selection and legacy migration (issue #4).
+// Per-network state file selection and legacy migration (issue bingle_ux_rn#4).
 //
 // These re-mock react-native-fs per test (the global mock in jest.setup.js is
 // too coarse) so we can drive `exists`, `readFile`, and `copyFile` and inspect
 // the `local` path handed to initBingleJsi.
 
-describe('client per-network state file (issue #4)', () => {
+describe('client per-network state file (issue bingle_ux_rn#4)', () => {
   const STATE_DIR = '/lib/Application Support';
   const mainnetConfig = JSON.stringify({ network: 'mainnet' });
 
@@ -40,7 +40,7 @@ describe('client per-network state file (issue #4)', () => {
       copyFile,
     }));
 
-    // Device storage (#143) is tested on its own; here only its place in start-up.
+    // Device storage (bingle_ux_rn#143) is tested on its own; here only its place in start-up.
     const prepareDeviceStorage = jest.fn(async () => {
       events.push('prepareDeviceStorage');
     });
@@ -115,7 +115,7 @@ describe('client per-network state file (issue #4)', () => {
     );
   });
 
-  it('sets up device storage before seeding, so a new install is told apart (#143)', async () => {
+  it('sets up device storage before seeding, so a new install is told apart (bingle_ux_rn#143)', async () => {
     const { client, events } = setup({
       existing: new Set([STATE_DIR]),
       nodeConfig: mainnetConfig,

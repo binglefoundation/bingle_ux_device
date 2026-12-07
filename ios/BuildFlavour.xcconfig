@@ -1,16 +1,16 @@
-// The build flavour's Xcode settings (issue #111). scripts/select_network.sh
+// The build flavour's Xcode settings (issue bingle_ux_rn#111). scripts/select_network.sh
 // writes BuildFlavour.generated.xcconfig (gitignored) from the selected
 // flavour's flavour.json and package.json;
 // without it, the generic flavour's bundle ID and an unversioned build apply.
-// The version and build number (issue #116) are set there for real builds.
+// The version and build number (issue bingle_ux_rn#116) are set there for real builds.
 BINGLE_BUNDLE_ID = com.bingle.bingle-ux.ios
-// The signing team (issue #228) too: none without the generated file, which is
+// The signing team (issue bingle_ux_rn#228) too: none without the generated file, which is
 // enough for a simulator.
 BINGLE_DEVELOPMENT_TEAM =
-// The app's entitlements file (issue #226): the app group alone without the
+// The app's entitlements file (issue bingle_ux_rn#226): the app group alone without the
 // generated file, as for the generic flavour.
 BINGLE_ENTITLEMENTS = bingle_ux
-// The app icon in Images.xcassets (issue #229): the standard one, or FlavourIcon,
+// The app icon in Images.xcassets (issue bingle_ux_rn#229): the standard one, or FlavourIcon,
 // which select_network.sh writes there.
 BINGLE_APP_ICON = AppIcon
 BINGLE_MARKETING_VERSION = 0.0.0

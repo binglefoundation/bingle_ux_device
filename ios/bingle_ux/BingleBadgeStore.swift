@@ -1,7 +1,7 @@
 import Foundation
 
 // The unread count shared by the app and its Notification Service Extension
-// through an App Group (issue #180, badge part 2).
+// through an App Group (issue bingle_ux_rn#180, badge part 2).
 //
 // The app stores its own unread count whenever it sets the badge. While the
 // app is closed, the extension adds one for each nudge it shows and sets the

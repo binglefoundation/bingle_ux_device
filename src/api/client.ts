@@ -70,7 +70,7 @@ export class InvalidPassphraseError extends Error {
 // Thrown by generateKeypair and importKeypair when the new key would replace a
 // different key the user syncs through iCloud Keychain, which removes that
 // account from every device on their Apple Account (bingle_rust #452, issue
-// #179). Nothing changed; retry with replaceSyncedKey once the user agrees.
+// bingle_ux_rn#179). Nothing changed; retry with replaceSyncedKey once the user agrees.
 export class SyncedKeyWouldBeReplacedError extends Error {
   constructor(readonly storedAddress: string) {
     super('A different synced account key is stored');
@@ -99,7 +99,7 @@ export interface Contact {
   avatarUrl?: string;
 }
 
-/** One result of a handle search (#145). */
+/** One result of a handle search (bingle_ux_rn#145). */
 export interface HandleMatch {
   id: string;
   /** The handle exactly as registered on the blockchain. */
@@ -108,7 +108,7 @@ export interface HandleMatch {
   exact: boolean;
 }
 
-/** How many registered handles a search lists (#145). */
+/** How many registered handles a search lists (bingle_ux_rn#145). */
 export const HANDLE_SEARCH_LIMIT = 10;
 
 /** How a message travelled: over a live session, or through a Sidewinder
@@ -122,11 +122,11 @@ export interface Message {
   sender: 'me' | string;
   // When the message was sent (ISO): the sender-stamped time when known, else
   // the time this client queued or received it. Messages are ordered and
-  // grouped by it (issues #50, #51).
+  // grouped by it (issues bingle_ux_rn#50, bingle_ux_rn#51).
   sentAt: string;
   // When this client received the message (ISO); null for one it sent.
   deliveredAt?: string | null;
-  // Base64 Ed25519 sender signature, kept for content reports (issue #33).
+  // Base64 Ed25519 sender signature, kept for content reports (issue bingle_ux_rn#33).
   signature?: string | null;
   // The sender-stamped send time (epoch ms) covered by `signature`; null when
   // the sender didn't sign (e.g. a message this client sent).
@@ -143,11 +143,11 @@ export interface Message {
 export interface Conversation {
   contact: Contact;
   lastMessage?: Message;
-  // Received messages not yet read (issue #180); absent for a search result.
+  // Received messages not yet read (issue bingle_ux_rn#180); absent for a search result.
   unreadCount?: number;
 }
 
-/** Emitted on DeviceEventEmitter when a conversation is marked read (#180). */
+/** Emitted on DeviceEventEmitter when a conversation is marked read (bingle_ux_rn#180). */
 export const READ_STATE_CHANGED_EVENT = 'bingle:readStateChanged';
 
 /** Build/version details for the native Bingle core (from BingleJsi.version()). */
@@ -173,13 +173,13 @@ export interface BingleClient {
   /** Create an account key on the device. Rejects with
    * SyncedKeyWouldBeReplacedError, changing nothing, when a different key the
    * user syncs through iCloud Keychain is stored, unless replaceSyncedKey
-   * (issue #179). */
+   * (issue bingle_ux_rn#179). */
   generateKeypair(replaceSyncedKey?: boolean): Promise<void>;
-  /** Adopt an existing account from its 25-word Algorand passphrase (issue #3).
+  /** Adopt an existing account from its 25-word Algorand passphrase (issue bingle_ux_rn#3).
    * replaceSyncedKey as for generateKeypair. */
   importKeypair(passphrase: string, replaceSyncedKey?: boolean): Promise<void>;
   /** The address and status on this network of the account a 25-word passphrase belongs to,
-   * without adopting it (#135). Rejects a malformed phrase as importKeypair does. */
+   * without adopting it (bingle_ux_rn#135). Rejects a malformed phrase as importKeypair does. */
   inspectPassphrase(
     passphrase: string,
   ): Promise<{ status: KeypairStatus; address?: string }>;
@@ -190,26 +190,26 @@ export interface BingleClient {
   /** Build/version details for the native Bingle core (for the About screen). */
   getVersion(): Promise<VersionInfo>;
   /** Build/version details for every native library module, keyed by module name
-   * (e.g. "Base" for bingle_core, "JSI" for the binding) (#166). */
+   * (e.g. "Base" for bingle_core, "JSI" for the binding) (bingle_ux_rn#166). */
   getVersions(): Promise<Record<string, VersionInfo>>;
   getContacts(): Promise<Contact[]>;
   addContact(contact: Omit<Contact, 'id'>): Promise<Contact>;
-  // Self-service block (issue #34): the engine drops a blocked user's live and
+  // Self-service block (issue bingle_ux_rn#34): the engine drops a blocked user's live and
   // Mailbox messages; the app also hides what was stored before the block.
   blockUser(handle: string, address: string | null): Promise<void>;
   unblockUser(id: string): Promise<void>;
   getBlockedContacts(): Promise<Contact[]>;
-  /** Whether the user, or a moderator (#214), has blocked this handle. A
+  /** Whether the user, or a moderator (bingle_ux_rn#214), has blocked this handle. A
    *  blocked user can't be chosen to start a chat. */
   isBlocked(handle: string): Promise<boolean>;
   getMessages(handle: string): Promise<Message[]>;
   getConversations(): Promise<Conversation[]>;
-  /** Mark a conversation read up to now (issue #180). */
+  /** Mark a conversation read up to now (issue bingle_ux_rn#180). */
   markConversationRead(handle: string): Promise<void>;
   /** Whether the engine can delete the account (react-native-bingle-jsi
-   * 0.3.35 and later, issue #45). */
+   * 0.3.35 and later, issue bingle_ux_rn#45). */
   canDeleteAccount(): boolean;
-  /** Delete the account (issue #45): the engine opts it out of the Bingle DApp
+  /** Delete the account (issue bingle_ux_rn#45): the engine opts it out of the Bingle DApp
    * and clears this device; the client clears its unread state and the icon
    * badge. Rejects with nothing changed when the on-chain
    * step fails, and a retry resumes a part-way failure. The next call
@@ -221,22 +221,22 @@ export interface BingleClient {
   queueMessage(handle: string, text: string): Promise<void>;
   networkAvailable(forceRecheck: boolean): Promise<boolean>;
   /** Whether a read of the Algorand node has succeeded this session (issue
-   * #204), so the app is online even while the P2P transport has no route. */
+   * bingle_ux_rn#204), so the app is online even while the P2P transport has no route. */
   algorandReachable(): Promise<boolean>;
   handleLookup(handle: string): Promise<{ id: string } | null>;
   handleLookupPartial(
     handle: string,
   ): Promise<{ id: string; canonicalHandle: string } | null>;
-  /** Handle search (#145): up to `limit` registered handles starting with
+  /** Handle search (bingle_ux_rn#145): up to `limit` registered handles starting with
    *  `prefix`, exact match first, then the oldest. Empty when none match. */
   handleLookupMatches(prefix: string, limit?: number): Promise<HandleMatch[]>;
   getExportedKey(): Promise<ExportedKey>;
-  /** What the key store reports about the recovery phrase (issue #141): the
+  /** What the key store reports about the recovery phrase (issue bingle_ux_rn#141): the
    * sync choice, the backup confirmation and a key left by an earlier install.
    * Null where the phrase stays in the state file (Android). */
   keyStorageStatus(): Promise<KeyStorageStatus | null>;
   /** The user's choice between iCloud Keychain sync (true) and this device
-   * only (false), recorded so it isn't asked again (issue #141). Turning sync
+   * only (false), recorded so it isn't asked again (issue bingle_ux_rn#141). Turning sync
    * off removes the key from the user's other devices, and the engine refuses
    * it until the phrase is backed up. */
   setKeySync(sync: boolean): Promise<void>;
@@ -246,7 +246,7 @@ export interface BingleClient {
   /** Use the key an earlier install left in the Keychain (a reinstall, or a
    * new device with iCloud Keychain sync) without entering the phrase. */
   restoreStoredKey(): Promise<void>;
-  /** What the engine's load of the state file found (issue #142). Check it
+  /** What the engine's load of the state file found (issue bingle_ux_rn#142). Check it
    * before treating an empty state as a new user: "locked" means load again
    * once the device unlocks, and "recovery_phrase_required" means a state file
    * restored from a backup that opens only with the recovery phrase. */
@@ -263,7 +263,7 @@ export interface BingleClient {
   /** Delete a restored state file that the user can't open, so the app starts
    * afresh without its messages. The next call initialises the engine again. */
   discardStateFile(): Promise<void>;
-  /** One of the app's own records in the state file (#196): its JSON, or null.
+  /** One of the app's own records in the state file (bingle_ux_rn#196): its JSON, or null.
    * Sealed with the state file and deleted with the account. */
   appRecord(name: string): Promise<string | null>;
   /** Store an app record; resolves once it is saved. */
@@ -271,16 +271,16 @@ export interface BingleClient {
   /** Remove an app record and save. */
   removeAppRecord(name: string): Promise<void>;
   /**
-   * App-lifecycle notifications for the native engine (bingle_rust PR #51).
+   * App-lifecycle notifications for the native engine (bingle_rust PR bingle_ux_rn#51).
    * foregrounding refreshes the relay listener registration so inbound recovers
-   * immediately after a background/idle period (issue #50); backgrounding lets
+   * immediately after a background/idle period (issue bingle_ux_rn#50); backgrounding lets
    * the engine pause battery-costly keep-alives while suspended. Call these from
    * the host app's AppState listener.
    */
   foregrounding(): Promise<void>;
   backgrounding(): Promise<void>;
   /**
-   * Tells the engine the device's network changed (#211, bingle_rust #526), so
+   * Tells the engine the device's network changed (bingle_ux_rn#211, bingle_rust #526), so
    * it finds its NAT64 prefix, IPv4 route and STUN addresses again at once
    * instead of after its 60 s hold. Best-effort like the lifecycle calls: never
    * throws, and does nothing before the engine is initialised.
@@ -288,13 +288,13 @@ export interface BingleClient {
   networkChange(): Promise<void>;
   /**
    * Runtime messaging-settings API (bingle_jsi #242). The Settings screen
-   * (issue #52) applies notify / store-and-forward toggles to the running
+   * (issue bingle_ux_rn#52) applies notify / store-and-forward toggles to the running
    * session with these — no re-init, so keypair, contacts, history, and active
    * connections are preserved.
    */
   setStoreAndForward(send: boolean, receive: boolean): Promise<void>;
   setNotify(enabled: boolean, gatewayUrl: string | null): Promise<void>;
-  /** Switch the moderator blocklist (bingle_rust #531, issue #213). */
+  /** Switch the moderator blocklist (bingle_rust #531, issue bingle_ux_rn#213). */
   setGlobalBlock(enabled: boolean): Promise<void>;
   /** Current effective messaging settings held by the engine, for the Settings
    * screen to render live state. */
@@ -313,17 +313,17 @@ const defaultConfig: Partial<BingleJsiConfig> = {
   asset_id: null,
   handle_cache_expiry_secs: null,
   // The recovery phrase lives in the iOS Keychain, out of the state file and
-  // device backups (issue #141); the engine moves an existing phrase there on
+  // device backups (issue bingle_ux_rn#141); the engine moves an existing phrase there on
   // first load. Android keeps it in the state file: the engine refuses the
   // Keychain store anywhere but iOS.
   key_storage: Platform.OS === 'ios' ? 'keychain' : 'file',
   // Seal the state file, messages included, under a key in this device's
-  // Keychain and the recovery phrase (issue #142); the engine seals an existing
+  // Keychain and the recovery phrase (issue bingle_ux_rn#142); the engine seals an existing
   // plain file on first load. It needs the Keychain store, so iOS only.
   encrypt_state: Platform.OS === 'ios',
   // Deliver queued messages with the engine's shared sender (bingle_rust
   // #283), which wakes as soon as a message is queued and forwards to the
-  // Mailbox when the peer was just unreachable. Every send is queued (#43).
+  // Mailbox when the peer was just unreachable. Every send is queued (bingle_ux_rn#43).
   send_pending_messages: true,
   debug: true,
 };
@@ -492,7 +492,7 @@ async function getMessagesSnapshot() {
 
         if (snapshotVersion === messageEventVersion) {
           // Messages stored before a block stay on disk; hide them, whether
-          // the user blocked the sender (issue #34) or a moderator did (#214).
+          // the user blocked the sender (issue bingle_ux_rn#34) or a moderator did (bingle_ux_rn#214).
           const fromBlocked = (m: NativeStoredMessage) =>
             blockedKeys.has(engineHandleKey(m.sender_handle)) ||
             m.recipient_handles.some(h => blockedKeys.has(engineHandleKey(h)));
@@ -573,7 +573,7 @@ function engineHandleKey(handle: string | null | undefined): string {
 }
 
 // Engine handle keys of users the app hides: the user's own blocks (issue
-// #34) and contacts a moderator has blocked on-chain (#214, bingle_rust #533;
+// bingle_ux_rn#34) and contacts a moderator has blocked on-chain (bingle_ux_rn#214, bingle_rust #533;
 // none when the global blocklist is off). A blocked user is hidden from the
 // conversation list and search, and can't be messaged.
 async function blockedHandleKeys(): Promise<Set<string>> {
@@ -618,14 +618,14 @@ export function getStateDir() {
 // The suffix of a per-network file name. A null/blank network falls back to an
 // explicit "unknown" bucket rather than colliding with a real network's file.
 // Exported so onboarding progress (src/onboarding/progressFile.ts) is kept per
-// network the same way (issue #134).
+// network the same way (issue bingle_ux_rn#134).
 export function networkFileSuffix(network: string | null): string {
   return network && network.trim().length > 0 ? network.trim() : 'unknown';
 }
 
 // State is kept per network so switching the bundled network (mainnet/testnet)
 // doesn't load the other network's identity — which would show a 0 balance and
-// push the user back through funding/registration (issue #4). Defaults to
+// push the user back through funding/registration (issue bingle_ux_rn#4). Defaults to
 // `selectedNetwork`, which _initialize sets from the node config before any
 // state file is touched.
 function getLocalStateFilePath(network: string | null = selectedNetwork) {
@@ -641,7 +641,7 @@ function getLegacyStateFilePath() {
 // The STUN servers come from the default list built into the native core
 // (bingle_rust #496: Cloudflare, Google and Twilio by hostname, resolved in both
 // address families, so they work on an IPv6-only NAT64 network). A release
-// build passes no `stun_servers_file` (issue #204). The bundled stunservers.txt
+// build passes no `stun_servers_file` (issue bingle_ux_rn#204). The bundled stunservers.txt
 // remains only as a developer override, for example a LocalNet STUN server: a
 // development build passes it when it lists at least one server, and the core
 // falls back to its default list when it doesn't. The file stays in the iOS
@@ -713,7 +713,7 @@ async function _initialize() {
     selectedNetwork = null;
   }
 
-  // Per-network state file (issue #4). Derived only after selectedNetwork is
+  // Per-network state file (issue bingle_ux_rn#4). Derived only after selectedNetwork is
   // known so mainnet and testnet keep independent identities.
   const localStateFile = getLocalStateFilePath(selectedNetwork);
   const statePath = localStateFile.substring(
@@ -726,7 +726,7 @@ async function _initialize() {
     await RNFS.mkdir(statePath);
   }
 
-  // Protection class, the device backup choice and device_only/ (#37, #143).
+  // Protection class, the device backup choice and device_only/ (bingle_ux_rn#37, bingle_ux_rn#143).
   // Before the state file is seeded below, so a new install is told apart from
   // an existing one.
   await prepareDeviceStorage();
@@ -761,17 +761,17 @@ async function _initialize() {
 
   // Effective notify + store-and-forward settings: the build-time policy from
   // the bundled application build config (application_build_config.json)
-  // applied over the user's persisted per-network choice (issue #52). Supplies
-  // bingle_local's give-up nudge (#11/#17, same source /register reads) and the
-  // store-and-forward gates (epic #200; the Mailbox node is found on-chain from
+  // applied over the user's persisted per-network choice (issue bingle_ux_rn#52). Supplies
+  // bingle_local's give-up nudge (bingle_ux_rn#11/#17, same source /register reads) and the
+  // store-and-forward gates (epic bingle_ux_rn#200; the Mailbox node is found on-chain from
   // the app id, bingle_rust #246). Live changes go
   // through the runtime API (setNotify / setStoreAndForward) below.
   // The user's own choices are an app record in the state file, which the
   // engine loads in initBingleJsi below, so it starts from the policy's
-  // defaults and applySavedMessaging applies them before anything runs (#196).
+  // defaults and applySavedMessaging applies them before anything runs (bingle_ux_rn#196).
   const messaging = await getEffectiveMessaging(selectedNetwork, {});
   const sfGates = sfModeToGates(messaging.storeAndForward.mode);
-  // The IP families the engine binds at start (#208): the build's value, or
+  // The IP families the engine binds at start (bingle_ux_rn#208): the build's value, or
   // the user's saved choice where the build shows the control. After
   // prepareDeviceStorage, since the choice is kept in device_only/.
   const ipFamily = await getEffectiveIpFamily(selectedNetwork);
@@ -790,16 +790,16 @@ async function _initialize() {
       messaging.storeAndForwardPollIntervalSecs,
     // The moderator blocklist (bingle_rust #95): the engine drops messages from
     // a sender whose on-chain blocked_user bit is set. Always a boolean, so the
-    // engine builds the blocklist and setGlobalBlock can switch it (#213).
+    // engine builds the blocklist and setGlobalBlock can switch it (bingle_ux_rn#213).
     enable_global_block: messaging.globalBlock.value,
     ip_family: ipFamily.value,
-    // The IPv6 triangle test (#245, bingle_rust #587): on per network, from the
+    // The IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587): on per network, from the
     // environment file. Always a boolean, so the engine never guesses.
     ipv6_triangle_test: ipv6TriangleTest,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events. Once per
-  // JavaScript runtime: deleting the account initialises again (#45), and a
+  // JavaScript runtime: deleting the account initialises again (bingle_ux_rn#45), and a
   // second set of listeners would deliver every event twice.
   if (NativeModules.BingleJsi && !nativeListenersRegistered) {
     nativeListenersRegistered = true;
@@ -871,14 +871,14 @@ async function _initialize() {
     );
 
     // A Mailbox check that reached the node finished, with the number of
-    // messages it read (0 included), so the nudge banner can clear (issue #100).
+    // messages it read (0 included), so the nudge banner can clear (issue bingle_ux_rn#100).
     emitter.addListener('onMailboxChecked', (event: { read: number }) => {
       console.log('[Bingle/MailboxChecked]', event);
       DeviceEventEmitter.emit('bingle:onMailboxChecked', event);
     });
 
     // A Mailbox check moved on a stage, so the nudge banner can show it
-    // (issue #174).
+    // (issue bingle_ux_rn#174).
     emitter.addListener('onMailboxProgress', (event: MailboxProgressEvent) => {
       console.log('[Bingle/MailboxProgress]', event);
       DeviceEventEmitter.emit('bingle:onMailboxProgress', event);
@@ -917,7 +917,7 @@ async function _initialize() {
   await applySavedMessaging();
 }
 
-// The engine's app records (#196), for use once it is initialised: start-up
+// The engine's app records (bingle_ux_rn#196), for use once it is initialised: start-up
 // reads them directly, since the client's own methods wait for start-up. The
 // iOS bridge resolves a missing record as undefined rather than null.
 const engineRecords: AppRecords = {
@@ -943,7 +943,7 @@ const readyRecords: AppRecords = {
 };
 
 // Apply the user's saved notify, store-and-forward and moderator blocklist
-// choices to the engine, over the policy defaults it started with (#196). Run when the state file
+// choices to the engine, over the policy defaults it started with (bingle_ux_rn#196). Run when the state file
 // opens: at start-up, before anything is sent or polled, and again when a
 // locked or restored file opens later. A failure leaves the defaults.
 async function applySavedMessaging(): Promise<void> {
@@ -955,7 +955,7 @@ async function applySavedMessaging(): Promise<void> {
     const gates = sfModeToGates(saved.storeAndForward.mode);
     await BingleJsi.setStoreAndForward(gates.send, gates.receive);
     await BingleJsi.setNotify(saved.notify.value, saved.notifyGatewayUrl);
-    // Init built the blocklist at the policy's default (#213). Switch it only
+    // Init built the blocklist at the policy's default (bingle_ux_rn#213). Switch it only
     // when the user may change it and it differs from the engine's state: the
     // default at start-up, or an earlier choice when a file opens later.
     if (saved.globalBlock.editable) {
@@ -1024,8 +1024,8 @@ const mapStatus = (s: JsiKeypairStatus): KeypairStatus => {
   }
 };
 
-// The file the unread state was kept in before it became an app record (#196),
-// per network like the identity state (issue #180).
+// The file the unread state was kept in before it became an app record (bingle_ux_rn#196),
+// per network like the identity state (issue bingle_ux_rn#180).
 async function getReadStateFilePath() {
   await ensureInitialized();
   return `${getStateDir()}/read_state_${networkFileSuffix(selectedNetwork)}.json`;
@@ -1093,7 +1093,7 @@ class JsiBingleClient implements BingleClient {
   }
 
   // Import an existing account from its 25-word passphrase and make it the
-  // current keypair (issue #3). Whitespace is normalised (mnemonics are
+  // current keypair (issue bingle_ux_rn#3). Whitespace is normalised (mnemonics are
   // lowercase, space-separated words); the passphrase is never logged. An
   // invalid mnemonic surfaces as InvalidPassphraseError for the UI.
   async importKeypair(passphrase: string, replaceSyncedKey = false) {
@@ -1444,7 +1444,7 @@ class JsiBingleClient implements BingleClient {
       allNormalizedHandles.add(normalizedHandle);
     });
 
-    // Content reports (issue #33) are sent as messages to the report handle;
+    // Content reports (issue bingle_ux_rn#33) are sent as messages to the report handle;
     // keep that exchange out of the conversation list. Matched the way the
     // engine resolves handles (alphanumerics only, lowercased), so
     // "@@admin_report" also hides "adminreport".
@@ -1541,7 +1541,7 @@ class JsiBingleClient implements BingleClient {
     const apns = NativeModules.BingleApns as
       { setBadgeCount?(count: number): void } | undefined;
     if (Platform.OS === 'ios' && typeof apns?.setBadgeCount === 'function') {
-      // Also resets the count the notification extension adds to (#180).
+      // Also resets the count the notification extension adds to (bingle_ux_rn#180).
       apns.setBadgeCount(0);
     }
     // The engine stopped and deleted its state file: initialise afresh on the
@@ -1594,13 +1594,13 @@ class JsiBingleClient implements BingleClient {
   // Whether the transport is up for sending (bingle_rust #31/#43). Returns false
   // when not listening or NatType == NoConnection (no probe), otherwise reflects
   // Algorand-node reachability. The engine ignores `forceRecheck`; queuing a
-  // message is what wakes the sender (#43).
+  // message is what wakes the sender (bingle_ux_rn#43).
   async networkAvailable(forceRecheck: boolean) {
     await ensureInitialized();
     return BingleJsi.networkAvailable(forceRecheck);
   }
 
-  // Whether the Algorand node has answered this session (issue #204). The
+  // Whether the Algorand node has answered this session (issue bingle_ux_rn#204). The
   // engine's keypair status is a fresh account read for an unfunded or funded
   // account, and for an active one a memo set by a read earlier in the session;
   // during a node outage it is the last-known status flagged `stale`, or a
@@ -1702,7 +1702,7 @@ class JsiBingleClient implements BingleClient {
     await ensureInitialized();
     await BingleJsi.setGlobalBlock(enabled);
     // Moderator-blocked senders are hidden only while the blocklist is on
-    // (#214), so invalidate any in-flight snapshot taken before the switch.
+    // (bingle_ux_rn#214), so invalidate any in-flight snapshot taken before the switch.
     messageEventVersion += 1;
   }
 
@@ -1715,10 +1715,10 @@ class JsiBingleClient implements BingleClient {
   // methods this must not trigger a full init on a background event before the
   // app is ready, so we skip the call (rather than await ensureInitialized) when
   // the engine has never been initialised — there is nothing to notify yet. The
-  // methods are new in bingle_rust PR #51 and the `BingleJsi` binding does not
+  // methods are new in bingle_rust PR bingle_ux_rn#51 and the `BingleJsi` binding does not
   // type them (and an older/Android bridge may lack them), so we feature-detect
   // and swallow errors: lifecycle hints are best-effort, and the native
-  // fallbacks (issue #50) self-heal if one is dropped. networkChange (#211) is
+  // fallbacks (issue bingle_ux_rn#50) self-heal if one is dropped. networkChange (bingle_ux_rn#211) is
   // the same kind of hint: a missed one only waits for the engine's own hold.
   private async notifyLifecycle(
     method: 'foregrounding' | 'backgrounding' | 'networkChange',

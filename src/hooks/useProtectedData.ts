@@ -3,7 +3,7 @@ import { client } from '../api/client';
 import { onProtectedDataChange } from '../api/protectedData';
 
 /**
- * Follows the device lock for the sealed state file (issue #142). As the device
+ * Follows the device lock for the sealed state file (issue bingle_ux_rn#142). As the device
  * locks, the engine saves and wipes the file's key from memory; its key item
  * can't be read again until the unlock, and the engine reads it again for the
  * next save. `onUnlock` runs once the device unlocks, so a state file that

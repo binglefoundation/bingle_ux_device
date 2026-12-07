@@ -62,27 +62,27 @@ function App() {
   const [blockchainError, setBlockchainError] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   // Whether the Terms of Use must be accepted before the app can be used
-  // (issue #35); null until resolved.
+  // (issue bingle_ux_rn#35); null until resolved.
   const [termsRequired, setTermsRequired] = useState<boolean | null>(null);
-  // The build config, whose funding mode (#106) decides what activation shows.
+  // The build config, whose funding mode (bingle_ux_rn#106) decides what activation shows.
   // The loader never rejects; a config it can't read is prepaid (fail closed).
   const [buildConfig, setBuildConfig] = useState<ApplicationBuildConfig | null>(
     null,
   );
   const fundingMode = buildConfig?.fundingMode ?? null;
-  // An ACTIVE account whose app-store onboarding (#89) hasn't finished: the
+  // An ACTIVE account whose app-store onboarding (bingle_ux_rn#89) hasn't finished: the
   // recovery phrase backup is outstanding, or the registration landed while the
   // app was offline. Onboarding resumes it before the inbox.
   const [onboardingPending, setOnboardingPending] = useState(false);
-  // No iCloud Keychain choice is recorded for the account key (#141): asked
+  // No iCloud Keychain choice is recorded for the account key (bingle_ux_rn#141): asked
   // before the inbox.
   const [keySyncPending, setKeySyncPending] = useState(false);
-  // With no account, a key an earlier install left in the Keychain (#141),
+  // With no account, a key an earlier install left in the Keychain (bingle_ux_rn#141),
   // offered before onboarding until the user picks another account.
   const [storedKey, setStoredKey] = useState<StoredKey | null>(null);
   const storedKeyDeclinedRef = useRef(false);
   // A state file restored from a backup, which opens only with the recovery
-  // phrase (#142).
+  // phrase (bingle_ux_rn#142).
   const [restoredState, setRestoredState] = useState(false);
   const onboardingRef = useRef<OnboardingController | null>(null);
   const engineStartedRef = useRef(false);
@@ -96,27 +96,27 @@ function App() {
   isActivatedRef.current = isActivated;
 
   // Once the account is ACTIVE, register this device's APNs token with the
-  // notify gateway (issue #10). No-ops until the native BingleApns module is
+  // notify gateway (issue bingle_ux_rn#10). No-ops until the native BingleApns module is
   // linked into the build. Waits for onboarding, so iOS's notification prompt
-  // doesn't cover the recovery phrase (#89).
+  // doesn't cover the recovery phrase (bingle_ux_rn#89).
   usePushRegistration(isActivated === true && !onboardingPending);
 
-  // Tapping a content-free nudge (issue #12) foregrounds the app and drives the
+  // Tapping a content-free nudge (issue bingle_ux_rn#12) foregrounds the app and drives the
   // existing engine session to sync; this raises a "checking for messages…"
   // affordance, shared via NudgeContext so the Chat screen can render it below
   // its status row and clear it when a new message lands. Only meaningful once
   // ACTIVE.
   const nudge = useNudgeTap(isActivated === true);
 
-  // Keep the app icon badge at the unread count (issue #180) once ACTIVE.
+  // Keep the app icon badge at the unread count (issue bingle_ux_rn#180) once ACTIVE.
   useUnreadBadge(isActivated === true);
 
-  // Tell the engine when the network changes (#211), once ACTIVE, which is
+  // Tell the engine when the network changes (bingle_ux_rn#211), once ACTIVE, which is
   // when the engine is started.
   useNetworkChange(isActivated === true);
 
   // Wipe the state file's key as the device locks, and load a state file that
-  // a locked launch couldn't open once it unlocks (#142).
+  // a locked launch couldn't open once it unlocks (bingle_ux_rn#142).
   useProtectedData(() => {
     if (isActivatedRef.current === null) {
       checkActivation();
@@ -139,7 +139,7 @@ function App() {
       // launch the app is already active, so no resume edge ever arrives. Kick
       // the engine's foreground work (store-and-forward Mailbox drain + backstop
       // poll) once now; foregrounding is idempotent, so a later resume is
-      // harmless (issue #74).
+      // harmless (issue bingle_ux_rn#74).
       if (AppState.currentState === 'active') {
         client.foregrounding();
       }
@@ -150,7 +150,7 @@ function App() {
     }
   };
 
-  // Whether to ask for the iCloud Keychain choice (#141). A failed read asks
+  // Whether to ask for the iCloud Keychain choice (bingle_ux_rn#141). A failed read asks
   // nothing now; the next launch reads again.
   const refreshKeySyncPending = async () => {
     try {
@@ -161,7 +161,7 @@ function App() {
     }
   };
 
-  // A key left in the Keychain by an earlier install (#141), when there is no
+  // A key left in the Keychain by an earlier install (bingle_ux_rn#141), when there is no
   // account and the user hasn't chosen another.
   const findStoredKey = async () => {
     if (storedKeyDeclinedRef.current) {
@@ -206,7 +206,7 @@ function App() {
     }
   };
 
-  // The account was deleted (issue #45): forget it and return to first run.
+  // The account was deleted (issue bingle_ux_rn#45): forget it and return to first run.
   // The client initialises the engine afresh on its next call, which finds no
   // keypair, so checkActivation routes to onboarding or activation.
   const handleAccountDeleted = async () => {
@@ -224,7 +224,7 @@ function App() {
     await checkActivation();
   };
 
-  // Whether the state file is open (#142). A launch while the device was locked
+  // Whether the state file is open (bingle_ux_rn#142). A launch while the device was locked
   // (a background launch) couldn't read its key: load it again once unlocked,
   // and until then stay on the spinner rather than treat the empty state as a
   // new user. A state file restored from a backup needs the recovery phrase.
@@ -282,7 +282,7 @@ function App() {
         }
         try {
           const progress = await progressFile().read();
-          // Only this account's progress: onboarding discards any other (#134).
+          // Only this account's progress: onboarding discards any other (bingle_ux_rn#134).
           if (
             progress !== null &&
             progress.address === keypairStatus.address &&
@@ -340,7 +340,7 @@ function App() {
   }, []);
 
   // Tell the native engine when we background/foreground so it can refresh its
-  // relay registration on resume (so inbound recovers fast — issue #50) and pause
+  // relay registration on resume (so inbound recovers fast — issue bingle_ux_rn#50) and pause
   // keep-alives while suspended. Only meaningful once the engine is running;
   // before that there is no registration to refresh, so we gate on
   // engineStartedRef. Reading it (and the previous AppState) at event time keeps
@@ -419,7 +419,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActivated]);
 
-  // App-store onboarding (#89) replaces activation in a prepaid build that has a
+  // App-store onboarding (bingle_ux_rn#89) replaces activation in a prepaid build that has a
   // registration service. Created once: its callbacks only use state setters
   // and refs.
   if (

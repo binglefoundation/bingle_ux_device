@@ -1,5 +1,5 @@
-// The iOS side of onboarding (#89): App Attest and the AppTransaction (#90, #113). iOS is a paid
-// app with no in-app purchase (#86), so there is no paywall and no invite referrer.
+// The iOS side of onboarding (bingle_ux_rn#89): App Attest and the AppTransaction (bingle_ux_rn#90, bingle_ux_rn#113). iOS is a paid
+// app with no in-app purchase (bingle_ux_rn#86), so there is no paywall and no invite referrer.
 import { AppAttestUnsupportedError } from '../registration/ios/appAttest';
 import { StoreKitError } from '../registration/ios/appTransaction';
 import type { IosRegistrationEvidence } from '../registration/ios/iosRegistration';

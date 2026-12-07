@@ -1,6 +1,6 @@
-// The report flow (issue #33): reason + details + context consent, a review
+// The report flow (issue bingle_ux_rn#33): reason + details + context consent, a review
 // step that must be confirmed before anything is sent, the blocked states, and
-// blocking the sender by default (issue #82).
+// blocking the sender by default (issue bingle_ux_rn#82).
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Text } from 'react-native';
@@ -177,7 +177,7 @@ describe('ReportScreen', () => {
     expect(navigation.goBack).toHaveBeenCalled();
   });
 
-  describe('blocking the sender (issue #82)', () => {
+  describe('blocking the sender (issue bingle_ux_rn#82)', () => {
     beforeEach(() => {
       (blocking.isLocalBlockEnabled as jest.Mock).mockResolvedValue(true);
       jest.spyOn(client, 'blockUser').mockResolvedValue(undefined);

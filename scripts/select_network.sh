@@ -12,7 +12,7 @@
 # The network defaults to mainnet, the flavour to generic and the signing to
 # development.
 #
-# The flavour is the product (issues #106, #111), given as a directory (#227): the
+# The flavour is the product (issues bingle_ux_rn#106, bingle_ux_rn#111), given as a directory (bingle_ux_rn#227): the
 # name of one under flavours/, or a path, which contains a "/" and can be outside
 # the checkout. A relative path is resolved against the current directory. Its name
 # labels the build. The generic one is "Bingle Client", with self-funded accounts and
@@ -24,7 +24,7 @@
 # (`env`): development signing (simulators, run:ios, a development .ipa) uses
 # sandbox APNs, and an App Store Connect upload uses production. Only a flavour
 # with `appstore_signing` true can be signed for the App Store: MainNet for release and beta testers,
-# TestNet for internal TestFlight testing against the staging stack (#89).
+# TestNet for internal TestFlight testing against the staging stack (bingle_ux_rn#89).
 #
 # The application build config is two files merged:
 #   - environment_<testnet|mainnet>.json in the flavour directory: the deployment
@@ -38,27 +38,27 @@
 # which the Xcode project includes.
 #
 # The flavour's Terms of Use, terms.json in its directory, are checked and copied
-# to application_terms.json (#224), which Metro bundles.
+# to application_terms.json (bingle_ux_rn#224), which Metro bundles.
 #
-# The signing settings (#228) are flavour.json's `ios_team_id`, the Apple team, and
+# The signing settings (bingle_ux_rn#228) are flavour.json's `ios_team_id`, the Apple team, and
 # `appstore_signing`. They stay out of the merged config, which the app bundles. The
 # team goes to the generated xcconfig as BINGLE_DEVELOPMENT_TEAM. DEVELOPMENT_TEAM in
 # the environment overrides it, but not for the App Store. With neither there is no
 # team, which is enough for a simulator.
 #
-# The app's entitlements (#226) follow the settings that use them: push when
+# The app's entitlements (bingle_ux_rn#226) follow the settings that use them: push when
 # `push_registration` is on, and App Attest unless `funding_mode` is self_funded (the
 # app treats any other as prepaid). Every app has the app group. The generated xcconfig
 # names the file in ios/bingle_ux as BINGLE_ENTITLEMENTS.
 #
-# The flavour's look (#229) is optional: colours in flavour.json (see flavour_theme.js),
+# The flavour's look (bingle_ux_rn#229) is optional: colours in flavour.json (see flavour_theme.js),
 # and its own app icons in icons/ (see flavour_icons.js). The generated xcconfig names
 # the icon as BINGLE_APP_ICON.
 #
 # Everything it writes is gitignored, so a flavour from outside the checkout leaves
 # no uncommitted changes.
 #
-# The store version and build number (issue #116) are added to the merged config
+# The store version and build number (issue bingle_ux_rn#116) are added to the merged config
 # (`app_version`, `build_number`) and the generated xcconfig
 # (BINGLE_MARKETING_VERSION, BINGLE_BUILD_NUMBER), for both platforms:
 #   - the version is package.json `version`, which tracks bingle_core;

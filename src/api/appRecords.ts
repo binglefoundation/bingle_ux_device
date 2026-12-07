@@ -1,4 +1,4 @@
-// The app's own records in the engine's state file (issue #196, bingle_rust
+// The app's own records in the engine's state file (issue bingle_ux_rn#196, bingle_rust
 // #471): named JSON values the engine keeps with the rest of the state, sealed
 // when the state file is sealed, and deleted with the account. They replace
 // plain files beside the state file that held the account's data.
@@ -40,7 +40,7 @@ const parse = (name: string, json: string | null): unknown => {
   }
 };
 
-// Copies the file that held the record before #196 into it, then deletes the
+// Copies the file that held the record before bingle_ux_rn#196 into it, then deletes the
 // file. Returns the record's JSON afterwards.
 const migrate = async (
   records: AppRecords,

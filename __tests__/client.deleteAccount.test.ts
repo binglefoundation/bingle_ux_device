@@ -1,9 +1,9 @@
-// Delete my account (issue #45): the client calls the engine's deleteAccount
+// Delete my account (issue bingle_ux_rn#45): the client calls the engine's deleteAccount
 // (react-native-bingle-jsi 0.3.35, bingle_rust #100), clears the app's own
 // unread state and icon badge, and initialises afresh on its next call, so the
 // app re-enters first run.
 
-describe('client.deleteAccount (issue #45)', () => {
+describe('client.deleteAccount (issue bingle_ux_rn#45)', () => {
   const STATE_DIR = '/lib/Application Support';
   const READ_STATE = `${STATE_DIR}/read_state_mainnet.json`;
 

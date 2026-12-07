@@ -6,7 +6,7 @@ import {
   resolveAccentColor,
 } from '../src/theme';
 
-// The flavour's accent color in components (issue #229).
+// The flavour's accent color in components (issue bingle_ux_rn#229).
 describe('resolveAccentColor', () => {
   it('uses accent_color from the build config', () => {
     expect(resolveAccentColor({ accent_color: '#6B3FA0' })).toBe('#6b3fa0');

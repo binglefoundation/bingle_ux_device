@@ -3,7 +3,7 @@ import UIKit
 import React
 
 // Native module that tells JS when the device's protected data comes and goes
-// (issue #142). The sealed state file's key is read from a Keychain item that is
+// (issue bingle_ux_rn#142). The sealed state file's key is read from a Keychain item that is
 // readable only while the device is unlocked, so:
 //
 // - `bingle:protectedDataWillBecomeUnavailable` (the device is locking): JS

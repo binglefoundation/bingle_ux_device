@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-// Export compliance (issue #36): the
+// Export compliance (issue bingle_ux_rn#36): the
 // app's encryption needs no documentation while France is excluded, so the
 // Info.plist declares it and App Store Connect skips the per-build questions.
 

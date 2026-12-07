@@ -7,13 +7,13 @@ import UserNotifications
 // Name of the NSNotification carrying the hex APNs device token. AppDelegate
 // posts it; the BingleApns native module observes it and forwards it to JS.
 // Decoupling via NSNotification keeps AppDelegate free of a compile-time
-// dependency on the module (issue #10).
+// dependency on the module (issue bingle_ux_rn#10).
 let bingleApnsTokenNotification = Notification.Name("BingleApnsToken")
 
 // Name of the NSNotification signalling that the user tapped a content-free
 // nudge (type:"nudge"). AppDelegate posts it; BingleApns forwards it to JS as a
 // `bingle:nudgeTap` event which surfaces the transient "checking for messages…"
-// affordance and drives the existing engine session to sync (issue #12). Same
+// affordance and drives the existing engine session to sync (issue bingle_ux_rn#12). Same
 // NSNotification decoupling as the token, so AppDelegate needs no dependency on
 // the module.
 let bingleNudgeTapNotification = Notification.Name("BingleNudgeTap")
@@ -46,7 +46,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     reactNativeFactory = factory
 
     // Present nudge banners while the app is foregrounded (eases testing; the
-    // tap-handling foreground flow is #12). Permission is requested from JS
+    // tap-handling foreground flow is bingle_ux_rn#12). Permission is requested from JS
     // (BingleApns.requestPermission) once the account is ACTIVE.
     UNUserNotificationCenter.current().delegate = self
 
@@ -82,7 +82,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
   }
 
   // The user tapped a notification. For a content-free nudge (type:"nudge",
-  // issue #12) iOS has already foregrounded the app for us; we post the nudge-tap
+  // issue bingle_ux_rn#12) iOS has already foregrounded the app for us; we post the nudge-tap
   // NSNotification so the JS layer runs the existing engine session and shows the
   // "checking for messages…" affordance. Any other notification type is ignored.
   // No background/window machinery is added here (stage-1 §4).
