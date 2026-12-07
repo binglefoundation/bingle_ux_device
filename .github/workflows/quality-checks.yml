@@ -10,16 +10,20 @@ on:
   # Allow manual runs from the Actions tab.
   workflow_dispatch:
 
+# Read-only by default; a job that needs more asks for it.
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: prettier + eslint + tsc
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -27,7 +31,7 @@ jobs:
       # the registry like any other dependency. It's required here because
       # `tsc --noEmit` resolves the module's types from node_modules.
       - name: Install toolchain
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run quality checks (strict)
         run: bash scripts/run_quality_checks.sh --strict
@@ -41,10 +45,10 @@ jobs:
       checks: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -53,7 +57,7 @@ jobs:
       # from the registry is harmless and keeps the install consistent with the
       # quality job.
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       # --runInBand keeps the timing-sensitive async suites deterministic on the
       # 2-core runners (they can flake under parallel workers); --ci disables
@@ -65,7 +69,7 @@ jobs:
       # Publish a per-test summary (name + status) to the job summary and a check
       # run, even when tests fail. Reads the JUnit report written above.
       - name: Publish test report
-        uses: mikepenz/action-junit-report@v6
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: always()
         with:
           report_paths: tmp/junit.xml
@@ -79,10 +83,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 

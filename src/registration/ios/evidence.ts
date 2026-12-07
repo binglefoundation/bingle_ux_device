@@ -1,4 +1,4 @@
-// The iOS registration evidence the registration service (registration_service) verifies: its
+// The iOS registration evidence the registration service verifies: its
 // `IosEvidence` schema in docs/openapi.yaml. The strings here must match that service byte for byte
 // (issue #90); the tests pin them to the service's own test vectors.
 

@@ -121,3 +121,6 @@ android/app/flavour_icons/
 # Claude Code settings are personal: permissions must never come from the repo.
 .claude/settings.json
 .claude/settings.local.json
+
+# Expo prebuild cache
+.expo/

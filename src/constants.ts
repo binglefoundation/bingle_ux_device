@@ -7,7 +7,8 @@ export const BLOCKCHAIN_RETRY_INTERVAL = 30000;
 export const APP_VERSION: string = APP_VERSION_RAW;
 
 // GitHub repositories, linked from the About screen.
-export const REPO_URL_APP = 'https://github.com/binglefoundation/bingle_ux_rn';
+export const REPO_URL_APP =
+  'https://github.com/binglefoundation/bingle_ux_device';
 export const REPO_URL_CORE = 'https://github.com/binglefoundation/bingle_rust';
 
 // One-line copyright / license statement shown on the About screen.

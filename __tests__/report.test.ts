@@ -1,5 +1,5 @@
-// Content reporting (issue #33): payload contract for private_admin's
-// verify_report, context selection, the human-readable review, enablement and
+// Content reporting (issue #33): payload contract for the moderators'
+// report verification, context selection, the human-readable review, enablement and
 // the client-side rate limit / dedup. See src/api/report.ts.
 import RNFS from 'react-native-fs';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';

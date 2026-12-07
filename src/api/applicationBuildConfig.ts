@@ -111,7 +111,7 @@ export interface ApplicationBuildConfig {
   // The flavour's iOS bundle ID (#111), sent as the APNs topic in /register so
   // the gateway pushes to this app; null when the bundle has none.
   iosBundleId: string | null;
-  // The registration service (registration_service) base URL for app-store
+  // The registration service base URL for app-store
   // onboarding (#89), including the stage; null leaves onboarding unavailable.
   registrarUrl: string | null;
   // The build number (#116; CFBundleVersion / Android versionCode) that

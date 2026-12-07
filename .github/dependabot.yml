@@ -1,6 +1,8 @@
 # Dependabot keeps GitHub Actions pinned in .github/workflows/ up to date, so a runtime deprecation
 # (e.g. the Node.js 20 -> 24 move) surfaces as an automatic pull request instead of silently rotting
 # until the old runtime is removed and CI breaks.
+# The workflows pin each action to a commit hash (#256); Dependabot updates the hash and the
+# version comment beside it.
 #
 # Scoped to the github-actions ecosystem only. Add an `npm` update block below if we later want
 # automated JavaScript dependency bumps too.

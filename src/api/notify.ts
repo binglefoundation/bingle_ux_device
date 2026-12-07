@@ -1,5 +1,4 @@
-// Push-notification registration with the notify_service gateway (issue #10,
-// design §5). When the device has an APNs token, we sign a `/register` envelope
+// Push-notification registration with the notification gateway (issue #10). When the device has an APNs token, we sign a `/register` envelope
 // and POST it so the gateway can later wake this device with a content-free
 // nudge. Re-registration on token rotation is idempotent, and an unchanged
 // registration is refreshed weekly, before the gateway's 60 days run out.
@@ -21,7 +20,7 @@ import { deviceFilePath } from './deviceStorage';
 
 export type { ApnsEnv };
 
-// The signed `/register` body the gateway expects (notify_service design §3).
+// The signed `/register` body the gateway expects.
 export interface RegisterEnvelope {
   v: number;
   // The account's address.

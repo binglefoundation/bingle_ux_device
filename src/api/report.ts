@@ -2,8 +2,8 @@
  * Content reporting (issue #33, App Store guideline 1.2).
  *
  * A report is a JSON message sent to the build's report handle, where the
- * gateway (bingle_rust #96) forwards it to moderators after private_admin's
- * `verify_report` checks its signatures. The payload carries the reported
+ * gateway (bingle_rust #96) forwards it to moderators, whose tools check its
+ * signatures. The payload carries the reported
  * message's sender signature, which covers
  * `sender_address | recipient_address | sent_time (BE i64) | text`, so
  * moderators can verify authorship and forged report content is detectable.
