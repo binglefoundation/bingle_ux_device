@@ -4,7 +4,7 @@
 
 - Provide acceptance criteria / deliverables.
 - Before the issue is ready to code, describe a solution.
-- Do not reference (in a link) the private_admin repository, the notify_service repository or the user binglefoundation, you can reference by name here.
+- Don't link to or name private repositories or personal accounts in issues, PRs, code or docs.
 - When creating a sub-issue (child of an epic or parent issue), set its milestone to match the parent issue's milestone.
 
 ## Test structure (rust)

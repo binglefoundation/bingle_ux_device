@@ -63,11 +63,12 @@ Metro auto-detects the `file:` dependency and watches the checkout, so JS edits 
 
 ## Switch back to the npm version
 
-1. In `package.json`, set the dependency to the published version (keep it in sync with
-   the bingle_rust release — currently **0.2.1**):
+1. In `package.json`, set the dependency back to the published version, the one that matches
+   the bingle_rust release you build against (`npm view react-native-bingle-jsi version` shows
+   the latest):
 
    ```jsonc
-   "react-native-bingle-jsi": "^0.2.1"
+   "react-native-bingle-jsi": "^<version>"
    ```
 
 2. Reinstall and refresh pods so CocoaPods picks up the prebuilt native binaries from the
@@ -105,6 +106,6 @@ rm -rf tmp/metro-cache tmp/metro-file-map
 - **Always `npm run pod-install` after a switch.** The local checkout and the npm package
   provide different podspecs; pods must be re-resolved or the native side won't match.
 - **Keep versions aligned.** A local checkout should track the same version you'd use from
-  npm (currently 0.2.1) to avoid API drift between the bridge and the app.
+  npm (the version in `package.json`) to avoid API drift between the bridge and the app.
 - **`file:` path points at `bingle_jsi` itself**, not the parent `bingle_rust` repo.
   `resolve_jsi_dir.sh` sanity-checks this by looking for `ts/index.ts`.

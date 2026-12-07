@@ -3,7 +3,7 @@ import {
   registrationClientData,
 } from '../src/registration/ios/evidence';
 
-// These must match the registration service (registration_service) byte for byte; the values below
+// These must match the registration service byte for byte; the values below
 // are the service's own test vectors (service/tests/apple/verifier.test.ts).
 describe('iOS registration evidence', () => {
   it('builds the attestation challenge from the key ID', () => {

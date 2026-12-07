@@ -380,8 +380,12 @@ bindings all live in **[bingle_rust](https://github.com/binglefoundation/bingle_
 |---|---|
 | **App UI** | This repository — screens, navigation, and app state in React Native / TypeScript. |
 | **`react-native-bingle-jsi`** | The JSI bridge that exposes the Bingle Rust API to React Native. Published on [npm](https://www.npmjs.com/package/react-native-bingle-jsi); built from the `bingle_jsi` crate in bingle_rust. |
-| **App-store registration (iOS)** | This repository, `src/registration/ios/` (#90): App Attest through `@pagopa/io-react-native-integrity`, StoreKit 2 through `react-native-iap`, and the evidence the registration service (registration_service) verifies. App Attest needs a real device; the Simulator reports it unsupported. |
+| **App-store registration (iOS)** | This repository, `src/registration/ios/` (#90): App Attest through `@pagopa/io-react-native-integrity`, StoreKit 2 through `react-native-iap`, and the evidence the registration service verifies. App Attest needs a real device; the Simulator reports it unsupported. |
 | **Comms engine & Algorand integration** | `bingle_core` in [bingle_rust](https://github.com/binglefoundation/bingle_rust) — STUN NAT traversal, DTLS transport, relay routing, and handle registration/lookup. |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, the checks a pull request must pass, and the branch flow. Report security problems privately, as [SECURITY.md](SECURITY.md) explains.
 
 # Troubleshooting
 

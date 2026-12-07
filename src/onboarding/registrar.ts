@@ -1,4 +1,4 @@
-// Client for the registration service (registration_service, its docs/openapi.yaml) that onboarding
+// Client for the registration service that onboarding
 // (issue #89) registers app-store users through. Error codes are the service's stable `code`s; a
 // request that never reached the service is `network`, and retryable.
 
