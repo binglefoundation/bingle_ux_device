@@ -110,7 +110,7 @@ current_build.log
 # Signed iOS build artifacts (produced by scripts/build_ipa.sh)
 /deliverables
 
-# Written by scripts/select_network.sh from the selected build flavour (issue #111)
+# Written by scripts/select_network.sh from the selected build flavour (issue bingle_ux_rn#111)
 ios/BuildFlavour.generated.xcconfig
 ios/bingle_ux/Images.xcassets/FlavourIcon.appiconset/
 android/app/flavour_icons/

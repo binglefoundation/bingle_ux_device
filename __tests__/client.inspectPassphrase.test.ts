@@ -1,4 +1,4 @@
-// Checking a recovery phrase's account before restoring it (#135).
+// Checking a recovery phrase's account before restoring it (bingle_ux_rn#135).
 
 describe('client inspectPassphrase', () => {
   const loadClient = () => {

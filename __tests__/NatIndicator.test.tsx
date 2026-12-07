@@ -118,7 +118,7 @@ describe('NatIndicator', () => {
     );
   });
 
-  // Symmetric is connected through relays, not a fault (#251): the orange shield, never the red
+  // Symmetric is connected through relays, not a fault (bingle_ux_rn#251): the orange shield, never the red
   // no-connection icon.
   it.each([
     [

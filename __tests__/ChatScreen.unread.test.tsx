@@ -17,7 +17,7 @@ jest.mock('react-error-boundary', () => {
   return { useErrorBoundary: () => errorBoundary };
 });
 
-// Reading a conversation marks it read (issue #180).
+// Reading a conversation marks it read (issue bingle_ux_rn#180).
 describe('ChatScreen marks the conversation read', () => {
   let appStateHandler: (state: string) => void = () => {};
   let focusHandler: () => void = () => {};

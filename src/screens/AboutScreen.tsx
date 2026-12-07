@@ -28,7 +28,7 @@ const BASE_MODULE = 'Base';
 type ModuleVersion = { module: string; info: VersionInfo };
 
 /** Every native module's version in a stable order, or null when unavailable.
- * Falls back to the single core version() when getVersions() fails (#166). */
+ * Falls back to the single core version() when getVersions() fails (bingle_ux_rn#166). */
 const loadModuleVersions = async (): Promise<ModuleVersion[] | null> => {
   try {
     const versions = await client.getVersions();

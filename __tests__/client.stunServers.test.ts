@@ -3,7 +3,7 @@ declare const __dirname: string;
 const { readFileSync } = require('fs');
 const { join } = require('path');
 
-// STUN servers on an IPv6-only (NAT64) network (issue #204). The native core
+// STUN servers on an IPv6-only (NAT64) network (issue bingle_ux_rn#204). The native core
 // builds in a default STUN list by hostname (bingle_rust #496), so a release
 // build passes no `stun_servers_file`; the bundled stunservers.txt is only a
 // developer override, passed by a development build when it lists a server.
@@ -13,7 +13,7 @@ const BUNDLED_STUN_SERVERS = readFileSync(
   'utf8',
 );
 
-describe('client STUN servers (issue #204)', () => {
+describe('client STUN servers (issue bingle_ux_rn#204)', () => {
   const setup = ({
     os = 'ios',
     dev,
@@ -143,8 +143,8 @@ describe('client STUN servers (issue #204)', () => {
   });
 });
 
-// The NoConnection heuristic's Algorand probe (issue #204).
-describe('client.algorandReachable (issue #204)', () => {
+// The NoConnection heuristic's Algorand probe (issue bingle_ux_rn#204).
+describe('client.algorandReachable (issue bingle_ux_rn#204)', () => {
   const setup = () => {
     jest.resetModules();
     jest.doMock('react-native-fs', () => ({

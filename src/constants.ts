@@ -21,7 +21,7 @@ export const LICENSE_LINE =
 // src/api/applicationBuildConfig.ts. They are no longer constants here.
 
 // Header label combining the network, app version and, when known, the build
-// number (#125), e.g. "Mainnet 0.2.5 (274)". The network is shown as-is (the
+// number (bingle_ux_rn#125), e.g. "Mainnet 0.2.5 (274)". The network is shown as-is (the
 // header style capitalizes it); when it is not yet known we fall back to just
 // the version.
 export function formatNetworkVersion(

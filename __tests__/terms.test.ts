@@ -1,4 +1,4 @@
-// Terms of Use acceptance (issue #35): persistence, re-prompt on a version
+// Terms of Use acceptance (issue bingle_ux_rn#35): persistence, re-prompt on a version
 // bump, and the build policy. See src/api/terms.ts.
 import RNFS from 'react-native-fs';
 import * as buildConfigModule from '../src/api/applicationBuildConfig';
@@ -103,7 +103,7 @@ describe('terms acceptance', () => {
     await expect(termsAcceptanceRequired()).resolves.toBe(false);
   });
 
-  // Issue #224: acceptance records which terms it was of.
+  // Issue bingle_ux_rn#224: acceptance records which terms it was of.
   it.each([
     ['other terms', { id: 'other', version: 99, acceptedAt: 1 }],
     ['terms with a malformed id', { id: 7, version: 99, acceptedAt: 1 }],

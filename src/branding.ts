@@ -1,4 +1,4 @@
-// Build-time app branding (issues #46, #111). The app's display name comes from
+// Build-time app branding (issues bingle_ux_rn#46, bingle_ux_rn#111). The app's display name comes from
 // the `app_name` key of the build flavour (flavour.json in its directory:
 // "Bingle Client" for the generic flavour), which
 // scripts/select_network.sh materialises as application_build_config.json at

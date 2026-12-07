@@ -17,7 +17,7 @@ jest.mock('react-error-boundary', () => ({
   useErrorBoundary: () => ({ showBoundary: mockShowBoundary }),
 }));
 
-describe('ChatScreen send (always queued, #43)', () => {
+describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   beforeEach(() => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
@@ -80,7 +80,7 @@ describe('ChatScreen send (always queued, #43)', () => {
     });
   };
 
-  // Issue #38: iOS applies a pending autocorrection when the field stops
+  // Issue bingle_ux_rn#38: iOS applies a pending autocorrection when the field stops
   // editing, not when Send is tapped. The mock blur stands in for UIKit: it
   // reports the corrected text, then the blur.
   it('sends the autocorrected text and leaves the composer empty', async () => {
@@ -183,7 +183,7 @@ describe('ChatScreen send (always queued, #43)', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  // Issue #32: the outbound content filter hard-blocks before encrypt/send.
+  // Issue bingle_ux_rn#32: the outbound content filter hard-blocks before encrypt/send.
   it('hard-blocks a message that matches the content filter', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
 
@@ -221,7 +221,7 @@ describe('ChatScreen send (always queued, #43)', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  // #214: a chat opened before the block was found can't send to the user.
+  // bingle_ux_rn#214: a chat opened before the block was found can't send to the user.
   it('refuses to send to a blocked user', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
     jest.spyOn(client, 'isBlocked').mockResolvedValue(true);

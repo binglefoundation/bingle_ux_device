@@ -1,4 +1,4 @@
-# Developer override for the STUN servers (issue #204). Leave it listing no
+# Developer override for the STUN servers (issue bingle_ux_rn#204). Leave it listing no
 # servers: the native core then uses its built-in default list (bingle_rust
 # #496), which names the servers by hostname so they resolve on IPv4,
 # dual-stack and IPv6-only (NAT64) networks.

@@ -1,9 +1,9 @@
 /**
- * Terms of Use acceptance (issue #35, App Store guideline 1.2).
+ * Terms of Use acceptance (issue bingle_ux_rn#35, App Store guideline 1.2).
  *
  * When the build's `eula_policy` is on, the app is unusable until the user has
  * accepted the bundled terms version (src/legal/terms.ts); a higher bundled
- * version, or different terms (#224), re-prompts. Acceptance is per device, not per network or identity,
+ * version, or different terms (bingle_ux_rn#224), re-prompts. Acceptance is per device, not per network or identity,
  * and lives next to the identity state.
  */
 import RNFS from 'react-native-fs';
@@ -26,7 +26,7 @@ function acceptancePath(): string {
 }
 
 // Whether a stored acceptance was of the bundled terms, whatever its version.
-// Records from before #224 have no id; only one app's terms claim those.
+// Records from before bingle_ux_rn#224 have no id; only one app's terms claim those.
 function isForBundledTerms(id: unknown): boolean {
   return id === undefined ? TERMS_ACCEPTS_RECORDS_WITHOUT_ID : id === TERMS_ID;
 }

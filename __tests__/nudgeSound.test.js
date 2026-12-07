@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-// The nudge notification sound (issue #180). The notify gateway names
+// The nudge notification sound (issue bingle_ux_rn#180). The notify gateway names
 // `bingle_nudge.caf` in the push payload, and iOS plays it only if the app
 // bundles it: a Core Audio Format file of at most 30 seconds, built into the
 // app target's resources. Otherwise iOS falls back to the default sound.

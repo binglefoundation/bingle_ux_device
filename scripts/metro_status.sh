@@ -22,7 +22,7 @@ same_dir() {
   [[ -d "$1" && -d "$2" ]] && [[ "$(cd "$1" && pwd -P)" == "$(cd "$2" && pwd -P)" ]]
 }
 
-# Succeed when a running Metro has the selected flavour's colours (#229). It compiles
+# Succeed when a running Metro has the selected flavour's colours (bingle_ux_rn#229). It compiles
 # them into the stylesheets, and keeps the ones it started with. One that recorded none
 # started before flavours had them, so it has the standard ones.
 metro_has_theme() {

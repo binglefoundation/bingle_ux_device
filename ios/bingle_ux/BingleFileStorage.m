@@ -1,7 +1,7 @@
 #import <React/RCTBridgeModule.h>
 
 // ObjC bridge that exposes the Swift BingleFileStorage module to React Native
-// (issues #37 and #143). See BingleFileStorage.swift for the implementation.
+// (issues bingle_ux_rn#37 and bingle_ux_rn#143). See BingleFileStorage.swift for the implementation.
 @interface RCT_EXTERN_MODULE (BingleFileStorage, NSObject)
 
 RCT_EXTERN_METHOD(setProtectionClass:(NSString *)path

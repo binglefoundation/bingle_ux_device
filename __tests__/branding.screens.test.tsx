@@ -3,7 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Text } from 'react-native';
 import UpgradeRequiredScreen from '../src/screens/UpgradeRequiredScreen';
 
-// A rebranded build (issue #46) shows its own app name in the UI strings.
+// A rebranded build (issue bingle_ux_rn#46) shows its own app name in the UI strings.
 jest.mock('../src/branding', () => ({ APP_NAME: 'Locked App' }));
 
 describe('branded screens', () => {

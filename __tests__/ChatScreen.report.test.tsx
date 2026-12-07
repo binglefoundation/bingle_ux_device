@@ -1,4 +1,4 @@
-// Long-press menu on a received message (issue #33): Info and, when the build
+// Long-press menu on a received message (issue bingle_ux_rn#33): Info and, when the build
 // enables reporting, Report.
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';

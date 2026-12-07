@@ -1,5 +1,5 @@
 /**
- * The IP family setting (issue #208): which address families the native node
+ * The IP family setting (issue bingle_ux_rn#208): which address families the native node
  * uses, `auto` (dual-stack), `v4` or `v6` (bingle_rust #494).
  *
  * Like the messaging settings (src/api/messagingSettings.ts), the effective
@@ -12,7 +12,7 @@
  * plain file in device_only/ rather than an app record in the state file: the
  * engine binds its socket once, at start, so the value is needed before the
  * engine has loaded the state file. It describes this device's network, so it
- * is not backed up either (#143).
+ * is not backed up either (bingle_ux_rn#143).
  */
 import RNFS from 'react-native-fs';
 

@@ -1,6 +1,6 @@
 import { APP_NAME, DEFAULT_APP_NAME, resolveAppName } from '../src/branding';
 
-// Build-time app branding (issues #46, #111): the app name comes from the build
+// Build-time app branding (issues bingle_ux_rn#46, bingle_ux_rn#111): the app name comes from the build
 // flavour's `app_name` in the materialised application build config.
 describe('resolveAppName', () => {
   it('uses app_name from the build config', () => {

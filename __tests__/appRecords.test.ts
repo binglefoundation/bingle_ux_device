@@ -1,4 +1,4 @@
-// App records in the engine's state file (issue #196): reading, writing, and
+// App records in the engine's state file (issue bingle_ux_rn#196): reading, writing, and
 // moving each plain file the record replaces into it.
 import RNFS from 'react-native-fs';
 import { appRecordStore, AppRecords } from '../src/api/appRecords';

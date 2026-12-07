@@ -1,5 +1,5 @@
 // Client for the registration service that onboarding
-// (issue #89) registers app-store users through. Error codes are the service's stable `code`s; a
+// (issue bingle_ux_rn#89) registers app-store users through. Error codes are the service's stable `code`s; a
 // request that never reached the service is `network`, and retryable.
 
 export type Platform = 'ios' | 'android';

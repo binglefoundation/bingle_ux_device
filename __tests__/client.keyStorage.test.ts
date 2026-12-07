@@ -1,9 +1,9 @@
-// The account key in the iOS Keychain (issue #141): the client asks the engine
+// The account key in the iOS Keychain (issue bingle_ux_rn#141): the client asks the engine
 // for the Keychain store on iOS only, reads the recovery phrase for Export Key
 // from the engine (bingle_rust #466) rather than the state file, and reports no
 // key storage settings where the phrase stays in the file.
 
-describe('client key storage (issue #141)', () => {
+describe('client key storage (issue bingle_ux_rn#141)', () => {
   const setup = (os: 'ios' | 'android') => {
     jest.resetModules();
     jest.doMock('react-native-fs', () => ({
@@ -98,7 +98,7 @@ describe('client key storage (issue #141)', () => {
     expect(BingleJsi.setDeviceOnly).toHaveBeenLastCalledWith(true);
   });
 
-  it("doesn't replace a synced key unless asked, and names the stored account when refused (#179)", async () => {
+  it("doesn't replace a synced key unless asked, and names the stored account when refused (bingle_ux_rn#179)", async () => {
     const { client, BingleJsi } = setup('ios');
     await client.generateKeypair();
     expect(BingleJsi.generateKeypair).toHaveBeenCalledTimes(1);
@@ -115,7 +115,7 @@ describe('client key storage (issue #141)', () => {
     });
   });
 
-  it('reports a refused import as the synced key, not a bad phrase (#179)', async () => {
+  it('reports a refused import as the synced key, not a bad phrase (bingle_ux_rn#179)', async () => {
     const { client, BingleJsi } = setup('ios');
     const phrase = Array.from({ length: 25 }, () => 'abandon').join(' ');
     BingleJsi.importKeypair.mockRejectedValueOnce(

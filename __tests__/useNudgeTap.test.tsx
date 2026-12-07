@@ -113,7 +113,7 @@ const renderAndTap = async () => {
   return { renderer: renderer!, tap };
 };
 
-test('clears on any inbound message before the engine reports progress (#100)', async () => {
+test('clears on any inbound message before the engine reports progress (bingle_ux_rn#100)', async () => {
   const { renderer } = await renderAndTap();
 
   await ReactTestRenderer.act(async () => {
@@ -127,7 +127,7 @@ test('clears on any inbound message before the engine reports progress (#100)', 
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('clears when the engine reports a finished Mailbox check (#100)', async () => {
+test('clears when the engine reports a finished Mailbox check (bingle_ux_rn#100)', async () => {
   const { renderer } = await renderAndTap();
 
   // Nothing was waiting: the check read 0 messages, and that still clears it.
@@ -159,7 +159,7 @@ const message = async () => {
   });
 };
 
-test('starts at the app stage, then follows the engine stages (#174)', async () => {
+test('starts at the app stage, then follows the engine stages (bingle_ux_rn#174)', async () => {
   const { renderer } = await renderAndTap();
   expect(textValues(renderer)).toContain('starting:0:null');
 
@@ -178,7 +178,7 @@ test('starts at the app stage, then follows the engine stages (#174)', async () 
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('counts messages once the engine reports progress, and stays up (#174)', async () => {
+test('counts messages once the engine reports progress, and stays up (bingle_ux_rn#174)', async () => {
   const { renderer } = await renderAndTap();
   await progress({ stage: 'connecting', read: 0 });
   await progress({ stage: 'reading', read: 0 });
@@ -202,7 +202,7 @@ test('counts messages once the engine reports progress, and stays up (#174)', as
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('shows an unreachable Mailbox with its retry, then recovers (#174)', async () => {
+test('shows an unreachable Mailbox with its retry, then recovers (bingle_ux_rn#174)', async () => {
   const { renderer } = await renderAndTap();
   await progress({ stage: 'unreachable', read: 0, retry_in_secs: 40 });
   expect(textValues(renderer)).toContain('unreachable:0:40');
@@ -213,7 +213,7 @@ test('shows an unreachable Mailbox with its retry, then recovers (#174)', async 
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('a second tap during a check keeps its stage and count (#174)', async () => {
+test('a second tap during a check keeps its stage and count (bingle_ux_rn#174)', async () => {
   const { renderer, tap } = await renderAndTap();
   await progress({ stage: 'reading', read: 0 });
   await message();
@@ -224,7 +224,7 @@ test('a second tap during a check keeps its stage and count (#174)', async () =>
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('each engine event restarts the timeout (#174)', async () => {
+test('each engine event restarts the timeout (bingle_ux_rn#174)', async () => {
   jest.useFakeTimers();
   const { renderer } = await renderAndTap();
 
@@ -245,7 +245,7 @@ test('each engine event restarts the timeout (#174)', async () => {
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('an announced retry stretches the timeout past the retry (#174)', async () => {
+test('an announced retry stretches the timeout past the retry (bingle_ux_rn#174)', async () => {
   jest.useFakeTimers();
   const { renderer } = await renderAndTap();
   await progress({ stage: 'unreachable', read: 0, retry_in_secs: 40 });
@@ -263,7 +263,7 @@ test('an announced retry stretches the timeout past the retry (#174)', async () 
   ReactTestRenderer.act(() => renderer.unmount());
 });
 
-test('clears after the timeout when nothing else clears it (#100)', async () => {
+test('clears after the timeout when nothing else clears it (bingle_ux_rn#100)', async () => {
   jest.useFakeTimers();
   const { renderer } = await renderAndTap();
 

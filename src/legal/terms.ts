@@ -1,6 +1,6 @@
 /**
- * The Terms of Use the app requires acceptance of on first run (issues #35,
- * #110). They belong to the build flavour (#224): scripts/select_network.sh
+ * The Terms of Use the app requires acceptance of on first run (issues bingle_ux_rn#35,
+ * bingle_ux_rn#110). They belong to the build flavour (bingle_ux_rn#224): scripts/select_network.sh
  * copies the flavour's terms.json to application_terms.json
  * at the project root, which Metro bundles here.
  *
@@ -21,7 +21,7 @@ interface TermsFile {
   /** Which terms these are, so accepting one app's terms never counts as
    * accepting another's, whatever the versions. */
   id: string;
-  /** Whether an acceptance stored before records carried an id (#224) was of
+  /** Whether an acceptance stored before records carried an id (bingle_ux_rn#224) was of
    * these terms. */
   accepts_records_without_id?: boolean;
   version: number;

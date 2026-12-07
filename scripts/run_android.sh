@@ -12,8 +12,8 @@ set -euo pipefail
 # The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands. --flavour
 # (default generic, the self-funded, open "Bingle Client") picks the product: the name
-# of a directory under flavours/, or the path of one elsewhere (issues #106,
-# #111, #227; see scripts/select_network.sh).
+# of a directory under flavours/, or the path of one elsewhere (issues bingle_ux_rn#106,
+# bingle_ux_rn#111, bingle_ux_rn#227; see scripts/select_network.sh).
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"

@@ -1,4 +1,4 @@
-// Where the user is in setting up an account (issue #130), for the step indicator. The steps are
+// Where the user is in setting up an account (issue bingle_ux_rn#130), for the step indicator. The steps are
 // the screens of the flow, so the indicator can't disagree with it.
 import type { OnboardingState } from './OnboardingController';
 

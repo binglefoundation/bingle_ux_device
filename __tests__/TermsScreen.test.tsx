@@ -1,4 +1,4 @@
-// The Terms of Use screen (issue #35): the first-run gate saves acceptance
+// The Terms of Use screen (issue bingle_ux_rn#35): the first-run gate saves acceptance
 // before letting the user in; the About entry is read-only.
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';

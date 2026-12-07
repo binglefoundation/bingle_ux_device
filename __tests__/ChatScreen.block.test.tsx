@@ -1,4 +1,4 @@
-// Blocking from a conversation (issue #34): the header menu and the message
+// Blocking from a conversation (issue bingle_ux_rn#34): the header menu and the message
 // long-press menu offer Block when the build enables it, and blocking leaves
 // the conversation.
 import React from 'react';

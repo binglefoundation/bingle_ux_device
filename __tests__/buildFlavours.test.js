@@ -13,9 +13,9 @@ import {
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 
-// The build flavours (issues #106, #111): the tracked config files, and how
+// The build flavours (issues bingle_ux_rn#106, bingle_ux_rn#111): the tracked config files, and how
 // scripts/select_network.sh merges them with the signing, the version and the
-// build number (#116).
+// build number (bingle_ux_rn#116).
 
 const ROOT = join(__dirname, '..');
 const read = name => JSON.parse(readFileSync(join(ROOT, name), 'utf8'));
@@ -26,7 +26,7 @@ const ENVIRONMENTS = [
 ];
 const FLAVOURS = ['flavours/generic/flavour.json'];
 const TERMS = ['flavours/generic/terms.json'];
-// A flavour for the App Store, as flavours/locked in a scratch checkout (#230).
+// A flavour for the App Store, as flavours/locked in a scratch checkout (bingle_ux_rn#230).
 const LOCKED = '__fixtures__/flavours/locked';
 const PRODUCT = /bingler|creatotronik/i;
 const POLICY_KEYS = [
@@ -73,7 +73,7 @@ describe('build flavour files', () => {
     expect(generic.ip_family_control).toBe('show');
   });
 
-  // Issue #245: the IPv6 triangle test runs on TestNet only, until the MainNet
+  // Issue bingle_ux_rn#245: the IPv6 triangle test runs on TestNet only, until the MainNet
   // relays publish IPv6 addresses (bingle_rust #587).
   it('turn the IPv6 triangle test on for generic TestNet builds only', () => {
     expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
@@ -94,7 +94,7 @@ describe('build flavour files', () => {
     expect(terms.accepts_records_without_id).toBeUndefined();
   });
 
-  // Issues #223, #225: the gateway is there for sending alerts, a convenience for app
+  // Issues bingle_ux_rn#223, bingle_ux_rn#225: the gateway is there for sending alerts, a convenience for app
   // builders. A registrar belongs to whoever runs it, so it is set in their flavour.
   it('let the generic flavour send alerts, with no registrar or push', () => {
     expect(generic.push_registration).toBe('off');
@@ -160,7 +160,7 @@ describe('build flavour files', () => {
     expect([result.stdout, result.status]).toEqual(['', 1]);
   });
 
-  // Issues #230, #231: a product's name is in its flavour, which is in its own
+  // Issues bingle_ux_rn#230, bingle_ux_rn#231: a product's name is in its flavour, which is in its own
   // repository. The exceptions are this pattern, the README's statement of who
   // provides the gateway, and the gateway's domain in the two environments.
   it('leave no product name in the repository', () => {
@@ -445,7 +445,7 @@ describe('select_network', () => {
     expect(() => select(dir, ...args)).toThrow(message);
   });
 
-  // Issue #224: each flavour asks its users to accept its own terms.
+  // Issue bingle_ux_rn#224: each flavour asks its users to accept its own terms.
   const bundledTerms = dir =>
     JSON.parse(readFileSync(join(dir, 'application_terms.json'), 'utf8'));
 
@@ -588,7 +588,7 @@ describe('select_network', () => {
     },
   );
 
-  // Issue #227: the flavour is a directory, which can be outside the checkout.
+  // Issue bingle_ux_rn#227: the flavour is a directory, which can be outside the checkout.
   const external = (name, fields = {}, environment = {}) => {
     const dir = join(mkdtempSync(join(tmpdir(), 'flavour-')), name);
     mkdirSync(dir);
@@ -710,7 +710,7 @@ describe('select_network', () => {
     },
   );
 
-  // Issue #228: App Store signing and the team are the flavour's.
+  // Issue bingle_ux_rn#228: App Store signing and the team are the flavour's.
   describe('signing', () => {
     const saved = process.env.DEVELOPMENT_TEAM;
     beforeEach(() => {
@@ -792,7 +792,7 @@ describe('select_network', () => {
       expect(xcconfig(dir)).toMatch(/^BINGLE_DEVELOPMENT_TEAM = $/m);
     });
 
-    // Issue #231: whoever builds it sets their own.
+    // Issue bingle_ux_rn#231: whoever builds it sets their own.
     it('gives the generic flavour no team, and says what that allows', () => {
       expect(read('flavours/generic/flavour.json').ios_team_id).toBe('');
       const dir = scratch();
@@ -831,7 +831,7 @@ describe('select_network', () => {
       );
     });
 
-    // Issue #226: the entitlements follow the settings that use them.
+    // Issue bingle_ux_rn#226: the entitlements follow the settings that use them.
     const entitlementKeys = settings => {
       const name = settings.match(/^BINGLE_ENTITLEMENTS = (.*)$/m)[1];
       const text = readFileSync(

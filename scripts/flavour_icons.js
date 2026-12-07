@@ -1,4 +1,4 @@
-// A flavour's app icons (#229), for scripts/select_network.sh:
+// A flavour's app icons (bingle_ux_rn#229), for scripts/select_network.sh:
 //   - its own, from icons/ in the flavour directory: icons/ios and icons/android hold
 //     the same files, of the same sizes, as the standard ones; or
 //   - the standard icons with their background in its `icon_background` colour; or

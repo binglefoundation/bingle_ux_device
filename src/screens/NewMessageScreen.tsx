@@ -12,7 +12,7 @@ import { client, Contact } from '../api/client';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import styles from './NewMessageScreen.scss';
 
-// A local contact, or a registered handle found by the search (#145), marked
+// A local contact, or a registered handle found by the search (bingle_ux_rn#145), marked
 // when it is the handle typed.
 type Suggestion = Contact & { exact?: boolean };
 
@@ -60,7 +60,7 @@ const NewMessageScreen = ({ navigation }: any) => {
             }
             try {
               // Every registered handle starting with what was typed, the
-              // exact match first (#145), under its canonical handle.
+              // exact match first (bingle_ux_rn#145), under its canonical handle.
               const matches = await client.handleLookupMatches(handle);
               const shown = new Set(
                 localFiltered.map(c => c.handle.toLowerCase()),
@@ -110,7 +110,7 @@ const NewMessageScreen = ({ navigation }: any) => {
 
   const handleSelect = async (contact: Contact) => {
     try {
-      // A blocked user can't be messaged (#214); search already hides them.
+      // A blocked user can't be messaged (bingle_ux_rn#214); search already hides them.
       if (await client.isBlocked(contact.handle)) {
         return;
       }

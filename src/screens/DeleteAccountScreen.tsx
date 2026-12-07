@@ -36,7 +36,7 @@ export const deleteErrorText = (error: unknown): string => {
 };
 
 /**
- * Delete my account (issue #45, App Store guideline 5.1.1(v)). The user types
+ * Delete my account (issue bingle_ux_rn#45, App Store guideline 5.1.1(v)). The user types
  * their handle to enable the button, so a stray tap can't delete. Deleting opts
  * the account out of the Bingle DApp and clears this device; the app then
  * returns to first run.

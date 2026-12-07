@@ -1,13 +1,13 @@
-// Push-notification registration with the notification gateway (issue #10). When the device has an APNs token, we sign a `/register` envelope
+// Push-notification registration with the notification gateway (issue bingle_ux_rn#10). When the device has an APNs token, we sign a `/register` envelope
 // and POST it so the gateway can later wake this device with a content-free
 // nudge. Re-registration on token rotation is idempotent, and an unchanged
 // registration is refreshed weekly, before the gateway's 60 days run out.
 //
-// This is the `bingle_ux_rn` (Part B) half of #10. The whole signed body is
+// This is the `bingle_ux_rn` (Part B) half of bingle_ux_rn#10. The whole signed body is
 // built by the native Rust core (`bingle_jsi` `buildNotifyRegisterRequest`,
 // bingle_rust #392), so the signing key never leaves the engine, the canonical
 // bytes match the gateway's `verify.ts`, and the nonce and expiry are set only
-// once the engine's lock is held (issue #147). The APNs permission request and
+// once the engine's lock is held (issue bingle_ux_rn#147). The APNs permission request and
 // device-token delivery are the native iOS piece.
 //
 // The envelope names the account by its address, never by its handle
@@ -27,7 +27,7 @@ export interface RegisterEnvelope {
   iss: string;
   token: string;
   env: ApnsEnv;
-  // The APNs topic (the app's bundle ID, #111); omitted when there is none, so
+  // The APNs topic (the app's bundle ID, bingle_ux_rn#111); omitted when there is none, so
   // the gateway uses its default.
   topic?: string;
   nonce: string;
@@ -38,7 +38,7 @@ export interface RegisterEnvelope {
 // `bingle_jsi` surface used here. `buildNotifyRegisterRequest` (bingle_rust
 // #392) returns the complete signed `/register` body, with a fresh nonce and
 // an `exp` counted from when it signs, so time spent waiting for the engine
-// can't leave the envelope expired on arrival (issue #147).
+// can't leave the envelope expired on arrival (issue bingle_ux_rn#147).
 interface NotifyBridge {
   buildNotifyRegisterRequest(
     token: string,
@@ -52,7 +52,7 @@ const bridge = BingleJsi as unknown as NotifyBridge;
 // What a registration is for. APNs tokens belong to the app install, not the
 // account, so a token alone can't say whether this account is registered: a new
 // or restored account, or another network (whose gateway URL differs), must
-// register again even with the same token (issue #146).
+// register again even with the same token (issue bingle_ux_rn#146).
 interface PushRegistration {
   // The envelope version. A registration made with an earlier one isn't read by
   // the gateway, so an upgraded app registers again (bingle_rust #590).
@@ -77,12 +77,12 @@ const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 // The last registration the gateway accepted. The bingle_jsi bridge has no KV
 // store, so persist it with react-native-fs. The push token belongs to this
-// device, so it is kept in device_only/, never backed up (#143).
+// device, so it is kept in device_only/, never backed up (bingle_ux_rn#143).
 function registrationFilePath(): Promise<string> {
   return deviceFilePath('notify_registration.json');
 }
 
-// Before #146 only the token was saved. It can't tell which account it was
+// Before bingle_ux_rn#146 only the token was saved. It can't tell which account it was
 // registered for, so it's removed and the device registers again.
 function legacyTokenFilePath(): Promise<string> {
   return deviceFilePath('notify_last_token.txt');
@@ -148,7 +148,7 @@ export class NotifyRegisterError extends Error {
 }
 
 // The registration this device should have now, or null when no gateway is
-// configured or the build doesn't register for push (#225). Throws when there
+// configured or the build doesn't register for push (bingle_ux_rn#225). Throws when there
 // is no active handle: the gateway refuses an account without one.
 async function wantedRegistration(
   deviceToken: string,
@@ -209,7 +209,7 @@ async function postRegistration(registration: PushRegistration): Promise<void> {
 }
 
 /** Whether this build registers for push at all, and so should ask for
- * notification permission (#225). */
+ * notification permission (bingle_ux_rn#225). */
 export async function pushRegistrationEnabled(): Promise<boolean> {
   const { pushRegistration, notifyGatewayUrl } =
     await loadApplicationBuildConfig();

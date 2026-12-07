@@ -71,7 +71,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  // Registered handles matching the search, exact match first (#145).
+  // Registered handles matching the search, exact match first (bingle_ux_rn#145).
   const [lookupResults, setLookupResults] = useState<Contact[]>([]);
   // True when a search wanted a blockchain-backed handle lookup but the transport
   // was down, so we skipped the doomed round-trip and hint the user is offline.
@@ -87,8 +87,8 @@ const ConversationListScreen = ({ navigation }: any) => {
   // re-runs instead of staying stuck on a stale "offline" hint.
   const transportNonce = useTransportNonce();
 
-  // The nudge-tap "checking for messages…" affordance (issue #12). The app-wide
-  // nudge state clears it (issue #100); a tap on the banner dismisses it.
+  // The nudge-tap "checking for messages…" affordance (issue bingle_ux_rn#12). The app-wide
+  // nudge state clears it (issue bingle_ux_rn#100); a tap on the banner dismisses it.
   const { checkingForMessages, mailboxCheck, dismissCheckingForMessages } =
     useNudge();
 
@@ -107,7 +107,7 @@ const ConversationListScreen = ({ navigation }: any) => {
     };
     fetchData();
 
-    // Reload whenever the list comes back into view (issue #200): blocking or
+    // Reload whenever the list comes back into view (issue bingle_ux_rn#200): blocking or
     // unblocking someone elsewhere (report, chat menu, Settings) changes which
     // conversations show, and returning here doesn't remount the screen.
     const unsubscribeFocus = navigation.addListener('focus', () => {
@@ -121,7 +121,7 @@ const ConversationListScreen = ({ navigation }: any) => {
       },
     );
 
-    // Reading a conversation changes its unread count (issue #180).
+    // Reading a conversation changes its unread count (issue bingle_ux_rn#180).
     const readStateSubscription = DeviceEventEmitter.addListener(
       READ_STATE_CHANGED_EVENT,
       () => {
@@ -196,7 +196,7 @@ const ConversationListScreen = ({ navigation }: any) => {
 
       try {
         // Every registered handle starting with what was typed, the exact
-        // match first (#145), under its canonical handle rather than whatever
+        // match first (bingle_ux_rn#145), under its canonical handle rather than whatever
         // prefix the user typed.
         const matches = await client.handleLookupMatches(registeredHandle);
         setLookupResults(
@@ -243,7 +243,7 @@ const ConversationListScreen = ({ navigation }: any) => {
   }
 
   const handleSelect = async (contact: Contact) => {
-    // A blocked user can't be messaged (#214); the list and search already
+    // A blocked user can't be messaged (bingle_ux_rn#214); the list and search already
     // hide them.
     if (await client.isBlocked(contact.handle).catch(() => false)) {
       return;
@@ -369,7 +369,7 @@ const ConversationListScreen = ({ navigation }: any) => {
         </View>
       </View>
 
-      {/* Nudge-tap affordance: below the status row, above the list (#12). */}
+      {/* Nudge-tap affordance: below the status row, above the list (bingle_ux_rn#12). */}
       <CheckingForMessages
         visible={checkingForMessages}
         progress={mailboxCheck}

@@ -19,7 +19,7 @@ export const UNREAD_BADGE_EVENTS = [
 ];
 
 /**
- * Keeps the app icon badge at the total unread count (issue #180, badge part
+ * Keeps the app icon badge at the total unread count (issue bingle_ux_rn#180, badge part
  * 1). It recounts once the account is active, after a message arrives, a
  * Mailbox check finishes or a conversation is read, and when the app comes to
  * the foreground or goes to the background. The badge isn't touched while the

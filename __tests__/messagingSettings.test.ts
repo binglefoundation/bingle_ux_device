@@ -284,7 +284,7 @@ describe('messaging policy engine', () => {
       ['DefaultOff', undefined, false, true],
       ['DefaultOff', true, true, true],
     ] as const)(
-      'applies globalBlockPolicy %s over a saved choice of %s (#213)',
+      'applies globalBlockPolicy %s over a saved choice of %s (bingle_ux_rn#213)',
       async (globalBlockPolicy, globalBlock, value, editable) => {
         jest
           .spyOn(applicationBuildConfig, 'loadApplicationBuildConfig')

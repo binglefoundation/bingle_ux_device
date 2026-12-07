@@ -1,4 +1,4 @@
-// The app-store onboarding screens (issue #89), rendering the OnboardingController's state. The
+// The app-store onboarding screens (issue bingle_ux_rn#89), rendering the OnboardingController's state. The
 // copy says "account" and "recovery phrase", never crypto terms.
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import {

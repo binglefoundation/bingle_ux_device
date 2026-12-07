@@ -16,7 +16,7 @@ for (const cacheDir of [metroCacheDirectory, metroFileMapCacheDirectory]) {
   fs.mkdirSync(cacheDir, { recursive: true });
 }
 
-// A running Metro keeps the colours it started with (#229), so run_ios.sh
+// A running Metro keeps the colours it started with (bingle_ux_rn#229), so run_ios.sh
 // compares them with the selected flavour's.
 if (process.argv.includes('start')) {
   fs.writeFileSync(

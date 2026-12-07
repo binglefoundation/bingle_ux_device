@@ -1,4 +1,4 @@
-// What onboarding (issue #89) needs from the account keys, the store and storage. Each is an
+// What onboarding (issue bingle_ux_rn#89) needs from the account keys, the store and storage. Each is an
 // interface so the flow can be tested, and run in Detox on the Simulator, with fakes.
 import type { Platform, UnsignedGroup } from './registrar';
 
@@ -10,7 +10,7 @@ export interface OnboardingAccount {
   // The local account's address, or null when there is none.
   currentAddress(): Promise<string | null>;
   // Creates the account offline and stores it; returns its address. Rejects with an error named
-  // `ReplaceCancelled` when the user keeps a synced key it would have replaced (#179).
+  // `ReplaceCancelled` when the user keeps a synced key it would have replaced (bingle_ux_rn#179).
   createAccount(): Promise<string>;
   // Checks a registration group against the expected template, including `register(handle)`
   // with exactly this handle, and signs the client's transactions with the account's key; base64
@@ -38,7 +38,7 @@ export interface RegistrationBinding {
 // The outcome of the store's purchase sheet (Android).
 export type PurchaseOutcome = 'purchased' | 'cancelled' | 'pending';
 
-// Android's paywall: the registration product, bought through Play Billing (#93).
+// Android's paywall: the registration product, bought through Play Billing (bingle_ux_rn#93).
 export interface Paywall {
   // The store's localised price string (`formattedPrice`), or null if the store has none.
   price(): Promise<string | null>;
@@ -93,7 +93,7 @@ export interface ProgressStore {
   clear(): Promise<void>;
 }
 
-// Where the recovery phrase is kept (#141). iOS keeps it in the Keychain, and the user chooses
+// Where the recovery phrase is kept (bingle_ux_rn#141). iOS keeps it in the Keychain, and the user chooses
 // between iCloud Keychain sync and this device only. A new key stays on this device until they
 // choose, and the app asks again at launch while no choice is recorded.
 export interface KeySync {
@@ -108,9 +108,9 @@ export interface KeySync {
 // Restoring an existing account from its recovery phrase (src/api/client.ts).
 export interface AccountRestore {
   // Whether the phrase's account is registered on this build's network, without saving its key
-  // (#135). Rejects a malformed phrase as `restore` does.
+  // (bingle_ux_rn#135). Rejects a malformed phrase as `restore` does.
   registered(phrase: string): Promise<boolean>;
   // Rejects with an error named `ReplaceCancelled` when the user keeps a synced key it would
-  // have replaced (#179).
+  // have replaced (bingle_ux_rn#179).
   restore(phrase: string): Promise<void>;
 }

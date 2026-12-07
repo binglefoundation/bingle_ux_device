@@ -20,11 +20,11 @@ interface AppMenuProps {
   onSettings: () => void;
   /** Opens the About screen; the menu closes itself first. */
   onAbout: () => void;
-  /** Blocks the conversation's user (issue #34); omit to hide the item. */
+  /** Blocks the conversation's user (issue bingle_ux_rn#34); omit to hide the item. */
   onBlock?: () => void;
   /** Label for the block item, e.g. "Block bob". */
   blockLabel?: string;
-  /** Opens Delete my account (issue #45); omit to hide the item. */
+  /** Opens Delete my account (issue bingle_ux_rn#45); omit to hide the item. */
   onDeleteAccount?: () => void;
 }
 

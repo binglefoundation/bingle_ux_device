@@ -1,5 +1,5 @@
 // Asking before a new or restored account replaces a key the user syncs
-// through iCloud Keychain (issue #179, bingle_rust #452).
+// through iCloud Keychain (issue bingle_ux_rn#179, bingle_rust #452).
 import { Alert, AlertButton } from 'react-native';
 import { client, SyncedKeyWouldBeReplacedError } from '../src/api/client';
 import {

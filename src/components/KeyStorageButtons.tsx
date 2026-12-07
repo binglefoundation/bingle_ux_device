@@ -1,4 +1,4 @@
-// The buttons of the key storage screens (issues #141, #142), styled as onboarding's.
+// The buttons of the key storage screens (issues bingle_ux_rn#141, bingle_ux_rn#142), styled as onboarding's.
 import React from 'react';
 import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 import styles from '../screens/KeyStorage.scss';

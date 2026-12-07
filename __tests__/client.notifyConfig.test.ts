@@ -1,13 +1,13 @@
 // The notify + store-and-forward config is bundled per environment
 // (application_build_config.json) and threaded into the native core at init:
-// bingle_local's give-up nudge can POST /alert (#11/#17/#18), and the
-// store-and-forward gates drive offline delivery (epic #200 / #52). The
+// bingle_local's give-up nudge can POST /alert (bingle_ux_rn#11/#17/#18), and the
+// store-and-forward gates drive offline delivery (epic bingle_ux_rn#200 / bingle_ux_rn#52). The
 // effective values are the build-time policy applied over the user's persisted
 // preference (src/api/messagingSettings.ts). This asserts they reach
 // BingleJsiConfig, and that no Sidewinder endpoint does: the native core finds
 // the Mailbox node on-chain from the app id (bingle_rust #246).
 
-describe('client messaging config (issues #18 / #52)', () => {
+describe('client messaging config (issues bingle_ux_rn#18 / bingle_ux_rn#52)', () => {
   const STATE_DIR = '/lib/Application Support';
   // ApplicationBuildConfig shape: policy-based notify/store-and-forward. `On`
   // forces notify on; store-and-forward `On` maps to both gates.
@@ -77,7 +77,7 @@ describe('client messaging config (issues #18 / #52)', () => {
     );
   });
 
-  it('delivers queued messages with the shared sender (#43)', async () => {
+  it('delivers queued messages with the shared sender (bingle_ux_rn#43)', async () => {
     const { client, initBingleJsi } = setup();
 
     await client.getNatType();

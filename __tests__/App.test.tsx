@@ -59,7 +59,7 @@ jest.mock('../src/hooks/usePushRegistration', () => ({
   usePushRegistration: (active: boolean) => mockUsePushRegistration(active),
 }));
 
-// The Terms of Use gate (issue #35) reads acceptance from disk; default to
+// The Terms of Use gate (issue bingle_ux_rn#35) reads acceptance from disk; default to
 // already accepted so the other tests reach the screens they exercise.
 jest.mock('../src/api/terms', () => ({
   termsAcceptanceRequired: jest.fn(),
@@ -81,7 +81,7 @@ jest.mock('../src/screens/ConversationListScreen', () => {
   return { __esModule: true, default: ConversationListStub };
 });
 
-// Onboarding progress (#89) lives on disk; none unless a test says otherwise.
+// Onboarding progress (bingle_ux_rn#89) lives on disk; none unless a test says otherwise.
 jest.mock('../src/onboarding/progressFile', () => {
   const store = {
     read: jest.fn(async () => null),
@@ -282,7 +282,7 @@ test('forwards app background/foreground transitions to the engine once started'
     .spyOn(client, 'backgrounding')
     .mockResolvedValue(undefined);
 
-  // Capture every AppState listener (App's, and its hooks', such as #211's) so
+  // Capture every AppState listener (App's, and its hooks', such as bingle_ux_rn#211's) so
   // we can drive transitions by hand.
   const appStateHandlers: ((state: string) => void)[] = [];
   const appStateHandler = (state: string) =>
@@ -347,7 +347,7 @@ const coldLaunch = async (appState: 'active' | 'background') => {
 
 test('cold launch while active foregrounds the engine once it has started', async () => {
   // No AppState change arrives on a cold launch, so without this the Mailbox
-  // would never be drained or polled (issue #74).
+  // would never be drained or polled (issue bingle_ux_rn#74).
   const { testRenderer, startSpy, foregroundSpy } = await coldLaunch('active');
 
   expect(startSpy).toHaveBeenCalledTimes(1);
@@ -450,7 +450,7 @@ test('recovers from the spinner: keeps re-checking activation until status resol
   });
 });
 
-test("passes the build's funding mode to the activation screen (issue #106)", async () => {
+test("passes the build's funding mode to the activation screen (issue bingle_ux_rn#106)", async () => {
   jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
     status: 'None',
     requiredAlgo: 1.5,
@@ -475,7 +475,7 @@ test("passes the build's funding mode to the activation screen (issue #106)", as
   }
 });
 
-// Delete my account (issue #45): the app forgets the account, clears its
+// Delete my account (issue bingle_ux_rn#45): the app forgets the account, clears its
 // onboarding progress and returns to first run.
 test('returns to first run after the account is deleted', async () => {
   const status = jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
@@ -508,7 +508,7 @@ test('returns to first run after the account is deleted', async () => {
   });
 });
 
-describe('app-store onboarding (issue #89)', () => {
+describe('app-store onboarding (issue bingle_ux_rn#89)', () => {
   const renderApp = async () => {
     let testRenderer: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
@@ -589,7 +589,7 @@ describe('app-store onboarding (issue #89)', () => {
     });
   });
 
-  test('ignores onboarding progress for another account (#134)', async () => {
+  test('ignores onboarding progress for another account (bingle_ux_rn#134)', async () => {
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'ACTIVE',
       address: 'TEST_ADDRESS',
@@ -647,7 +647,7 @@ describe('app-store onboarding (issue #89)', () => {
   });
 });
 
-describe('Terms of Use gate (issue #35)', () => {
+describe('Terms of Use gate (issue bingle_ux_rn#35)', () => {
   const firstRun = () =>
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'FUNDED',
@@ -705,7 +705,7 @@ describe('Terms of Use gate (issue #35)', () => {
   });
 });
 
-// Key storage (issue #141): the iCloud Keychain choice at launch, and a key an
+// Key storage (issue bingle_ux_rn#141): the iCloud Keychain choice at launch, and a key an
 // earlier install left in the Keychain.
 describe('key storage', () => {
   const keyStorage = (
@@ -907,7 +907,7 @@ describe('key storage', () => {
     });
   });
 
-  test('goes on to first run from a synced key too: replacing it asks later (#179)', async () => {
+  test('goes on to first run from a synced key too: replacing it asks later (bingle_ux_rn#179)', async () => {
     jest
       .spyOn(client, 'getKeypairStatus')
       .mockResolvedValue({ status: 'None' });
@@ -933,7 +933,7 @@ describe('key storage', () => {
   });
 });
 
-// The sealed state file (issue #142): a launch while the device was locked, and
+// The sealed state file (issue bingle_ux_rn#142): a launch while the device was locked, and
 // a state file restored from a backup.
 describe('sealed state file', () => {
   const render = async () => {

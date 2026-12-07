@@ -111,7 +111,7 @@ describe('ConversationListScreen handle search', () => {
     ).toBeTruthy();
   });
 
-  it('lists every match, exact match first (#145)', async () => {
+  it('lists every match, exact match first (bingle_ux_rn#145)', async () => {
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
       { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },
       { id: 'ADDR_OLDEST', canonicalHandle: 'samplee4', exact: false },

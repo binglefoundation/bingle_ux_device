@@ -12,8 +12,8 @@ set -euo pipefail
 # The network selection (default: mainnet) picks which node config is bundled;
 # --mainnet / --testnet are accepted as shorthands. --flavour
 # (default generic, the self-funded, open "Bingle Client") picks the product: the name
-# of a directory under flavours/, or the path of one elsewhere (issues #106,
-# #111, #227; see scripts/select_network.sh). All use development signing.
+# of a directory under flavours/, or the path of one elsewhere (issues bingle_ux_rn#106,
+# bingle_ux_rn#111, bingle_ux_rn#227; see scripts/select_network.sh). All use development signing.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -80,7 +80,7 @@ if $METRO_RUNNING && ! metro_has_theme "$PROJECT_DIR"; then
   echo "Error: the Metro on port $METRO_PORT has another flavour's colours. Stop it (Ctrl+C in its window) and rerun." >&2
   exit 1
 fi
-# The selected flavour's bundle ID (issue #111).
+# The selected flavour's bundle ID (issue bingle_ux_rn#111).
 APP_BUNDLE_ID="$(node -p "require('$PROJECT_DIR/application_build_config.json').ios_bundle_id")"
 
 # Force the bundled network config to be re-copied on the next build. Xcode's

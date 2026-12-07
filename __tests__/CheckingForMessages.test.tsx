@@ -16,7 +16,7 @@ const check = (
   retryInSecs: number | null = null,
 ): MailboxCheckProgress => ({ stage, read, retryInSecs });
 
-describe('progressText (#174)', () => {
+describe('progressText (bingle_ux_rn#174)', () => {
   it('names each stage', () => {
     expect(progressText(null)).toBe('checking for messages…');
     expect(progressText(check('starting'))).toBe('checking for messages…');
@@ -41,7 +41,7 @@ describe('progressText (#174)', () => {
   });
 });
 
-describe('CheckingForMessages (#174)', () => {
+describe('CheckingForMessages (bingle_ux_rn#174)', () => {
   const render = (props: React.ComponentProps<typeof CheckingForMessages>) => {
     let renderer: ReactTestRenderer.ReactTestRenderer;
     ReactTestRenderer.act(() => {

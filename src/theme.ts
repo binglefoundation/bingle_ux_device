@@ -1,4 +1,4 @@
-// The flavour's accent color (issue #229), for components that take a color as a
+// The flavour's accent color (issue bingle_ux_rn#229), for components that take a color as a
 // prop. The stylesheets get the same one from src/styles/_variables.scss.
 
 // The accent of a flavour that sets none, as in _variables.scss.

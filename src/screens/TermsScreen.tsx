@@ -15,7 +15,7 @@ interface TermsScreenProps {
 }
 
 /**
- * The flavour's Terms of Use (issues #35, #110, #224). As the first-run gate it requires the
+ * The flavour's Terms of Use (issues bingle_ux_rn#35, bingle_ux_rn#110, bingle_ux_rn#224). As the first-run gate it requires the
  * user to agree before the app can be used; from About it is read-only.
  */
 const TermsScreen = ({ onAccepted, navigation }: TermsScreenProps) => {

@@ -222,7 +222,7 @@ config is bundled).
 
 ### Build flavours
 
-Next to the network, each build has a **flavour**, the product it builds (issues #106, #111),
+Next to the network, each build has a **flavour**, the product it builds (issues bingle_ux_rn#106, bingle_ux_rn#111),
 chosen with `--flavour` on `run:ios`, `run:android` and `build:ipa`. This repository has one, `generic`
 (the default), and you can [make your own](#use-your-own-bundle-id):
 
@@ -240,7 +240,7 @@ development signing (simulators, `run:ios`, a development `.ipa`) uses sandbox, 
 Connect upload (`build:ipa -- --flavour /path/to/my_app --appstore`) uses production.
 
 `--flavour` also takes the path of a directory holding your own flavour, which can be outside the
-checkout (#227): `npm run run:ios -- --testnet --flavour /path/to/my_app`. A path must contain a
+checkout (bingle_ux_rn#227): `npm run run:ios -- --testnet --flavour /path/to/my_app`. A path must contain a
 `/`. Make it absolute, as npm resolves a relative one against the project root. To start one,
 copy `flavours/generic` and edit its files. Nothing is written to it, and what the scripts write
 in the checkout is gitignored.
@@ -265,7 +265,7 @@ Replace them if your app needs its own: give them a new `id`, which each user's 
 `ios_team_id` in `flavour.json` is the Apple team that signs the app, empty in the generic flavour
 (see [Set your Apple team](#set-your-apple-team); `DEVELOPMENT_TEAM` in the
 environment overrides it for development signing; a simulator needs none), and `appstore_signing`
-says whether it can be signed for the App Store (#228). Neither is bundled in the app.
+says whether it can be signed for the App Store (bingle_ux_rn#228). Neither is bundled in the app.
 
 `push_registration` (`on` or `off`) says whether the app registers to receive push, and so whether
 it asks for notification permission. It is off in the generic flavour: the gateway pushes only to
@@ -274,7 +274,7 @@ bundle IDs of the Apple team whose key it holds.
 The scripts refuse a prepaid flavour without `registrar_url`, or one with `push_registration` on
 and no `notify_gateway_url`.
 
-The iOS entitlements follow from these settings (#226): push with `push_registration` `on`, App
+The iOS entitlements follow from these settings (bingle_ux_rn#226): push with `push_registration` `on`, App
 Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
 only the app group, as free Apple developer accounts can't sign push. To sign a device build
 with your own team, [use your own bundle ID](#use-your-own-bundle-id).
@@ -311,7 +311,7 @@ Apple team whose key it holds. To receive them, run your own gateway and set `pu
 
 #### Icons and colors
 
-These `flavour.json` keys are optional (#229), so you can tell apps apart at a glance. Each is a
+These `flavour.json` keys are optional (bingle_ux_rn#229), so you can tell apps apart at a glance. Each is a
 color like `#6B3FA0`, and a flavour without one gets the standard color:
 
 - `icon_background`: the app icon's background, behind the white mark;
@@ -380,7 +380,7 @@ bindings all live in **[bingle_rust](https://github.com/binglefoundation/bingle_
 |---|---|
 | **App UI** | This repository — screens, navigation, and app state in React Native / TypeScript. |
 | **`react-native-bingle-jsi`** | The JSI bridge that exposes the Bingle Rust API to React Native. Published on [npm](https://www.npmjs.com/package/react-native-bingle-jsi); built from the `bingle_jsi` crate in bingle_rust. |
-| **App-store registration (iOS)** | This repository, `src/registration/ios/` (#90): App Attest through `@pagopa/io-react-native-integrity`, StoreKit 2 through `react-native-iap`, and the evidence the registration service verifies. App Attest needs a real device; the Simulator reports it unsupported. |
+| **App-store registration (iOS)** | This repository, `src/registration/ios/` (bingle_ux_rn#90): App Attest through `@pagopa/io-react-native-integrity`, StoreKit 2 through `react-native-iap`, and the evidence the registration service verifies. App Attest needs a real device; the Simulator reports it unsupported. |
 | **Comms engine & Algorand integration** | `bingle_core` in [bingle_rust](https://github.com/binglefoundation/bingle_rust) — STUN NAT traversal, DTLS transport, relay routing, and handle registration/lookup. |
 
 ## Contributing

@@ -16,7 +16,7 @@ import { tmpdir } from 'os';
 import { dirname, join, relative } from 'path';
 import zlib from 'zlib';
 
-// A flavour's app icons and colours (issue #229).
+// A flavour's app icons and colours (issue bingle_ux_rn#229).
 
 const { contrast, themeError } = require('../scripts/flavour_theme');
 const { readPng, recolour } = require('../scripts/flavour_icons');

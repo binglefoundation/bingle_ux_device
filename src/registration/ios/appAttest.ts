@@ -1,4 +1,4 @@
-// App Attest for registration (issue #90), through @pagopa/io-react-native-integrity. One key per
+// App Attest for registration (issue bingle_ux_rn#90), through @pagopa/io-react-native-integrity. One key per
 // install is generated and attested once; each registration request then carries a fresh assertion
 // over its client data (see evidence.ts). App Attest needs a real device: the Simulator reports it
 // unsupported.
@@ -39,7 +39,7 @@ export interface AppAttestKeyFile {
 }
 
 // A JSON file in device_only/: an App Attest key works only on the device that
-// made it, so it is never backed up (#143).
+// made it, so it is never backed up (bingle_ux_rn#143).
 export const appAttestKeyFile = (): AppAttestKeyFile => {
   const path = () => deviceFilePath('app_attest_key.json');
   return {
@@ -98,7 +98,7 @@ export class AppAttestDevice {
   }
 
   // False on the Simulator, on devices without the Secure Enclave, and before iOS 14. The service
-  // can't register such a device, so onboarding shows the integrity failure state (#89).
+  // can't register such a device, so onboarding shows the integrity failure state (bingle_ux_rn#89).
   async isSupported(): Promise<boolean> {
     if (Platform.OS !== 'ios') {
       return false;

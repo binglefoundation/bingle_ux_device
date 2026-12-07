@@ -30,7 +30,7 @@ describe('progressFile', () => {
     await expect(store.read()).resolves.toEqual(progress);
   });
 
-  it('keeps each network in its own file (#134)', async () => {
+  it('keeps each network in its own file (bingle_ux_rn#134)', async () => {
     const progress = { address: 'ADDR', handle: 'fred', beta: false };
     await progressFile(async () => 'testnet').write(progress);
     await mainnet().write(progress);

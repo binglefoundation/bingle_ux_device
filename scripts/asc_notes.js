@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Set release notes in App Store Connect from <version>.md in release_notes/, or
-// in the directory --notes-dir names (issue #175; see scripts/release_notes_lib.js
+// in the directory --notes-dir names (issue bingle_ux_rn#175; see scripts/release_notes_lib.js
 // for the file). --flavour names the app, whose bundle ID is in the flavour's
-// flavour.json (#228): a name under flavours/, or the path of a flavour directory,
+// flavour.json (bingle_ux_rn#228): a name under flavours/, or the path of a flavour directory,
 // which contains a "/".
 //
 //   - default: a TestFlight build's "What to Test", once App Store Connect has

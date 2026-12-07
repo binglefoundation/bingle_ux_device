@@ -137,7 +137,7 @@ describe('NewMessageScreen', () => {
     });
   });
 
-  it('lists every match, exact match first and marked (#145)', async () => {
+  it('lists every match, exact match first and marked (bingle_ux_rn#145)', async () => {
     jest.spyOn(client, 'getContacts').mockResolvedValue([]);
     jest.spyOn(client, 'handleLookupMatches').mockResolvedValue([
       { id: 'ADDR_EXACT', canonicalHandle: 'Sam.P.Lee', exact: true },

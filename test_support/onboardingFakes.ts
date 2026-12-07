@@ -1,4 +1,4 @@
-// Fakes for the onboarding flow's service, keys, store and storage (issue #89), shared by the
+// Fakes for the onboarding flow's service, keys, store and storage (issue bingle_ux_rn#89), shared by the
 // controller and screen tests.
 import {
   OnboardingController,
@@ -145,11 +145,11 @@ export const makeFakes = (
   platform: fakePlatform(options.platform ?? 'ios', options),
   progress: memoryProgress(options.progress ?? null),
   restore: {
-    // Whether the phrase's account is registered on this network (#135).
+    // Whether the phrase's account is registered on this network (bingle_ux_rn#135).
     registered: jest.fn(async (_phrase: string) => true),
     restore: jest.fn(async () => undefined),
   },
-  // The iCloud Keychain choice (#141); offered unless `keySync` is false.
+  // The iCloud Keychain choice (bingle_ux_rn#141); offered unless `keySync` is false.
   keySync: {
     available: jest.fn(async () => options.keySync ?? true),
     choose: jest.fn(async (_sync: boolean) => undefined),

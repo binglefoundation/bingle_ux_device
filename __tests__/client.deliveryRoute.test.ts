@@ -1,5 +1,5 @@
 // How getMessages decides whether a message travelled over a live session or
-// through a store-and-forward Mailbox (issue #58). See resolveDeliveryRoute in
+// through a store-and-forward Mailbox (issue bingle_ux_rn#58). See resolveDeliveryRoute in
 // src/api/client.ts.
 
 describe('client getMessages delivery route mapping', () => {

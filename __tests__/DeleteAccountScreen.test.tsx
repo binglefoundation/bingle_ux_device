@@ -7,7 +7,7 @@ import DeleteAccountScreen, {
 import { AccountContext } from '../src/context/AccountContext';
 import { client } from '../src/api/client';
 
-// Delete my account (issue #45): typing the handle enables the button, and a
+// Delete my account (issue bingle_ux_rn#45): typing the handle enables the button, and a
 // successful delete returns the app to first run.
 
 jest.mock('react-native-safe-area-context', () => ({

@@ -36,7 +36,7 @@ describe('OnboardingController start', () => {
     expect(controller.getState()).toEqual({ screen: 'unavailable' });
   });
 
-  it('offers only restore without a platform (Android before #93) or a service', async () => {
+  it('offers only restore without a platform (Android before bingle_ux_rn#93) or a service', async () => {
     const noPlatform = makeController(makeFakes(), { platform: null });
     await noPlatform.start();
     expect(noPlatform.getState().screen).toBe('unavailable');
@@ -437,7 +437,7 @@ describe('OnboardingController network errors and resume', () => {
     });
   });
 
-  it('discards progress for an account that is not on the device, and starts at Welcome (#134)', async () => {
+  it('discards progress for an account that is not on the device, and starts at Welcome (bingle_ux_rn#134)', async () => {
     const fakes = makeFakes({
       address: NEW_ADDRESS,
       progress: {
@@ -786,7 +786,7 @@ describe('OnboardingController backup and restore', () => {
     expect(fakes.keySync.choose).not.toHaveBeenCalled();
   });
 
-  it('goes back to Welcome when the user keeps their synced key instead of creating an account (#179)', async () => {
+  it('goes back to Welcome when the user keeps their synced key instead of creating an account (bingle_ux_rn#179)', async () => {
     const fakes = makeFakes();
     const kept = new Error('The synced account key was kept');
     kept.name = 'ReplaceCancelled';
@@ -799,7 +799,7 @@ describe('OnboardingController backup and restore', () => {
     expect(controller.getState()).toEqual(welcome);
   });
 
-  it('stays on the restore screen when the user keeps their synced key (#179)', async () => {
+  it('stays on the restore screen when the user keeps their synced key (bingle_ux_rn#179)', async () => {
     const fakes = makeFakes({ storeInstall: true });
     const kept = new Error('The synced account key was kept');
     kept.name = 'ReplaceCancelled';

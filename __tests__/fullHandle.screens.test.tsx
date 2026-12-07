@@ -20,7 +20,7 @@ jest.mock('react-error-boundary', () => ({
 const LONG_HANDLE = 'very_long_user_handle_for_testing';
 const MY_HANDLE = 'another_very_long_user_handle';
 
-// Issue #42: each place that shows a handle does so through HandleText, which
+// Issue bingle_ux_rn#42: each place that shows a handle does so through HandleText, which
 // shows it in full rather than cutting it off.
 describe('full handles on screen', () => {
   beforeEach(() => {

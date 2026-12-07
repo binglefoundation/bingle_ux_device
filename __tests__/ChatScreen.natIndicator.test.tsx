@@ -15,7 +15,7 @@ jest.mock('react-error-boundary', () => ({
   useErrorBoundary: () => ({ showBoundary: mockShowBoundary }),
 }));
 
-// Issue #2: on a connectivity outage the backend reports NAT type "Unknown"
+// Issue bingle_ux_rn#2: on a connectivity outage the backend reports NAT type "Unknown"
 // (UDP STUN-blocked) and never emits an onListening(false), so the indicator
 // must be disambiguated via a reachability probe rather than sitting on the
 // ambiguous startup "Unknown" state.
@@ -72,7 +72,7 @@ describe('ChatScreen NAT indicator during an outage', () => {
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 
-  // Issue #204: on an IPv6-only (NAT64) network STUN can fail while the
+  // Issue bingle_ux_rn#204: on an IPv6-only (NAT64) network STUN can fail while the
   // Algorand node still answers; that is not an outage.
   it('keeps Unknown when the transport has no route but an Algorand read succeeded', async () => {
     jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');

@@ -1,4 +1,4 @@
-// The device lock and the sealed state file (issue #142): the key is wiped as
+// The device lock and the sealed state file (issue bingle_ux_rn#142): the key is wiped as
 // the device locks, and the unlock is passed on.
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';

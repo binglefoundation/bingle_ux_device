@@ -1,10 +1,10 @@
-// How the app's files are stored on the device (issues #37 and #143).
+// How the app's files are stored on the device (issues bingle_ux_rn#37 and bingle_ux_rn#143).
 //
-// - Protection class (#37): the state directory, and so every file created in
+// - Protection class (bingle_ux_rn#37): the state directory, and so every file created in
 //   it, gets `NSFileProtectionCompleteUntilFirstUserAuthentication`. The engine
 //   saves the state file by renaming a temp file over it, and the temp file
 //   takes the directory's class, so no per-save step is needed.
-// - Device backups (#143): the user chooses whether the state directory goes
+// - Device backups (bingle_ux_rn#143): the user chooses whether the state directory goes
 //   into iCloud and computer backups. The flag is set on the directory, which
 //   covers everything inside, renamed files included. New installs start
 //   device-only; installs that already had a state file keep backups on.

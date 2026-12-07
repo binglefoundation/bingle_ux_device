@@ -7,8 +7,8 @@
 // It carries build-time policy for the notify, store-and-forward and content
 // filter settings, plus deployment endpoints. For notify it is the single
 // source for both paths: the gateway URL + give-up flag threaded into the
-// native core at init (bingle_local's /alert, #11/#17) and the gateway URL +
-// APNs environment used by the RN /register call (#10).
+// native core at init (bingle_local's /alert, bingle_ux_rn#11/#17) and the gateway URL +
+// APNs environment used by the RN /register call (bingle_ux_rn#10).
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 
@@ -18,7 +18,7 @@ import RNFS from 'react-native-fs';
 export type ApnsEnv = 'sandbox' | 'production';
 
 /**
- * Build-time policy for a user-facing messaging toggle (issue #52). Applied over
+ * Build-time policy for a user-facing messaging toggle (issue bingle_ux_rn#52). Applied over
  * the user's persisted preference by src/api/messagingSettings.ts:
  *   On         — forced on,  control locked
  *   Off        — forced off, control locked
@@ -36,20 +36,20 @@ const VALID_POLICIES: ReadonlySet<string> = new Set([
 
 /**
  * Build-time visibility of a messaging control on the Settings screen (issue
- * #58). `hide` removes the control entirely: the policy value applies and any
+ * bingle_ux_rn#58). `hide` removes the control entirely: the policy value applies and any
  * saved user preference is ignored.
  */
 export type ControlVisibility = 'show' | 'hide';
 
 /**
- * How a new account is funded (issue #106): `prepaid` through app-store
+ * How a new account is funded (issue bingle_ux_rn#106): `prepaid` through app-store
  * registration (no Algo funding shown), or `selfFunded`
  * by the user topping up their own address (the generic flavour).
  */
 export type FundingMode = 'prepaid' | 'selfFunded';
 
 /**
- * Which IP families the native node uses (issue #208, bingle_rust #494):
+ * Which IP families the native node uses (issue bingle_ux_rn#208, bingle_rust #494):
  * `auto` is dual-stack, `v4` and `v6` restrict it to one family. Passed to the
  * engine as `BingleJsiConfig.ip_family`.
  */
@@ -61,11 +61,11 @@ export const isIpFamily = (value: unknown): value is IpFamily =>
   typeof value === 'string' && VALID_IP_FAMILIES.has(value);
 
 export interface ApplicationBuildConfig {
-  // Build-time funding mode (#106), from the flavour overlay.
+  // Build-time funding mode (bingle_ux_rn#106), from the flavour overlay.
   fundingMode: FundingMode;
   // Notify gateway base URL, or null to leave the nudge/registration dormant.
   notifyGatewayUrl: string | null;
-  // Whether this device registers for push (#225). Separate from sending alerts,
+  // Whether this device registers for push (bingle_ux_rn#225). Separate from sending alerts,
   // which needs only the gateway URL: receiving also needs the app's bundle ID and
   // Apple team to be ones the gateway pushes for.
   pushRegistration: boolean;
@@ -73,11 +73,11 @@ export interface ApplicationBuildConfig {
   // build's signing: sandbox when development-signed, production for the App
   // Store (scripts/select_network.sh).
   env: ApnsEnv;
-  // Build-time policy for the notify (give-up nudge) toggle (issue #52).
+  // Build-time policy for the notify (give-up nudge) toggle (issue bingle_ux_rn#52).
   notifyPolicy: MessagingPolicy;
-  // Build-time policy for the store-and-forward control (issue #52).
+  // Build-time policy for the store-and-forward control (issue bingle_ux_rn#52).
   storeAndForwardPolicy: MessagingPolicy;
-  // Whether the store-and-forward control is rendered at all (issue #58).
+  // Whether the store-and-forward control is rendered at all (issue bingle_ux_rn#58).
   storeAndForwardControl: ControlVisibility;
   // There is no Sidewinder endpoint here: the native core finds the Mailbox
   // node on-chain from the network's Bingle app id and reaches it over mutual
@@ -85,46 +85,46 @@ export interface ApplicationBuildConfig {
   // ignored.
   // Foreground Mailbox poll cadence in seconds; null uses the jsi default.
   storeAndForwardPollIntervalSecs: number | null;
-  // Build-time policy for the outbound content filter (issue #32, App Store
+  // Build-time policy for the outbound content filter (issue bingle_ux_rn#32, App Store
   // guideline 1.2). Off for builds that don't need it (e.g. EU-notarized).
   contentFilterPolicy: MessagingPolicy;
-  // Build-time policy for content reporting (issue #33, guideline 1.2). Read
+  // Build-time policy for content reporting (issue bingle_ux_rn#33, guideline 1.2). Read
   // as on/off only: On/DefaultOn enable it, Off/DefaultOff disable it; there is
   // no user toggle.
   reportingPolicy: MessagingPolicy;
   // The handle reports are sent to; null hides reporting.
   reportHandle: string | null;
-  // Build-time policy for requiring acceptance of the Terms of Use (issue #35).
+  // Build-time policy for requiring acceptance of the Terms of Use (issue bingle_ux_rn#35).
   // On/off only, like reportingPolicy.
   eulaPolicy: MessagingPolicy;
-  // Build-time policy for self-service blocking (issue #34). On/off only, like
+  // Build-time policy for self-service blocking (issue bingle_ux_rn#34). On/off only, like
   // reportingPolicy.
   localBlockPolicy: MessagingPolicy;
   // Build-time policy for the moderator blocklist (bingle_rust #95): when on,
   // the engine drops messages from a sender a moderator has blocked on chain
   // (the DApp's blocked_user bit). DefaultOn/DefaultOff let the user change it
-  // in Settings (issue #213), like contentFilterPolicy.
+  // in Settings (issue bingle_ux_rn#213), like contentFilterPolicy.
   globalBlockPolicy: MessagingPolicy;
   // The public Community Guidelines page, linked from About; null hides the
   // link. (The Terms of Use are bundled and shown in-app.)
   communityGuidelinesUrl: string | null;
-  // The flavour's iOS bundle ID (#111), sent as the APNs topic in /register so
+  // The flavour's iOS bundle ID (bingle_ux_rn#111), sent as the APNs topic in /register so
   // the gateway pushes to this app; null when the bundle has none.
   iosBundleId: string | null;
   // The registration service base URL for app-store
-  // onboarding (#89), including the stage; null leaves onboarding unavailable.
+  // onboarding (bingle_ux_rn#89), including the stage; null leaves onboarding unavailable.
   registrarUrl: string | null;
-  // The build number (#116; CFBundleVersion / Android versionCode) that
+  // The build number (bingle_ux_rn#116; CFBundleVersion / Android versionCode) that
   // scripts/select_network.sh writes; null when the bundle has none.
   buildNumber: number | null;
-  // The build's IP family (#208). With the control hidden it is the value the
+  // The build's IP family (bingle_ux_rn#208). With the control hidden it is the value the
   // engine uses; with it shown, the default for the user's choice. A build
   // with `v4` switches IPv6 off for everyone on it.
   ipFamily: IpFamily;
-  // Whether Settings shows the IP family control (#208). Hidden in an App
+  // Whether Settings shows the IP family control (bingle_ux_rn#208). Hidden in an App
   // Store build, which has no hidden features (guideline 2.5.19).
   ipFamilyControl: ControlVisibility;
-  // Whether the engine runs its IPv6 triangle test (#245, bingle_rust #587),
+  // Whether the engine runs its IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587),
   // which publishes a reachable IPv6 address as `endpoint6`. A developer rollout
   // switch per network, with no user setting.
   ipv6TriangleTest: boolean;

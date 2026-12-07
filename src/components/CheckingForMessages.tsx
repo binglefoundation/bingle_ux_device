@@ -22,7 +22,7 @@ const stepOf = (progress: MailboxCheckProgress | null | undefined): number => {
   return STEPS.indexOf(progress.stage);
 };
 
-/** The banner's text for a stage of the check (issue #174). */
+/** The banner's text for a stage of the check (issue bingle_ux_rn#174). */
 export const progressText = (
   progress: MailboxCheckProgress | null | undefined,
 ): string => {
@@ -46,12 +46,12 @@ export const progressText = (
 };
 
 /**
- * Affordance shown after a nudge tap while the engine session syncs (issue #12).
+ * Affordance shown after a nudge tap while the engine session syncs (issue bingle_ux_rn#12).
  * Deliberately content-free — it names no sender — matching the non-identifying
  * nudge. Rendered inline as a full-width strip (below the screen's status row,
  * above the message list), and tappable to dismiss. Its text and stepped bar
  * follow the Mailbox check's stage and count the messages received (issue
- * #174); there is no percentage, as nobody knows how many messages wait.
+ * bingle_ux_rn#174); there is no percentage, as nobody knows how many messages wait.
  */
 export const CheckingForMessages = ({
   visible,

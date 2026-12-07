@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 #
-# Draft release_notes/<version>.md with a Claude session (issue #175).
+# Draft release_notes/<version>.md with a Claude session (issue bingle_ux_rn#175).
 #
 # The file has a "What's New" section for the App Store version and a "What to
 # Test" section for TestFlight (see scripts/release_notes_lib.js). This script
@@ -16,6 +16,12 @@ set -euo pipefail
 #   - the bingle_rust commits between the v<since> and v<version> tags (the app
 #     version is the react-native-bingle-jsi version).
 #
+# In bingle_ux_device, whose history was rewritten from bingle_ux_rn, merges from
+# before publication read "Merge pull request bingle_ux_rn#N". This script only
+# gathers "Merge pull request #N", so it lists pull requests merged in the new
+# repository, from its first release on. For that first release, pass --since
+# with the last version released from bingle_ux_rn.
+#
 # Usage:
 #   bash scripts/release_notes.sh [<version>] [--since <version>] [--to <ref>]
 #                                 [--force] [--gather-only]
@@ -26,7 +32,7 @@ set -euo pipefail
 #   --since        the version testers last had; default: the version before
 #                  <version> in package.json's history
 #   --to           default: HEAD
-#   --notes-dir    where the notes file goes (#228); default: release_notes/
+#   --notes-dir    where the notes file goes (bingle_ux_rn#228); default: release_notes/
 #   --flavour      the app the notes are for, whose name is in its flavour.json: a
 #                  name under flavours/, or a directory's path, which contains a
 #                  "/" (not needed with --gather-only)

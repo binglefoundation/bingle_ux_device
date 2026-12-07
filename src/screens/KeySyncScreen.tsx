@@ -1,4 +1,4 @@
-// The iCloud Keychain choice at launch (issue #141), while none is recorded: after the update
+// The iCloud Keychain choice at launch (issue bingle_ux_rn#141), while none is recorded: after the update
 // moves an existing account key into the Keychain, or when the app was closed before the
 // onboarding choice. The key stays on this device until the user chooses.
 import React, { useState } from 'react';

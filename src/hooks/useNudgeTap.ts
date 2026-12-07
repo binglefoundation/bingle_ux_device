@@ -14,9 +14,9 @@ interface BingleApnsModule {
 
 /**
  * How long the affordance may stay up with no word from the engine (issue
- * #100): store-and-forward receive off, or an engine that never reports a
+ * bingle_ux_rn#100): store-and-forward receive off, or an engine that never reports a
  * check. Each progress event restarts it, and an `unreachable` stage adds its
- * retry delay, so a slow retry doesn't outlast the banner (issue #174).
+ * retry delay, so a slow retry doesn't outlast the banner (issue bingle_ux_rn#174).
  */
 export const CHECKING_FOR_MESSAGES_TIMEOUT_MS = 60000;
 
@@ -39,7 +39,7 @@ const advance = (
 
 /**
  * Drives the "checking for messages…" affordance when the user taps a
- * content-free nudge notification (type:"nudge", issue #12). iOS has already
+ * content-free nudge notification (type:"nudge", issue bingle_ux_rn#12). iOS has already
  * foregrounded the app by the time the `bingle:nudgeTap` event arrives; here we
  * drive the app's *existing* engine session to sync queued messages
  * (`client.foregrounding`, idempotent and the same hook the AppState → ACTIVE
@@ -47,8 +47,8 @@ const advance = (
  * window machinery — reuse only.
  *
  * While it is up, `mailboxCheck` follows the engine's `bingle:onMailboxProgress`
- * stages and counts the messages received (issue #174). The affordance clears
- * app-wide (issue #100) when the engine reports a finished Mailbox check
+ * stages and counts the messages received (issue bingle_ux_rn#174). The affordance clears
+ * app-wide (issue bingle_ux_rn#100) when the engine reports a finished Mailbox check
  * (`bingle:onMailboxChecked`), after {@link CHECKING_FOR_MESSAGES_TIMEOUT_MS}
  * with no engine event, or when the banner is tapped
  * (`dismissCheckingForMessages`). Until the engine reports progress, any
@@ -86,7 +86,7 @@ export function useNudgeTap(active: boolean): Nudge {
       setTapCount(count => count + 1);
       // Reuse the existing session: prompt the engine to refresh its relay
       // registration and read the Mailbox now, so queued messages arrive
-      // (the same best-effort hook the foreground lifecycle edge uses, #50).
+      // (the same best-effort hook the foreground lifecycle edge uses, bingle_ux_rn#50).
       client
         .foregrounding()
         .catch(error => console.info('nudge foregrounding failed:', error));

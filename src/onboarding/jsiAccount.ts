@@ -24,8 +24,8 @@ export class JsiOnboardingAccount implements OnboardingAccount {
     return status.address;
   }
 
-  // A generated keypair needs no funding or chain access (#344). Replacing a
-  // key synced through iCloud Keychain asks first (#179).
+  // A generated keypair needs no funding or chain access (bingle_rust #344). Replacing a
+  // key synced through iCloud Keychain asks first (bingle_ux_rn#179).
   async createAccount(): Promise<string> {
     await withSyncedKeyConsent(replace => client.generateKeypair(replace));
     const address = await this.currentAddress();

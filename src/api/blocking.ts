@@ -1,5 +1,5 @@
 /**
- * Self-service blocking (issue #34, App Store guideline 1.2).
+ * Self-service blocking (issue bingle_ux_rn#34, App Store guideline 1.2).
  *
  * Blocking is per device and keyed by the user's Algorand address. The engine
  * keeps the block in the identity state and drops the user's live and Mailbox

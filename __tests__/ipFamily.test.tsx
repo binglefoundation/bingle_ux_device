@@ -1,4 +1,4 @@
-// The IP family setting (issue #208): the build's ip_family / ip_family_control
+// The IP family setting (issue bingle_ux_rn#208): the build's ip_family / ip_family_control
 // applied over the user's per-network choice, the Settings "Network" section
 // that only builds with the control shown render, and the value the next start
 // passes to the engine as BingleJsiConfig.ip_family (bingle_rust #494).
@@ -149,7 +149,7 @@ const renderSettings = async () => {
   return { renderer, press, has, selected };
 };
 
-describe('IP family setting (issue #208)', () => {
+describe('IP family setting (issue bingle_ux_rn#208)', () => {
   beforeEach(() => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'info').mockImplementation(() => {});
@@ -240,7 +240,7 @@ describe('IP family setting (issue #208)', () => {
   });
 });
 
-// Issue #245: the build's ipv6_triangle_test reaches the engine as a boolean.
+// Issue bingle_ux_rn#245: the build's ipv6_triangle_test reaches the engine as a boolean.
 describe('IPv6 triangle test', () => {
   it.each([true, false])(
     'passes ipv6_triangle_test %p to the engine',

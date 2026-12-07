@@ -1,4 +1,4 @@
-// The outbound content filter (issue #32): obscenity-backed matching, the
+// The outbound content filter (issue bingle_ux_rn#32): obscenity-backed matching, the
 // bundled word-list adjustments, and the policy-driven enable/disable. See
 // src/api/contentFilter.ts.
 import * as messaging from '../src/api/messagingSettings';

@@ -1,7 +1,7 @@
-// A key an earlier install left in the Keychain (issue #141), found when there is no account:
+// A key an earlier install left in the Keychain (issue bingle_ux_rn#141), found when there is no account:
 // the app was reinstalled, or this is a new device with the key synced through iCloud Keychain.
 // Continuing uses it without the recovery phrase. Creating or restoring another account instead
-// asks before it replaces a synced key (#179, src/api/syncedKeyGuard.ts).
+// asks before it replaces a synced key (bingle_ux_rn#179, src/api/syncedKeyGuard.ts).
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
