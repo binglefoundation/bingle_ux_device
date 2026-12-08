@@ -30,5 +30,5 @@ Neither licence grants any right in a name or a trademark.
 
 - **The Bingle logo:** you may use it to show that your app works with the Bingle network. Don't use
   it in a way that suggests your app is made or endorsed by the Bingle Foundation.
-- **Bingler:** Bingler is a trademark of Creatotronik Ltd. No licence here covers the name. Don't
-  call an app built from this repository Bingler, or present it as Bingler.
+- **The app's name:** no licence here covers it.
+  Bingler is a trademark of Creatotronik Ltd: don't call an app built from this repository Bingler, or present it as Bingler.

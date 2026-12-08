@@ -162,7 +162,8 @@ describe('build flavour files', () => {
 
   // Issues bingle_ux_rn#230, bingle_ux_rn#231: a product's name is in its flavour, which is in its own
   // repository. The exceptions are this pattern, the README's statement of who
-  // provides the gateway, and the gateway's domain in the two environments.
+  // provides the gateway, the trademark statement in the README and in
+  // LICENSE-ASSETS.md, and the gateway's domain in the two environments.
   it('leave no product name in the repository', () => {
     const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
       encoding: 'utf8',
@@ -177,17 +178,22 @@ describe('build flavour files', () => {
     expect(files.length).toBeGreaterThan(100);
     const provider = 'a service provided by Creatotronik Ltd on an as-is basis';
     const gateway = domain => `"https://${domain}.bingler.creatotronik.com"`;
+    const trademark =
+      "Bingler is a trademark of Creatotronik Ltd: don't call an app built from this repository Bingler, or present it as Bingler.";
     const allowed = {
-      'README.md': provider,
-      'flavours/generic/environment_testnet.json': gateway('notify-testnet'),
-      'flavours/generic/environment_mainnet.json': gateway('notify'),
+      'README.md': [provider, trademark],
+      'LICENSE-ASSETS.md': [trademark],
+      'flavours/generic/environment_testnet.json': [gateway('notify-testnet')],
+      'flavours/generic/environment_mainnet.json': [gateway('notify')],
     };
     const content = name => {
       const text = readFileSync(join(ROOT, name), 'latin1');
-      return allowed[name] ? text.replace(allowed[name], '') : text;
+      return (allowed[name] ?? []).reduce((t, a) => t.replace(a, ''), text);
     };
-    for (const [name, text] of Object.entries(allowed)) {
-      expect(readFileSync(join(ROOT, name), 'latin1')).toContain(text);
+    for (const [name, texts] of Object.entries(allowed)) {
+      for (const text of texts) {
+        expect(readFileSync(join(ROOT, name), 'latin1')).toContain(text);
+      }
     }
     const named = files.filter(
       name => PRODUCT.test(name) || PRODUCT.test(content(name)),

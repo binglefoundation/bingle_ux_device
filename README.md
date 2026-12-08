@@ -392,8 +392,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, the checks a pull reque
 - **Code:** the MIT licence, in [LICENSE](LICENSE).
 - **The Bingle logo,** the mark on the app icon: © 2026 Bingle Foundation, under CC BY 4.0.
   [LICENSE-ASSETS.md](LICENSE-ASSETS.md) lists the files and the credit to give.
-- **Names:** neither licence grants rights in a name or trademark. Bingler is a trademark of
-  Creatotronik Ltd: don't call an app built from this repository Bingler, or present it as Bingler.
+- **Names:** neither licence grants rights in a name or trademark.
+  Bingler is a trademark of Creatotronik Ltd: don't call an app built from this repository Bingler, or present it as Bingler.
   You may use the Bingle logo to show your app works with the Bingle network, but not to suggest
   the Bingle Foundation made or endorses it.
 
