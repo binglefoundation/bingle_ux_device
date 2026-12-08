@@ -1,55 +1,27 @@
-# Project Guidelines
+# Project guidelines
 
-## Issue conventions
+The maintainers load a shared way of working for all Bingle repositories (issues, security bugs, worktrees and the pull request flow) from their own Claude settings. This file holds what is specific to this repository, including the code and test conventions every contributor follows (see also `CONTRIBUTING.md`). It wins where the two differ.
 
-- Provide acceptance criteria / deliverables.
-- Before the issue is ready to code, describe a solution.
+## Code and test conventions
+
+- Put jest tests in `__tests__/`, one `<name>.test.ts` or `.test.tsx` per module. The folder is flat: it doesn't mirror `src/`.
+- Keep state in a component, hook, context or class, not module-level mutable state, except in very special cases: ask first.
+- Check that a value that may be `undefined` or `null` is present before using it.
 - Don't link to or name private repositories or personal accounts in issues, PRs, code or docs.
-- When creating a sub-issue (child of an epic or parent issue), set its milestone to match the parent issue's milestone.
-
-## Test structure (rust)
-
-- Put Rust unit and integration tests in the `tests` directory, in a subfolder matching the `src` subfolder (e.g. tests for `src/api` go in `tests/api`).
-- Do not put tests inline with the code — keep them in the test tree (Java-style).
-- Mark all tests with `#[test]` and use a separate `#[cfg(...)]` attribute where needed so that IntelliJ can discover them.
-- Ensure all tests are referenced in `Cargo.toml`.
-
-## Code conventions (rust)
-
-- Do not use default values on traits outside test-only code. Defaults on traits may be used for testing, but must panic if called in non-test code.
-- All state should be in a struct, not global or thread-local, except in very special cases — ask before using global or thread-local storage.
-- Always validate that a call returning `Option` succeeds before using the value.
-
-## Code conventions (generic)
-
-- Do not prefix an in-use parameter name with `_` — that prefix signals an intentionally unused parameter.
-- Do not use Title Case in comments.
+- Don't prefix an in-use parameter name with `_`: that prefix marks a parameter as intentionally unused.
+- Don't use Title Case in comments.
 - Expand acronyms on first use in documents.
-- Shell commands in docs should be a single line to ease cut/paste/edit.
-- Any shell command you reference — in docs, chat, PRs, or issues — must be a single line with no backslash continuations, so it can be copied and pasted and run as-is.
+- Any shell command you write, in docs, PRs or issues, must be a single line with no backslash continuations, so it can be copied, pasted and run as-is.
 
 ## Worktrees
 
-- The repository root checkout holds the canonical branch for the repo (`deployed`, `staging`, or `master`) and must not be altered directly.
-- Do all development in a worktree — the worktree is the prime working checkout.
-- This repo's prime working checkout is `.claude/worktrees/staging`.
-- This repo's root checkout holds `deployed`: the commit of the latest MainNet App Store upload made from this repo. App Store builds are now made from the private overlay repository, which pins this one. Build the generic flavour from `.claude/worktrees/staging`.
-
-## Files
-
-- Create temp and output files (logs, etc.) in `tmp/` so they are gitignored.
+- The root checkout sits detached at `origin/staging`, because `staging`, the only long-lived branch, is checked out in the prime working checkout, `.claude/worktrees/staging`.
+- App Store builds are made from a separate overlay repository that pins a commit of this one. Build the generic flavour from `.claude/worktrees/staging`.
 
 ## Before creating a PR
 
 1. Run jest and verify all unit tests pass with no warnings.
 2. Ensure `scripts/run_quality_checks.sh --strict` passes.
-3. If it leaves a check that needs a released build, add it to `POST_RELEASE_CHECKS.md`.
+3. If the PR leaves a check that needs a released build, add it to `POST_RELEASE_CHECKS.md`.
 
-Skip both for a doc-only PR, one that changes only Markdown (`*.md`) files: jest doesn't read them, and the quality checks don't cover them.
-
-## Git notes
-- Make all changes through the branch -> PR -> review -> merge workflow. You can land directly on a PR when you don't need input before it.
-- *While still modifying a PR*, and if it is incomplete (doesn't yet meet requirements) keep it in draft.
-- When the PR is complete and meets all requirements, mark it ready for review/merge.
-- Any PR that is not a draft must target the repository's default branch. Keep stacked work in draft with its feature-branch base until that base merges, then retarget the PR to the default branch and mark it ready. A ready PR based on another feature branch merges into that branch — not the default branch — so the work shows as merged on GitHub yet silently never reaches it. Continuous integration can enforce this with a default-branch check.
-- Try to keep the IDE on the working branch, unless for instance you are using an agent in another worktree. Return to staging when the PR is merged and you are idle.
+Skip the first two for a doc-only PR, one that changes only Markdown (`*.md`) files: jest doesn't read them, and the quality checks don't cover them.
