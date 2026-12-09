@@ -14,6 +14,17 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #26 the engine is told about a Wi-Fi address change
+
+- **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's 0.4.1 device checks (#624, #625, #626), on the same build.
+- **Needs:** a TestNet Debug build on an iPhone, run from Xcode, since the engine's `info` lines appear only in a Debug build's log; a dual-stack Wi-Fi network; a Mac sharing a NAT64 network (Internet Sharing with "Create NAT64 Network").
+- **Steps:**
+  1. Start the app signed in on the dual-stack Wi-Fi and wait until it shows it is connected.
+  2. In the iPhone's Wi-Fi settings, set IPv4 to a manual address with no router, and save.
+  3. Set IPv4 back to automatic (DHCP).
+  4. Join the Mac's NAT64 share, then rejoin the dual-stack Wi-Fi, without turning Wi-Fi off.
+- **Passes when:** steps 2, 3 and both switches in step 4 each log `Network may have changed (...); telling the engine` (`wifi address changed`, unless the connection type changed), followed by the engine's `[Engine::network_change] rediscovering NAT64 and re-resolving STUN servers`, and no address appears in the app's own line.
+
 ### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
 - **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.

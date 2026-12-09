@@ -2,7 +2,8 @@
  * @format
  */
 // Telling the engine about network changes (bingle_ux_rn#211): a connection type change, a
-// reconnect, the skipped first event, and the 30 s foreground threshold.
+// reconnect, a Wi-Fi address or subnet change (#26), the skipped first event, and the 30 s
+// foreground threshold.
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
@@ -56,8 +57,16 @@ const render = async (active = true) => {
   return renderer!;
 };
 
-const network = (type: string, isConnected: boolean | null = true) =>
-  netInfoListener({ type, isConnected });
+const network = (
+  type: string,
+  isConnected: boolean | null = true,
+  details: object | null = null,
+) => netInfoListener({ type, isConnected, details });
+
+const wifi = (
+  ipAddress: string | null,
+  subnet: string | null = '255.255.255.0',
+) => network('wifi', true, { ipAddress, subnet, ssid: null, bssid: null });
 
 describe('network events', () => {
   it('skips the first event, which is the state at subscription', async () => {
@@ -102,6 +111,77 @@ describe('network events', () => {
     network('wifi');
     network('cellular', null);
     expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Wi-Fi address changes (#26)', () => {
+  it('tells the engine once when only the address changes, as in a Wi-Fi to Wi-Fi switch', async () => {
+    await render();
+    wifi('192.168.64.2');
+    wifi('192.168.1.20');
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (wifi address changed); telling the engine',
+    );
+  });
+
+  it('tells the engine once when an IPv4 address appears on the same Wi-Fi', async () => {
+    await render();
+    wifi(null, null);
+    wifi('192.168.1.20');
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the engine once when the IPv4 address disappears from the same Wi-Fi', async () => {
+    await render();
+    wifi('192.168.1.20');
+    wifi(null, null);
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the engine once when only the subnet changes', async () => {
+    await render();
+    wifi('10.0.0.5', '255.255.255.0');
+    wifi('10.0.0.5', '255.255.0.0');
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when the details repeat unchanged', async () => {
+    await render();
+    wifi('192.168.1.20');
+    wifi('192.168.1.20');
+    wifi('192.168.1.20');
+    expect(networkChange).not.toHaveBeenCalled();
+  });
+
+  it('tells the engine once when Wi-Fi reconnects with a new address', async () => {
+    await render();
+    wifi('192.168.1.20');
+    network('wifi', false);
+    wifi('192.168.64.2');
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('compares the address on Ethernet too', async () => {
+    await render();
+    network('ethernet', true, { ipAddress: '10.0.0.5', subnet: '255.0.0.0' });
+    network('ethernet', true, { ipAddress: '10.0.0.6', subnet: '255.0.0.0' });
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores changed cellular details', async () => {
+    await render();
+    network('cellular', true, { cellularGeneration: '4g', carrier: 'A' });
+    network('cellular', true, { cellularGeneration: '5g', carrier: 'A' });
+    expect(networkChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps addresses out of the log', async () => {
+    await render();
+    wifi('192.168.64.2');
+    wifi('192.168.1.20');
+    const logged = (console.log as jest.Mock).mock.calls.flat().join(' ');
+    expect(logged).not.toContain('192.168');
   });
 });
 
