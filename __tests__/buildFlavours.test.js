@@ -73,13 +73,12 @@ describe('build flavour files', () => {
     expect(generic.ip_family_control).toBe('show');
   });
 
-  // Issue bingle_ux_rn#245: the IPv6 triangle test runs on TestNet only, until the MainNet
-  // relays publish IPv6 addresses (bingle_rust #587).
-  it('turn the IPv6 triangle test on for generic TestNet builds only', () => {
-    expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
-      'ipv6_triangle_test',
-      true,
-    );
+  // Issue #20: the generic flavour leaves the IPv6 triangle test to the engine's
+  // default, which is on since react-native-bingle-jsi 0.4.1 (bingle_rust #587).
+  it("leave the IPv6 triangle test to the engine's default in generic builds", () => {
+    expect(
+      read('flavours/generic/environment_testnet.json'),
+    ).not.toHaveProperty('ipv6_triangle_test');
     expect(
       read('flavours/generic/environment_mainnet.json'),
     ).not.toHaveProperty('ipv6_triangle_test');

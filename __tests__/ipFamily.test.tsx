@@ -240,9 +240,10 @@ describe('IP family setting (issue bingle_ux_rn#208)', () => {
   });
 });
 
-// Issue bingle_ux_rn#245: the build's ipv6_triangle_test reaches the engine as a boolean.
+// Issue bingle_ux_rn#245 and #20: the build's ipv6_triangle_test reaches the engine, and
+// null leaves the engine's default.
 describe('IPv6 triangle test', () => {
-  it.each([true, false])(
+  it.each([true, false, null])(
     'passes ipv6_triangle_test %p to the engine',
     async value => {
       const { client, initBingleJsi } = start(new Map(), {

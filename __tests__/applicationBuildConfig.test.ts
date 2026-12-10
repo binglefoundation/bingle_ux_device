@@ -62,7 +62,7 @@ describe('application build config loader', () => {
       buildNumber: 274,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
   });
 
@@ -132,7 +132,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
   });
 
@@ -169,7 +169,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
 
     const bogus = setup({
@@ -188,7 +188,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
 
     const off = setup({
@@ -226,7 +226,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
   });
 
@@ -258,7 +258,7 @@ describe('application build config loader', () => {
       buildNumber: null,
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
   });
   it.each([['274'], [0], [-3], [2.5], [null]])(
@@ -331,7 +331,7 @@ describe('application build config loader', () => {
     await expect(loadApplicationBuildConfig()).resolves.toMatchObject({
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
-      ipv6TriangleTest: false,
+      ipv6TriangleTest: null,
     });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -352,7 +352,7 @@ describe('application build config loader', () => {
     },
   );
 
-  // Issue bingle_ux_rn#245: the engine's IPv6 triangle test, switched on per network.
+  // Issue bingle_ux_rn#245 and #20: the engine's IPv6 triangle test, overridable per network.
   it.each([true, false])('accepts an ipv6_triangle_test of %p', async value => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { loadApplicationBuildConfig } = setup({
@@ -363,24 +363,27 @@ describe('application build config loader', () => {
     warn.mockRestore();
   });
 
-  it('leaves the IPv6 triangle test off, without a warning, when the key is absent', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const { loadApplicationBuildConfig } = setup({
-      readFile: async () => JSON.stringify({}),
-    });
-    expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBe(false);
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
-  });
+  it.each([[{}], [{ ipv6_triangle_test: null }]])(
+    "leaves the engine's default, without a warning, for %p",
+    async content => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify(content),
+      });
+      expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
 
-  it.each([['true'], [1], [null], [{}]])(
-    'leaves the IPv6 triangle test off with a warning for %p',
+  it.each([['true'], ['false'], [1], [{}]])(
+    "leaves the engine's default with a warning for %p",
     async value => {
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
       const { loadApplicationBuildConfig } = setup({
         readFile: async () => JSON.stringify({ ipv6_triangle_test: value }),
       });
-      expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBe(false);
+      expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBeNull();
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('ipv6_triangle_test'),
       );
