@@ -793,8 +793,8 @@ async function _initialize() {
     // engine builds the blocklist and setGlobalBlock can switch it (bingle_ux_rn#213).
     enable_global_block: messaging.globalBlock.value,
     ip_family: ipFamily.value,
-    // The IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587): on per network, from the
-    // environment file. Always a boolean, so the engine never guesses.
+    // The IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587): null leaves the engine's
+    // default (on); an environment file's true or false overrides it.
     ipv6_triangle_test: ipv6TriangleTest,
   } as BingleJsiConfig;
 

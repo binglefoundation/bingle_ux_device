@@ -125,9 +125,10 @@ export interface ApplicationBuildConfig {
   // Store build, which has no hidden features (guideline 2.5.19).
   ipFamilyControl: ControlVisibility;
   // Whether the engine runs its IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587),
-  // which publishes a reachable IPv6 address as `endpoint6`. A developer rollout
-  // switch per network, with no user setting.
-  ipv6TriangleTest: boolean;
+  // which publishes a reachable IPv6 address as `endpoint6`. null leaves the
+  // engine's default, which is on since react-native-bingle-jsi 0.4.1; true or
+  // false overrides it for builds on that network. There is no user setting.
+  ipv6TriangleTest: boolean | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -156,7 +157,7 @@ const DORMANT: ApplicationBuildConfig = {
   buildNumber: null,
   ipFamily: 'auto',
   ipFamilyControl: 'hide',
-  ipv6TriangleTest: false,
+  ipv6TriangleTest: null,
 };
 
 function parsePolicy(
@@ -189,18 +190,19 @@ function parseIpFamily(value: unknown): IpFamily {
   return 'auto';
 }
 
-// An absent ipv6_triangle_test is off; anything but a boolean is too, with a
-// warning, so a quoted "true" doesn't look like it switched the test on.
-function parseIpv6TriangleTest(value: unknown): boolean {
+// An absent or null ipv6_triangle_test leaves the engine's default (bingle_rust
+// #587). Anything else but a boolean does too, with a warning, so a quoted
+// "false" doesn't look like it switched the test off.
+function parseIpv6TriangleTest(value: unknown): boolean | null {
   if (typeof value === 'boolean') {
     return value;
   }
-  if (value !== undefined) {
+  if (value !== undefined && value !== null) {
     console.warn(
-      `ipv6_triangle_test ${JSON.stringify(value)} in the build config is not true or false; leaving the test off.`,
+      `ipv6_triangle_test ${JSON.stringify(value)} in the build config is not true or false; leaving the engine's default.`,
     );
   }
-  return false;
+  return null;
 }
 
 let cached: ApplicationBuildConfig | null = null;
