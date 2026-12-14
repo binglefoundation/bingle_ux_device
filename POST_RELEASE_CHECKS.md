@@ -37,6 +37,18 @@ Checks that need a released build: a production-signed app on a real device. Con
   - in step 1, the Xcode console shows no `Saving state to` lines, apart from one when the message's status changes;
   - in step 3 the message appears, and the conversation shows no unread count when you go back to the list.
 
+### #31 a TestNet build registers over the IP family with the best connectivity
+
+- **Merged in:** the PR for #31; `react-native-bingle-jsi` 0.4.2 has the engine side (binglefoundation/bingle_rust#664). This is the app step (d2) of the 0.4.2 device checks for binglefoundation/bingle_rust#601. Run it on the same TestNet Debug build as #26, before its network changes. Part of #31.
+- **Needs:** a TestNet Debug build from the generic flavour, whose `environment_testnet.json` sets `"best_ip_family": true`, on an iPhone run from Xcode, since the engine's `info` lines appear only in a Debug build's log; a dual-stack Wi-Fi network (IPv4 behind a NAT, native IPv6); a second TestNet account to message. MainNet builds leave the key out, which jest checks, so they need no device step.
+- **Steps:**
+  1. On the dual-stack Wi-Fi, open the app signed in and wait until it shows it is connected.
+  2. Search the log for `best IP family`, `ip_family_in_use` and `keep-alive to relay`.
+  3. Leave the app in the foreground, idle, for three minutes, then send it a message from the second account.
+- **Passes when:**
+  - the TestNet build logs `best IP family for the relay registration is V6`, then `ip_family_in_use=V6` with the IPv4 NAT type it found, and `keep-alive to relay … every 20s`;
+  - the message in step 3 arrives at once.
+
 ### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
 - **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.

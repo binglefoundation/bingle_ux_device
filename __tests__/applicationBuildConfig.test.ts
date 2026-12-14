@@ -63,6 +63,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
   });
 
@@ -133,6 +134,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
   });
 
@@ -170,6 +172,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
 
     const bogus = setup({
@@ -189,6 +192,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
 
     const off = setup({
@@ -227,6 +231,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
   });
 
@@ -259,6 +264,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
   });
   it.each([['274'], [0], [-3], [2.5], [null]])(
@@ -332,6 +338,7 @@ describe('application build config loader', () => {
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
+      bestIpFamily: null,
     });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -386,6 +393,47 @@ describe('application build config loader', () => {
       expect((await loadApplicationBuildConfig()).ipv6TriangleTest).toBeNull();
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('ipv6_triangle_test'),
+      );
+      warn.mockRestore();
+    },
+  );
+
+  // Issue #31: registering over the IP family with the best connectivity
+  // (bingle_rust #601), overridable per network. A missing key must reach the
+  // engine as null, never false, so the engine's default applies once it flips.
+  it.each([true, false])('accepts a best_ip_family of %p', async value => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({ best_ip_family: value }),
+    });
+    expect((await loadApplicationBuildConfig()).bestIpFamily).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each([[{}], [{ best_ip_family: null }]])(
+    "leaves the engine's best IP family default, without a warning, for %p",
+    async content => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify(content),
+      });
+      expect((await loadApplicationBuildConfig()).bestIpFamily).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
+
+  it.each([['true'], ['false'], [1], [0], [{}]])(
+    "leaves the engine's best IP family default with a warning for %p",
+    async value => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ best_ip_family: value }),
+      });
+      expect((await loadApplicationBuildConfig()).bestIpFamily).toBeNull();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('best_ip_family'),
       );
       warn.mockRestore();
     },

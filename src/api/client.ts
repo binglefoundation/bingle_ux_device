@@ -775,7 +775,7 @@ async function _initialize() {
   // the user's saved choice where the build shows the control. After
   // prepareDeviceStorage, since the choice is kept in device_only/.
   const ipFamily = await getEffectiveIpFamily(selectedNetwork);
-  const { ipv6TriangleTest } = await loadApplicationBuildConfig();
+  const { ipv6TriangleTest, bestIpFamily } = await loadApplicationBuildConfig();
 
   const config: BingleJsiConfig = {
     ...defaultConfig,
@@ -796,6 +796,10 @@ async function _initialize() {
     // The IPv6 triangle test (bingle_ux_rn#245, bingle_rust #587): null leaves the engine's
     // default (on); an environment file's true or false overrides it.
     ipv6_triangle_test: ipv6TriangleTest,
+    // Registering over the IP family with the best connectivity (#31, bingle_rust #601):
+    // null leaves the engine's default (off in 0.4.2); an environment file's true or
+    // false overrides it.
+    best_ip_family: bestIpFamily,
   } as BingleJsiConfig;
 
   // Forward backend log messages to the JS console via native events. Once per

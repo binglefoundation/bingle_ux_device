@@ -129,6 +129,12 @@ export interface ApplicationBuildConfig {
   // engine's default, which is on since react-native-bingle-jsi 0.4.1; true or
   // false overrides it for builds on that network. There is no user setting.
   ipv6TriangleTest: boolean | null;
+  // Whether the engine ranks IPv4 and IPv6 and registers with its relay over the
+  // family with the best connectivity (#31, bingle_rust #601). null leaves the
+  // engine's default, which is off in react-native-bingle-jsi 0.4.2 until it has
+  // been verified on TestNet; true or false overrides it for builds on that
+  // network. There is no user setting.
+  bestIpFamily: boolean | null;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -158,6 +164,7 @@ const DORMANT: ApplicationBuildConfig = {
   ipFamily: 'auto',
   ipFamilyControl: 'hide',
   ipv6TriangleTest: null,
+  bestIpFamily: null,
 };
 
 function parsePolicy(
@@ -190,16 +197,19 @@ function parseIpFamily(value: unknown): IpFamily {
   return 'auto';
 }
 
-// An absent or null ipv6_triangle_test leaves the engine's default (bingle_rust
-// #587). Anything else but a boolean does too, with a warning, so a quoted
-// "false" doesn't look like it switched the test off.
-function parseIpv6TriangleTest(value: unknown): boolean | null {
+// An engine option that the build may override per network, such as
+// ipv6_triangle_test (bingle_rust #587) or best_ip_family (bingle_rust #601).
+// An absent or null key leaves the engine's default, never false, so a build
+// without the key follows the engine when its default changes. Anything else
+// but a boolean leaves the default too, with a warning, so a quoted "false"
+// doesn't look like it switched the option off.
+function parseEngineOverride(key: string, value: unknown): boolean | null {
   if (typeof value === 'boolean') {
     return value;
   }
   if (value !== undefined && value !== null) {
     console.warn(
-      `ipv6_triangle_test ${JSON.stringify(value)} in the build config is not true or false; leaving the engine's default.`,
+      `${key} ${JSON.stringify(value)} in the build config is not true or false; leaving the engine's default.`,
     );
   }
   return null;
@@ -255,6 +265,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ip_family?: unknown;
       ip_family_control?: unknown;
       ipv6_triangle_test?: unknown;
+      best_ip_family?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -299,7 +310,14 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ipFamily: parseIpFamily(parsed.ip_family),
       // Anything but an explicit show is hidden (fail closed, guideline 2.5.19).
       ipFamilyControl: parsed.ip_family_control === 'show' ? 'show' : 'hide',
-      ipv6TriangleTest: parseIpv6TriangleTest(parsed.ipv6_triangle_test),
+      ipv6TriangleTest: parseEngineOverride(
+        'ipv6_triangle_test',
+        parsed.ipv6_triangle_test,
+      ),
+      bestIpFamily: parseEngineOverride(
+        'best_ip_family',
+        parsed.best_ip_family,
+      ),
     };
   } catch (e) {
     console.warn(

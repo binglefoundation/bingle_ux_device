@@ -34,6 +34,7 @@ const buildConfig = (
   ipFamily: 'auto',
   ipFamilyControl: 'hide',
   ipv6TriangleTest: false,
+  bestIpFamily: null,
   ...over,
 });
 

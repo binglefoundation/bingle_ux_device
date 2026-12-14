@@ -85,6 +85,19 @@ describe('build flavour files', () => {
     expect(generic).not.toHaveProperty('ipv6_triangle_test');
   });
 
+  // Issue #31: TestNet builds register over the IP family with the best connectivity
+  // (bingle_rust #601) while it is verified; MainNet builds leave the engine's default.
+  it('turn the best IP family on for generic TestNet builds only', () => {
+    expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
+      'best_ip_family',
+      true,
+    );
+    expect(
+      read('flavours/generic/environment_mainnet.json'),
+    ).not.toHaveProperty('best_ip_family');
+    expect(generic).not.toHaveProperty('best_ip_family');
+  });
+
   it('give the generic flavour the network terms, which name no product', () => {
     const terms = read('flavours/generic/terms.json');
     expect(terms.id).toBe('bingle_network');

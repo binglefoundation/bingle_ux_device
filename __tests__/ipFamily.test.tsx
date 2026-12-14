@@ -75,6 +75,7 @@ const start = (
         registrarUrl: null,
         buildNumber: null,
         ipv6TriangleTest: false,
+        bestIpFamily: null,
         ...build,
       })),
     };
@@ -253,6 +254,47 @@ describe('IPv6 triangle test', () => {
       });
       await client.getNatType();
       expect(initBingleJsi.mock.calls[0][0].ipv6_triangle_test).toBe(value);
+    },
+  );
+});
+
+// Issue #31: the build's best_ip_family reaches the engine, and null leaves the
+// engine's default (bingle_rust #601).
+describe('best IP family', () => {
+  it.each([true, false, null])(
+    'passes best_ip_family %p to the engine',
+    async value => {
+      const { client, initBingleJsi } = start(new Map(), {
+        ipFamily: 'auto',
+        ipFamilyControl: 'hide',
+        bestIpFamily: value,
+      });
+      await client.getNatType();
+      expect(initBingleJsi.mock.calls[0][0].best_ip_family).toBe(value);
+    },
+  );
+
+  // From the bundled file through the real loader, so a missing key can't
+  // become false on the way to the engine.
+  it.each([
+    [{}, null],
+    [{ best_ip_family: null }, null],
+    [{ best_ip_family: true }, true],
+  ])(
+    'passes the bundled config %p to the engine as %p',
+    async (content, expected) => {
+      jest.resetModules();
+      const files: Files = new Map([
+        ['/bundle/nodely_node.json', JSON.stringify({ network: 'testnet' })],
+        ['/bundle/application_build_config.json', JSON.stringify(content)],
+      ]);
+      jest.doMock('react-native-fs', () => inMemoryFs(files));
+      jest.dontMock('../src/api/applicationBuildConfig');
+      const { initBingleJsi } = require('react-native-bingle-jsi');
+      const { client } = require('../src/api/client');
+      await client.getNatType();
+      expect(initBingleJsi).toHaveBeenCalledTimes(1);
+      expect(initBingleJsi.mock.calls[0][0].best_ip_family).toBe(expected);
     },
   );
 });
