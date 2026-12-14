@@ -95,6 +95,19 @@ type MetadataPopoverState = {
 // How long Send waits for the composer to blur before sending what it has.
 const BLUR_WAIT_MS = 300;
 
+// Whether two message lists hold the same messages with the same fields. A
+// message's fields are all primitive values, so a shallow compare suffices.
+const sameMessages = (a: Message[], b: Message[]) =>
+  a.length === b.length &&
+  a.every((message, i) => {
+    const other = b[i];
+    const keys = Object.keys(message) as (keyof Message)[];
+    return (
+      keys.length === Object.keys(other).length &&
+      keys.every(key => message[key] === other[key])
+    );
+  });
+
 // A reachability probe, where a rejection counts as unreachable.
 const probe = async (check: () => Promise<boolean>) => {
   try {
@@ -158,7 +171,11 @@ const ChatScreen = ({ route, navigation }: any) => {
         client.getNatType(),
         client.getNetwork(),
       ]);
-      setMessages(messagesData);
+      // Keep the same list when nothing in it changed, so a poll for a pending
+      // message doesn't re-render the screen or mark it read again (issue #30).
+      setMessages(current =>
+        sameMessages(current, messagesData) ? current : messagesData,
+      );
       setNetwork(networkData);
 
       // getNatType() reports "Unknown" both at cold start and while UDP is
@@ -205,9 +222,20 @@ const ChatScreen = ({ route, navigation }: any) => {
       .catch(error => console.info('Failed to mark conversation read:', error));
   }, [handle, navigation]);
 
+  // The received messages, so the effect below runs when one arrives, not when
+  // a sent message's status changes.
+  const receivedIds = useMemo(
+    () =>
+      messages
+        .filter(m => m.sender !== 'me')
+        .map(m => m.id)
+        .join('\n'),
+    [messages],
+  );
+
   useEffect(() => {
     markRead();
-  }, [messages, markRead]);
+  }, [receivedIds, markRead]);
 
   useEffect(() => {
     const appStateSubscription = AppState.addEventListener(

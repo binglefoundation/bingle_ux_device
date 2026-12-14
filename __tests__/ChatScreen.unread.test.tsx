@@ -25,7 +25,7 @@ describe('ChatScreen marks the conversation read', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
-    // A fresh array each load, as the client returns, so the screen re-renders.
+    // A fresh array each load, as the client returns.
     jest.spyOn(client, 'getMessages').mockImplementation(async () => []);
     jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
@@ -74,7 +74,22 @@ describe('ChatScreen marks the conversation read', () => {
     const testRenderer = await renderChat();
     expect(client.markConversationRead).toHaveBeenCalledWith('bob');
 
+    // A reload that finds nothing new doesn't mark it read again (issue #30).
     (client.markConversationRead as jest.Mock).mockClear();
+    await ReactTestRenderer.act(async () => {
+      DeviceEventEmitter.emit('bingle:onMessage');
+    });
+    expect(client.markConversationRead).not.toHaveBeenCalled();
+
+    (client.getMessages as jest.Mock).mockImplementation(async () => [
+      {
+        id: 'b1',
+        text: 'hi',
+        sender: 'bob',
+        sentAt: '2026-12-14T10:00:00.000Z',
+        deliveredAt: '2026-12-14T10:00:01.000Z',
+      },
+    ]);
     await ReactTestRenderer.act(async () => {
       DeviceEventEmitter.emit('bingle:onMessage');
     });
@@ -111,5 +126,122 @@ describe('ChatScreen marks the conversation read', () => {
     });
     expect(client.markConversationRead).not.toHaveBeenCalled();
     ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+});
+
+// While a message is pending the screen reloads every 2 seconds. Each app
+// record save rewrites the engine's whole state file, so a reload that finds
+// nothing new must not save (issue #30). This runs the real client over the
+// mocked engine.
+describe('ChatScreen polling a pending message', () => {
+  const { BingleJsi } = jest.requireMock('react-native-bingle-jsi');
+  const POLL_MS = 2000;
+
+  const received = (id: string, at: number) => ({
+    id,
+    sender_handle: 'bob',
+    recipient_handles: ['mock-handle'],
+    timestamp: at,
+    text: 'hi',
+  });
+  const pending = (progress: number, at: number) => ({
+    id: 'm1',
+    sender_handle: 'mock-handle',
+    recipient_handles: ['bob'],
+    timestamp: at,
+    text: 'are you there?',
+    progress,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
+    jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
+    jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
+    jest
+      .spyOn(report, 'getReportingConfig')
+      .mockResolvedValue({ enabled: false, reportHandle: null });
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() } as any);
+    AppState.currentState = 'active';
+    // The conversation was last read before bob's message arrived.
+    BingleJsi.appRecord.mockImplementation(async (name: string) =>
+      name === 'read_state'
+        ? JSON.stringify({ since: 1000, lastRead: {} })
+        : null,
+    );
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const readStateSaves = () =>
+    BingleJsi.setAppRecord.mock.calls.filter(
+      ([name]: [string]) => name === 'read_state',
+    ).length;
+
+  const tick = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      await ReactTestRenderer.act(async () => {
+        await jest.advanceTimersByTimeAsync(POLL_MS);
+      });
+    }
+  };
+
+  it('saves the state only when a message arrives, not on every poll', async () => {
+    const bobMessage = received('b1', Date.now() - 60_000);
+    const sentAt = Date.now() - 30_000;
+    let progress = 0.25;
+    BingleJsi.getMessages.mockImplementation(async () => [
+      bobMessage,
+      pending(progress, sentAt),
+    ]);
+    const navigation = {
+      goBack: jest.fn(),
+      navigate: jest.fn(),
+      isFocused: jest.fn(() => true),
+      addListener: jest.fn(() => jest.fn()),
+    };
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(
+        <ChatScreen
+          route={{ params: { handle: 'bob', name: 'Bob' } }}
+          navigation={navigation}
+        />,
+      );
+    });
+    await tick(1);
+    // Opening marks bob's message read.
+    expect(readStateSaves()).toBe(1);
+    const getMessagesCalls = BingleJsi.getMessages.mock.calls.length;
+
+    // The pending message keeps the poll running, but nothing changes.
+    await tick(5);
+    expect(BingleJsi.getMessages.mock.calls.length).toBeGreaterThanOrEqual(
+      getMessagesCalls + 5,
+    );
+    expect(readStateSaves()).toBe(1);
+
+    // Its progress still reaches the screen, without a save.
+    progress = 0.5;
+    await tick(2);
+    expect(readStateSaves()).toBe(1);
+
+    // A new message from bob is marked read, once.
+    const newer = received('b2', Date.now());
+    BingleJsi.getMessages.mockImplementation(async () => [
+      bobMessage,
+      newer,
+      pending(progress, sentAt),
+    ]);
+    await tick(3);
+    expect(readStateSaves()).toBe(2);
+
+    ReactTestRenderer.act(() => testRenderer!.unmount());
   });
 });

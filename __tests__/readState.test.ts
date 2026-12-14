@@ -77,7 +77,7 @@ describe('ReadStateStore', () => {
     let now = 2000;
     await storeAt(() => now).get();
     now = 3000;
-    await storeAt(() => now).markRead('bob');
+    expect(await storeAt(() => now).markRead('bob', 2500)).toBe(true);
 
     now = 9000;
     const restarted = await storeAt(() => now).get();
@@ -88,9 +88,37 @@ describe('ReadStateStore', () => {
     installRecords({
       read_state: JSON.stringify({ since: 1000, lastRead: { bob: 5000 } }),
     });
-    await storeAt(() => 4000).markRead('bob');
+    await storeAt(() => 4000).markRead('bob', 5500);
 
     expect((await storeAt(() => 4000).get()).lastRead.bob).toBe(5000);
+  });
+
+  // Each save rewrites the engine's whole state file (issue #30).
+  it('saves only when the conversation has a message newer than it was read', async () => {
+    installRecords({
+      read_state: JSON.stringify({ since: 1000, lastRead: { bob: 5000 } }),
+    });
+    let now = 6000;
+    const store = storeAt(() => now);
+
+    expect(await store.markRead('bob', 5500)).toBe(true);
+    now = 8000;
+    expect(await store.markRead('bob', 5500)).toBe(false);
+    expect(await store.markRead('bob', 6000)).toBe(false);
+    expect(records.setAppRecord).toHaveBeenCalledTimes(1);
+    expect((await store.get()).lastRead.bob).toBe(6000);
+
+    // A message arriving since then is new again.
+    expect(await store.markRead('bob', 7000)).toBe(true);
+    expect(records.setAppRecord).toHaveBeenCalledTimes(2);
+    expect((await store.get()).lastRead.bob).toBe(8000);
+  });
+
+  it('saves nothing for a conversation with no received message', async () => {
+    installRecords({ read_state: JSON.stringify({ since: 1, lastRead: {} }) });
+
+    expect(await storeAt(() => 2000).markRead('carol', null)).toBe(false);
+    expect(records.setAppRecord).not.toHaveBeenCalled();
   });
 
   it('drops malformed entries and starts afresh from a corrupt record', async () => {

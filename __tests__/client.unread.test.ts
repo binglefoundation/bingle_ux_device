@@ -114,4 +114,36 @@ describe('client unread counts', () => {
     expect(await client.getUnreadTotal()).toBe(1);
     subscription.remove();
   });
+
+  // Each app record save rewrites the engine's whole state file (issue #30).
+  it('marking a read conversation read again saves and announces nothing', async () => {
+    const { client, clientModule, DeviceEventEmitter } = loadClient({
+      since: READ_SINCE,
+      lastRead: { bob: BOB_READ },
+    });
+    const { BingleJsi } = require('react-native-bingle-jsi');
+    const readStateSaves = () =>
+      (BingleJsi.setAppRecord as jest.Mock).mock.calls.filter(
+        ([name]) => name === 'read_state',
+      ).length;
+    const listener = jest.fn();
+    const subscription = DeviceEventEmitter.addListener(
+      clientModule.READ_STATE_CHANGED_EVENT,
+      listener,
+    );
+    const now = jest.spyOn(Date, 'now').mockReturnValue(BOB_READ + 1000);
+
+    // Bob has unread messages, so the first one saves.
+    await client.markConversationRead('bob');
+    expect(listener).toHaveBeenCalledTimes(1);
+    const savesAfterFirst = readStateSaves();
+    expect(savesAfterFirst).toBeGreaterThan(0);
+
+    now.mockReturnValue(BOB_READ + 5000);
+    await client.markConversationRead('bob');
+    await client.markConversationRead('Bob ');
+    expect(readStateSaves()).toBe(savesAfterFirst);
+    expect(listener).toHaveBeenCalledTimes(1);
+    subscription.remove();
+  });
 });
