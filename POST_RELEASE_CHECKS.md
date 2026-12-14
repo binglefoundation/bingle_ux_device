@@ -16,7 +16,7 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ### #26 the engine is told about a Wi-Fi address change
 
-- **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's 0.4.1 device checks (#624, #625, #626), on the same build.
+- **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's device checks (#624, #551), on the same build. On 0.4.1 it fired on the network switch in step 4, but not for the IPv4 changes in steps 2 and 3, which were made in Settings with the app in the background.
 - **Needs:** a TestNet Debug build on an iPhone, run from Xcode, since the engine's `info` lines appear only in a Debug build's log; a dual-stack Wi-Fi network; a Mac sharing a NAT64 network (Internet Sharing with "Create NAT64 Network").
 - **Steps:**
   1. Start the app signed in on the dual-stack Wi-Fi and wait until it shows it is connected.
@@ -78,18 +78,15 @@ Checks that need a released build: a production-signed app on a real device. Con
   2. Read the entitlements: `codesign -d --entitlements - --xml tmp/ipa_check/Payload/bingle_ux.app | plutil -p -`
 - **Passes when:** `aps-environment` is `production`, `com.apple.developer.devicecheck.appattest-environment` is `production`, the app group is `group.` followed by the bundle ID, and `get-task-allow` is false.
 
-### #20 a build that doesn't set the key runs the IPv6 triangle test
+### #20 a build that doesn't set the key publishes no IPv6 endpoint on an IPv4-only network
 
-- **Merged in:** bingle_ux_rn#245, and #20's change to leave the engine's default; `react-native-bingle-jsi` 0.4.1 turns the test on by default. This is the app step of binglefoundation/bingle_rust's `POST_RELEASE_CHECKS.md` entry for bingle_rust #587. Part of #20.
-- **Needs:** a Debug build from a flavour whose environment file doesn't set `ipv6_triangle_test` (the generic flavour, on either network), on a device with an account, with its log visible (Xcode or Metro). A network with native IPv6 and no IPv6 NAT (most home broadband and mobile hotspots), and an IPv4-only one (for example Wi-Fi with IPv6 turned off on the router).
+- **Merged in:** bingle_ux_rn#245, and #20's change to leave the engine's default; `react-native-bingle-jsi` 0.4.1 turns the test on by default. The native IPv6 half passed on 0.4.1 (bingle_rust #587's check, 11 Dec): the test ran without the key. Only the IPv4-only half is left. Part of #20.
+- **Needs:** a Debug build from a flavour whose environment file doesn't set `ipv6_triangle_test` (the generic flavour, on either network), on a device with an account, with its log visible (Xcode or Metro); an IPv4-only network (for example Wi-Fi with IPv6 turned off on the router, or a hotspot without IPv6).
 - **Steps:**
-  1. On the native IPv6 network, open the app and leave it in the foreground for two minutes.
-  2. Search the log for `IPv6 triangle` and `endpoint6`.
-  3. Repeat on the IPv4-only network.
-- **Passes when:**
-  - on the native IPv6 network, the log shows `IPv6 triangle: TriangleTest1 for [<its IPv6 address>]:<port> sent`, then an `IPv6 triangle result:` line: `Succeeded` (followed by `advert re-published with endpoint6`) or `Failed`, depending on the router's firewall, with no `no corner node available` line;
-  - on the IPv4-only network, no `endpoint6` is published;
-  - messages still send and arrive on both.
+  1. On the IPv4-only network, open the app and leave it in the foreground for two minutes.
+  2. Search the log for `IPv6 triangle` and `endpoint6`, then send a message each way.
+- **Passes when:** no `endpoint6` is published, and both messages arrive.
+
 ### bingle_ux_rn#211 the engine is told when the network changes
 
 - **Merged in:** bingle_ux_rn#211; `react-native-bingle-jsi` 0.3.43 has `networkChange()`. The build must have run `npm run pod-install` after the merge, as NetInfo is a new native dependency. Without it the app still opens, and logs `NetInfo is not linked`.
