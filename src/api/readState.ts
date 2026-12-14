@@ -78,11 +78,23 @@ export class ReadStateStore {
     return this.loading;
   }
 
-  /** Mark a conversation read up to now. */
-  async markRead(key: string): Promise<void> {
+  /**
+   * Mark a conversation read up to now, given when this client received its
+   * newest message (null when it has none). Saving rewrites the engine's whole
+   * state file, so the state changes only when the conversation has a message
+   * newer than it was last read (issue #30). Resolves true when it changed.
+   */
+  async markRead(
+    key: string,
+    newestReceivedAt: number | null,
+  ): Promise<boolean> {
     const state = await this.get();
+    if (newestReceivedAt === null || !isUnread(state, key, newestReceivedAt)) {
+      return false;
+    }
     state.lastRead[key] = Math.max(state.lastRead[key] ?? 0, this.now());
     await this.save(state);
+    return true;
   }
 
   /** Forget the read state and remove its record (the account was deleted,

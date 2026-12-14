@@ -25,6 +25,18 @@ Checks that need a released build: a production-signed app on a real device. Con
   4. Join the Mac's NAT64 share, then rejoin the dual-stack Wi-Fi, without turning Wi-Fi off.
 - **Passes when:** steps 2, 3 and both switches in step 4 each log `Network may have changed (...); telling the engine` (`wifi address changed`, unless the connection type changed), followed by the engine's `[Engine::network_change] rediscovering NAT64 and re-resolving STUN servers`, and no address appears in the app's own line.
 
+### #30 a pending message doesn't rewrite the state file
+
+- **Merged in:** the PR for #30; first ships in the next build. Run it with the 0.4.2 device checks, on the same build.
+- **Needs:** a TestNet Debug build on an iPhone, run from Xcode, so the engine's log lines appear; a second account to chat with (`bingle_cli chat` on a Mac).
+- **Steps:**
+  1. Open a chat and send a message that stays pending, for example with the other account offline, and leave the chat open for a minute.
+  2. Start the other account, so the message is delivered.
+  3. From the other account, send a message while the chat is still open on the phone.
+- **Passes when:**
+  - in step 1, the Xcode console shows no `Saving state to` lines, apart from one when the message's status changes;
+  - in step 3 the message appears, and the conversation shows no unread count when you go back to the list.
+
 ### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
 - **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.

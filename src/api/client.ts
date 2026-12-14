@@ -1523,8 +1523,24 @@ class JsiBingleClient implements BingleClient {
   }
 
   async markConversationRead(handle: string) {
-    await this.readState.markRead(normalizeHandleForKey(handle));
-    DeviceEventEmitter.emit(READ_STATE_CHANGED_EVENT);
+    const key = normalizeHandleForKey(handle);
+    const { all, status } = await getMessagesSnapshot();
+    const normalizedMyHandle = normalizeHandleForKey(status.handle);
+    // The messages getConversations counts as unread for this conversation.
+    const newestReceivedAt = all
+      .filter(
+        m =>
+          normalizeHandleForKey(m.sender_handle) !== normalizedMyHandle &&
+          (normalizeHandleForKey(m.sender_handle) === key ||
+            m.recipient_handles.some(h => normalizeHandleForKey(h) === key)),
+      )
+      .reduce<number | null>(
+        (newest, m) => Math.max(newest ?? 0, receivedTime(m)),
+        null,
+      );
+    if (await this.readState.markRead(key, newestReceivedAt)) {
+      DeviceEventEmitter.emit(READ_STATE_CHANGED_EVENT);
+    }
   }
   canDeleteAccount() {
     return typeof deleteAccountMethod() === 'function';
