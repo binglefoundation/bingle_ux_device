@@ -163,6 +163,27 @@ export interface ExportedKey {
   passphrase: string;
 }
 
+/**
+ * How the device reaches the network, from getNatType() and the onListening
+ * event: `nat_type` is the IPv4 NAT type, `nat_type_v6` the IPv6 reachability,
+ * `ip_family_in_use` the families the node can be reached over now, and
+ * `ipv4_via_nat64` whether IPv4 goes through NAT64 (react-native-bingle-jsi
+ * 0.4.2). An older engine leaves the last three out; the connection indicator
+ * reads a missing one as Unknown, None or false (issue #17).
+ */
+export interface NatStatus {
+  nat_type: string;
+  nat_type_v6?: string;
+  ip_family_in_use?: string;
+  ipv4_via_nat64?: boolean;
+}
+
+/** The `bingle:onListening` event's payload. An IPv6-only change comes with
+ * `listening` unchanged. */
+export interface ListeningEvent extends NatStatus {
+  listening: boolean;
+}
+
 export interface BingleClient {
   getKeypairStatus(): Promise<{
     status: KeypairStatus;
@@ -184,7 +205,7 @@ export interface BingleClient {
     passphrase: string,
   ): Promise<{ status: KeypairStatus; address?: string }>;
   registerKeypair(handle: string): Promise<void>;
-  getNatType(): Promise<string>;
+  getNatType(): Promise<NatStatus>;
   /** The network ("mainnet" / "testnet") from the loaded node config, or null. */
   getNetwork(): Promise<string | null>;
   /** Build/version details for the native Bingle core (for the About screen). */
@@ -402,7 +423,7 @@ function toIso(millis: number | null): string | null {
 type BingleJsiEvents = {
   onLog: [NativeLogEvent];
   onMessage: [any];
-  onListening: [{ listening: boolean; nat_type: string }];
+  onListening: [ListeningEvent];
   onMailboxChecked: [{ read: number }];
   onMailboxProgress: [MailboxProgressEvent];
 };
@@ -866,13 +887,10 @@ async function _initialize() {
       DeviceEventEmitter.emit('bingle:onMessage', event);
     });
 
-    emitter.addListener(
-      'onListening',
-      (event: { listening: boolean; nat_type: string }) => {
-        console.log('[Bingle/Listening]', event);
-        DeviceEventEmitter.emit('bingle:onListening', event);
-      },
-    );
+    emitter.addListener('onListening', (event: ListeningEvent) => {
+      console.log('[Bingle/Listening]', event);
+      DeviceEventEmitter.emit('bingle:onListening', event);
+    });
 
     // A Mailbox check that reached the node finished, with the number of
     // messages it read (0 included), so the nudge banner can clear (issue bingle_ux_rn#100).
@@ -1259,10 +1277,15 @@ class JsiBingleClient implements BingleClient {
     initPromise = null;
   }
 
-  async getNatType() {
+  async getNatType(): Promise<NatStatus> {
     await ensureInitialized();
     const resp = await BingleJsi.getNatType();
-    return resp.nat_type;
+    return {
+      nat_type: resp.nat_type,
+      nat_type_v6: resp.nat_type_v6,
+      ip_family_in_use: resp.ip_family_in_use,
+      ipv4_via_nat64: resp.ipv4_via_nat64,
+    };
   }
 
   async getNetwork() {

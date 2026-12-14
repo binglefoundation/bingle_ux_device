@@ -49,6 +49,21 @@ Checks that need a released build: a production-signed app on a real device. Con
   - the TestNet build logs `best IP family for the relay registration is V6`, then `ip_family_in_use=V6` with the IPv4 NAT type it found, and `keep-alive to relay … every 20s`;
   - the message in step 3 arrives at once.
 
+### #17 the connection indicator shows the family: "6" on IPv6, "4" on IPv4 only
+
+- **Merged in:** the PR for #17; first ships in the next build. Needs `react-native-bingle-jsi` 0.4.2 or later. It can run on the same build and networks as #26 above.
+- **Needs:** a build of either network on an iPhone with an account; a dual-stack Wi-Fi network; a Mac sharing a NAT64 network (Internet Sharing with "Create NAT64 Network"); a network with IPv4 only (IPv6 turned off on the router, or cellular without IPv6).
+- **Steps:**
+  1. On the dual-stack Wi-Fi, open the app and wait for the indicator at the top left of the conversation list to stop showing "Checking network…" (the grey question mark). Tap it.
+  2. Join the Mac's NAT64 share, wait for the indicator to settle, and tap it.
+  3. Join the IPv4-only network, wait for the indicator to settle, and tap it.
+  4. On each network, send a message to a second account.
+- **Passes when:**
+  - on the dual-stack Wi-Fi the icon carries a "6", and the popover's IPv4 and IPv6 rows both show a connection (neither "No connection", "No IPv6" nor "Checking");
+  - on the NAT64 share the icon carries a "6", and the IPv4 row reads "Through NAT64 (IPv6-only network)";
+  - on the IPv4-only network the icon carries a "4", and the IPv6 row reads "No IPv6" or "No connection";
+  - the icon is never the red "No connection" while messages go through, and every message arrives.
+
 ### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
 - **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.

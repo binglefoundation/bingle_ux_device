@@ -298,3 +298,49 @@ describe('best IP family', () => {
     },
   );
 });
+
+// Issue #17: getNatType() passes through the IPv6 reachability, the family in
+// use and NAT64 (react-native-bingle-jsi 0.4.2) for the connection indicator.
+describe('getNatType IPv6 fields', () => {
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const startWith = (response: Record<string, unknown>) => {
+    const { client } = start(new Map(), {
+      ipFamily: 'auto',
+      ipFamilyControl: 'hide',
+    });
+    const { BingleJsi } = require('react-native-bingle-jsi');
+    BingleJsi.getNatType.mockResolvedValue(response);
+    return client;
+  };
+
+  it('returns all four fields', async () => {
+    const client = startWith({
+      nat_type: 'Symmetric',
+      nat_type_v6: 'OpenFirewalled',
+      ip_family_in_use: 'V6',
+      ipv4_via_nat64: true,
+    });
+    await expect(client.getNatType()).resolves.toEqual({
+      nat_type: 'Symmetric',
+      nat_type_v6: 'OpenFirewalled',
+      ip_family_in_use: 'V6',
+      ipv4_via_nat64: true,
+    });
+  });
+
+  it('leaves out the fields an older engine does not send', async () => {
+    const client = startWith({ nat_type: 'Restricted' });
+    const status = await client.getNatType();
+    expect(status.nat_type).toBe('Restricted');
+    expect(status.nat_type_v6).toBeUndefined();
+    expect(status.ip_family_in_use).toBeUndefined();
+    expect(status.ipv4_via_nat64).toBeUndefined();
+  });
+});

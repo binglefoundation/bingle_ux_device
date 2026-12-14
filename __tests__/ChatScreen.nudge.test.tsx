@@ -24,7 +24,9 @@ describe('ChatScreen nudge affordance', () => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     jest.clearAllMocks();
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'Restricted' });
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest

@@ -14,7 +14,10 @@ import {
   BingleIcon,
   MenuIcon,
 } from '../components/Icons';
-import { NatIndicator } from '../components/NatIndicator';
+import {
+  NatIndicator,
+  natStatusAfterListening,
+} from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
 import HandleText from '../components/HandleText';
 import {
@@ -22,6 +25,8 @@ import {
   Conversation,
   Contact,
   READ_STATE_CHANGED_EVENT,
+  type ListeningEvent,
+  type NatStatus,
 } from '../api/client';
 import { APP_VERSION } from '../constants';
 import { useErrorBoundary } from 'react-error-boundary';
@@ -76,7 +81,9 @@ const ConversationListScreen = ({ navigation }: any) => {
   // True when a search wanted a blockchain-backed handle lookup but the transport
   // was down, so we skipped the doomed round-trip and hint the user is offline.
   const [searchOffline, setSearchOffline] = useState(false);
-  const [natType, setNatType] = useState<string>('Unknown');
+  const [natStatus, setNatStatus] = useState<NatStatus>({
+    nat_type: 'Unknown',
+  });
   const [network, setNetwork] = useState<string | null>(null);
   // Handle + ACTIVE state come from AccountContext (resolved once at startup); no
   // per-fetch keypair-status / blockchain read is needed here.
@@ -95,11 +102,14 @@ const ConversationListScreen = ({ navigation }: any) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [conversationsData, natTypeData, networkData] = await Promise.all(
-          [client.getConversations(), client.getNatType(), client.getNetwork()],
-        );
+        const [conversationsData, natStatusData, networkData] =
+          await Promise.all([
+            client.getConversations(),
+            client.getNatType(),
+            client.getNetwork(),
+          ]);
         setConversations(conversationsData);
-        setNatType(natTypeData);
+        setNatStatus(natStatusData);
         setNetwork(networkData);
       } catch (error) {
         showBoundary(error);
@@ -131,15 +141,8 @@ const ConversationListScreen = ({ navigation }: any) => {
 
     const listeningSubscription = DeviceEventEmitter.addListener(
       'bingle:onListening',
-      (event: { listening: boolean; nat_type: string }) => {
-        if (!event.listening) {
-          setNatType('NoConnection');
-          return;
-        }
-
-        if (event.nat_type) {
-          setNatType(event.nat_type);
-        }
+      (event: ListeningEvent) => {
+        setNatStatus(previous => natStatusAfterListening(previous, event));
       },
     );
 
@@ -319,7 +322,13 @@ const ConversationListScreen = ({ navigation }: any) => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <NatIndicator natType={natType} size={24} />
+        <NatIndicator
+          natType={natStatus.nat_type}
+          natTypeV6={natStatus.nat_type_v6}
+          ipFamilyInUse={natStatus.ip_family_in_use}
+          ipv4ViaNat64={natStatus.ipv4_via_nat64}
+          size={24}
+        />
         <View style={styles.headerTitleContainer}>
           <BingleIcon size={24} />
           <View style={styles.headerTitleText}>

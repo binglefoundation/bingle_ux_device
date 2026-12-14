@@ -25,7 +25,7 @@ describe('ConversationListScreen handle search', () => {
 
   const renderScreen = async () => {
     jest.spyOn(client, 'getConversations').mockResolvedValue([]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
+    jest.spyOn(client, 'getNatType').mockResolvedValue({ nat_type: 'Unknown' });
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     // The handle lookup is gated on the transport being up; default to online.
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);

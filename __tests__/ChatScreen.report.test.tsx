@@ -37,7 +37,9 @@ describe('ChatScreen message long-press', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(client, 'getMessages').mockResolvedValue(MESSAGES);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'ACTIVE',

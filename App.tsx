@@ -37,7 +37,7 @@ import RestoredStateScreen from './src/screens/RestoredStateScreen';
 import { isProtectedDataAvailable } from './src/api/protectedData';
 import { useProtectedData } from './src/hooks/useProtectedData';
 import { BingleJsi } from 'react-native-bingle-jsi';
-import { client } from './src/api/client';
+import { client, type ListeningEvent } from './src/api/client';
 import { termsAcceptanceRequired } from './src/api/terms';
 import { BingleIcon } from './src/components/Icons';
 import { BLOCKCHAIN_RETRY_INTERVAL } from './src/constants';
@@ -309,7 +309,7 @@ function App() {
   useEffect(() => {
     const listenSub = DeviceEventEmitter.addListener(
       'bingle:onListening',
-      (event: { listening: boolean; nat_type: string }) => {
+      (event: ListeningEvent) => {
         setIsListening(event.listening);
       },
     );

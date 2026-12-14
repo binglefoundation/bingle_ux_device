@@ -21,7 +21,9 @@ describe('ConversationListScreen nudge affordance', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(client, 'getConversations').mockResolvedValue([]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'Restricted' });
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
   });
