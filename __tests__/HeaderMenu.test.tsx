@@ -51,7 +51,7 @@ describe('Header menu actions', () => {
     } as any);
 
     jest.spyOn(client, 'getConversations').mockResolvedValue([]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Unknown');
+    jest.spyOn(client, 'getNatType').mockResolvedValue({ nat_type: 'Unknown' });
     jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
       status: 'ACTIVE',
       requiredAlgo: 0,

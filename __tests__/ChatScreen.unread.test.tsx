@@ -27,7 +27,9 @@ describe('ChatScreen marks the conversation read', () => {
     jest.spyOn(blocking, 'isLocalBlockEnabled').mockResolvedValue(false);
     // A fresh array each load, as the client returns.
     jest.spyOn(client, 'getMessages').mockImplementation(async () => []);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'Restricted' });
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'markConversationRead').mockResolvedValue(undefined);

@@ -30,7 +30,9 @@ describe('ConversationListScreen unread markers', () => {
     jest
       .spyOn(client, 'getConversations')
       .mockResolvedValue([conversation('bob', 2), conversation('carol', 0)]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('Restricted');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'Restricted' });
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
   });

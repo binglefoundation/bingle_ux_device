@@ -29,7 +29,9 @@ describe('full handles on screen', () => {
       .spyOn(report, 'getReportingConfig')
       .mockResolvedValue({ enabled: false, reportHandle: null });
     jest.spyOn(client, 'getMessages').mockResolvedValue([]);
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     jest.spyOn(client, 'getNetwork').mockResolvedValue('testnet');
     jest.spyOn(client, 'networkAvailable').mockResolvedValue(true);
     jest.spyOn(client, 'getConversations').mockResolvedValue([

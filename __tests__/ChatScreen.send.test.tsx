@@ -84,7 +84,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   // editing, not when Send is tapped. The mock blur stands in for UIKit: it
   // reports the corrected text, then the blur.
   it('sends the autocorrected text and leaves the composer empty', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
 
     const testRenderer = await renderChat();
     const input = testRenderer.root.findByType(TextInput);
@@ -109,7 +111,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   });
 
   it('sends the text as typed when the blur never arrives', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
 
     const testRenderer = await renderChat();
     const instance = testRenderer.root.findByType(TextInput).instance;
@@ -127,7 +131,7 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   it.each(['FullCone', 'NATRestricted', 'NoConnection'])(
     'queues without a live send or a probe when the NAT type is %p',
     async nat => {
-      jest.spyOn(client, 'getNatType').mockResolvedValue(nat);
+      jest.spyOn(client, 'getNatType').mockResolvedValue({ nat_type: nat });
 
       const testRenderer = await renderChat();
       (client.networkAvailable as jest.Mock).mockClear();
@@ -145,7 +149,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   );
 
   it('shows the queued message once it is queued', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     const pending = {
       id: 'm1',
       sender: 'me',
@@ -169,7 +175,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   });
 
   it('restores the text and escalates when queuing fails', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     (client.queueMessage as jest.Mock).mockRejectedValue(
       new Error('corrupt state'),
     );
@@ -185,7 +193,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
 
   // Issue bingle_ux_rn#32: the outbound content filter hard-blocks before encrypt/send.
   it('hard-blocks a message that matches the content filter', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
 
     const testRenderer = await renderChat();
     await send(testRenderer, 'what the fuuuck');
@@ -207,7 +217,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
   });
 
   it('sends a matching message when the content filter is disabled', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     (contentFilter.loadContentFilter as jest.Mock).mockResolvedValue(
       contentFilter.createContentFilter(false),
     );
@@ -223,7 +235,9 @@ describe('ChatScreen send (always queued, bingle_ux_rn#43)', () => {
 
   // bingle_ux_rn#214: a chat opened before the block was found can't send to the user.
   it('refuses to send to a blocked user', async () => {
-    jest.spyOn(client, 'getNatType').mockResolvedValue('FullCone');
+    jest
+      .spyOn(client, 'getNatType')
+      .mockResolvedValue({ nat_type: 'FullCone' });
     jest.spyOn(client, 'isBlocked').mockResolvedValue(true);
 
     const testRenderer = await renderChat();

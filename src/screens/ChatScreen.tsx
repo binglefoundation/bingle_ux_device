@@ -39,10 +39,19 @@ import {
   computeMetadataPopoverLayout,
   type MetadataRow,
 } from '../components/InfoBox';
-import { NatIndicator } from '../components/NatIndicator';
+import {
+  NatIndicator,
+  ipv6Connected,
+  natStatusAfterListening,
+} from '../components/NatIndicator';
 import CheckingForMessages from '../components/CheckingForMessages';
 import HandleText from '../components/HandleText';
-import { client, Message } from '../api/client';
+import {
+  client,
+  Message,
+  type ListeningEvent,
+  type NatStatus,
+} from '../api/client';
 import { loadContentFilter } from '../api/contentFilter';
 import { getReportingConfig } from '../api/report';
 import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
@@ -124,7 +133,9 @@ const ChatScreen = ({ route, navigation }: any) => {
   const { handle, name } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
-  const [natType, setNatType] = useState<string>('Unknown');
+  const [natStatus, setNatStatus] = useState<NatStatus>({
+    nat_type: 'Unknown',
+  });
   const [network, setNetwork] = useState<string | null>(null);
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
@@ -166,7 +177,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [messagesData, natTypeData, networkData] = await Promise.all([
+      const [messagesData, natStatusData, networkData] = await Promise.all([
         client.getMessages(handle),
         client.getNatType(),
         client.getNetwork(),
@@ -191,13 +202,32 @@ const ChatScreen = ({ route, navigation }: any) => {
       // IPv6-only (NAT64) network STUN can fail while the relays and the
       // Algorand node still answer (issue bingle_ux_rn#204). So it is NoConnection only when
       // no Algorand read has succeeded either.
-      if (natTypeData === 'Unknown') {
+      //
+      // A working IPv6 is authoritative too (issue #17), so an IPv6-only device
+      // that works never shows "No connection". When the probe fails, an IPv6
+      // still Unknown reads as NoConnection with IPv4, so the indicator shows
+      // the outage.
+      if (
+        (natStatusData.nat_type ?? 'Unknown') === 'Unknown' &&
+        !ipv6Connected(natStatusData.nat_type_v6)
+      ) {
         const reachable =
           (await probe(() => client.networkAvailable(false))) ||
           (await probe(() => client.algorandReachable()));
-        setNatType(reachable ? 'Unknown' : 'NoConnection');
+        setNatStatus(
+          reachable
+            ? natStatusData
+            : {
+                ...natStatusData,
+                nat_type: 'NoConnection',
+                nat_type_v6:
+                  natStatusData.nat_type_v6 === 'None'
+                    ? 'None'
+                    : 'NoConnection',
+              },
+        );
       } else {
-        setNatType(natTypeData);
+        setNatStatus(natStatusData);
       }
     } catch (error) {
       showBoundary(error);
@@ -281,15 +311,8 @@ const ChatScreen = ({ route, navigation }: any) => {
 
     const listeningSubscription = DeviceEventEmitter.addListener(
       'bingle:onListening',
-      (event: { listening: boolean; nat_type: string }) => {
-        if (!event.listening) {
-          setNatType('NoConnection');
-          return;
-        }
-
-        if (event.nat_type) {
-          setNatType(event.nat_type);
-        }
+      (event: ListeningEvent) => {
+        setNatStatus(previous => natStatusAfterListening(previous, event));
       },
     );
 
@@ -673,7 +696,13 @@ const ChatScreen = ({ route, navigation }: any) => {
           </View>
         </View>
         <View style={[styles.headerRight, { width: backWidth }]}>
-          <NatIndicator natType={natType} size={20} />
+          <NatIndicator
+            natType={natStatus.nat_type}
+            natTypeV6={natStatus.nat_type_v6}
+            ipFamilyInUse={natStatus.ip_family_in_use}
+            ipv4ViaNat64={natStatus.ipv4_via_nat64}
+            size={20}
+          />
           <TouchableOpacity
             style={styles.menuButton}
             onPress={() => {
