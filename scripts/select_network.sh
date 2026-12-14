@@ -34,6 +34,14 @@
 #     IDs (iOS bundle ID and Android application ID), the funding mode
 #     (prepaid or self-funded), and every messaging and safety policy.
 # A key may be in only one of the two files, and neither sets `env`.
+#
+# A flavour's flavour.json may say `"extends": "generic"` (or the name of another
+# flavour under flavours/) and hold only the keys it changes, such as the app name,
+# bundle ID and team. The base supplies the rest, and the files the directory lacks:
+# environment files merge key by key, the flavour's own on top, and terms.json is
+# the flavour's own or the base's, whole (see flavour_files.js). The checks above
+# apply to the merged result. A flavour without `extends` is used as it is.
+#
 # The flavour's iOS bundle ID is also written to ios/BuildFlavour.generated.xcconfig,
 # which the Xcode project includes.
 #
@@ -93,6 +101,23 @@ flavour_label() {
   printf '%s\n' "$label"
 }
 
+# Print the directory of the flavour a flavour extends, or nothing if it extends none.
+flavour_base_dir() {
+  local dir scripts_dir
+  dir="$(flavour_dir "$1" "$2")" || return 1
+  scripts_dir="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" || return 1
+  node -e '
+    const [scriptsDir, flavourDir, flavoursDir] = process.argv.slice(1);
+    try {
+      const { base } = require(`${scriptsDir}/flavour_files.js`).loadFlavour(flavourDir, flavoursDir);
+      if (base !== null) console.log(base.dir);
+    } catch (error) {
+      console.error(`Error: ${error.message}.`);
+      process.exit(1);
+    }
+  ' "$scripts_dir" "$dir" "$1/flavours"
+}
+
 select_network() {
   local network="${1:-mainnet}"
   local project_dir="$2"
@@ -146,27 +171,26 @@ select_network() {
     build_number=1
   fi
 
-  local build_config_path="$dir/environment_${network}.json"
-  local flavour_path="$dir/flavour.json"
-  local terms_path="$dir/terms.json"
-  local config_file
-  for config_file in "$build_config_path" "$flavour_path" "$terms_path"; do
-    if [[ ! -f "$config_file" ]]; then
-      echo "Error: application build config source not found: $config_file" >&2
-      return 1
-    fi
-  done
-
   local scripts_dir
   scripts_dir="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" || return 1
 
   # Merge before copying anything, so a bad merge leaves the previous configs in place.
-  node -e '
+  # It prints the directory of the flavour this one extends, if any.
+  local base_dir
+  base_dir="$(node -e '
     const fs = require("fs");
     const path = require("path");
-    const [scriptsDir, environmentPath, flavourPath, outPath, signing, xcconfigPath, packagePath, buildNumber, termsPath, termsOutPath, label] = process.argv.slice(1);
-    const environment = JSON.parse(fs.readFileSync(environmentPath, "utf8"));
-    const flavour = JSON.parse(fs.readFileSync(flavourPath, "utf8"));
+    const [scriptsDir, flavourDir, network, flavoursDir, outPath, signing, xcconfigPath, packagePath, buildNumber, termsOutPath, label] = process.argv.slice(1);
+    let files, environment, environmentPath, termsPath;
+    try {
+      files = require(path.join(scriptsDir, "flavour_files.js")).loadFlavour(flavourDir, flavoursDir);
+      ({ config: environment, source: environmentPath } = files.environment(network));
+      termsPath = files.termsPath();
+    } catch (error) {
+      console.error(`Error: ${error.message}.`);
+      process.exit(1);
+    }
+    const { flavour, flavourSource: flavourPath } = files;
     const teamPattern = /^[A-Z0-9]{10}$/;
     const { ios_team_id: flavourTeam = "", appstore_signing: appstoreSigning = false, ...appConfig } = flavour;
     if (flavourTeam !== "" && (typeof flavourTeam !== "string" || !teamPattern.test(flavourTeam))) {
@@ -286,7 +310,7 @@ select_network() {
     }
     let icons;
     try {
-      icons = require(path.join(scriptsDir, "flavour_icons.js")).prepareIcons(path.dirname(flavourPath), merged.icon_background);
+      icons = require(path.join(scriptsDir, "flavour_icons.js")).prepareIcons(files.iconsDir(), merged.icon_background);
     } catch (error) {
       console.error(`Error: app icons: ${error.message}.`);
       process.exit(1);
@@ -337,7 +361,8 @@ select_network() {
       `BINGLE_BUILD_NUMBER = ${merged.build_number}`,
       "",
     ].join("\n"));
-  ' "$scripts_dir" "$build_config_path" "$flavour_path" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$terms_path" "$project_dir/application_terms.json" "$label" || return 1
+    if (files.base !== null) console.log(files.base.dir);
+  ' "$scripts_dir" "$dir" "$network" "$project_dir/flavours" "$project_dir/application_build_config.json" "$signing" "$project_dir/ios/BuildFlavour.generated.xcconfig" "$project_dir/package.json" "$build_number" "$project_dir/application_terms.json" "$label")" || return 1
 
   local android_assets="$project_dir/android/app/src/main/assets"
 
@@ -350,7 +375,7 @@ select_network() {
   # assets, which would clash with the generated assets.
   rm -f "$android_assets/nodely_node.json" "$android_assets/application_build_config.json" "$android_assets/nodely_staging_testnet_node.json"
 
-  echo "Selected '$network' network, '$label' flavour, $signing signing, build $build_number (node: $source_file, flavour: $dir)."
+  echo "Selected '$network' network, '$label' flavour, $signing signing, build $build_number (node: $source_file, flavour: $dir${base_dir:+, extending $base_dir})."
   if grep -q '^BINGLE_DEVELOPMENT_TEAM = $' "$project_dir/ios/BuildFlavour.generated.xcconfig"; then
     echo "No Apple team is set, so on iOS this can run only on a simulator. See 'Set your Apple team' in README.md."
   fi

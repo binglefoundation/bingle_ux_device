@@ -197,6 +197,40 @@ done
     expect(exportOptions(dir)).toContain('<string>AAAAAAAAA1</string>');
   });
 
+  // A committed flavour that extends generic takes the files it lacks from the
+  // checkout, which has no uncommitted changes either.
+  it('signs a committed outside flavour that extends generic for the App Store', () => {
+    const { dir, build } = checkout();
+    const repo = mkdtempSync(join(tmpdir(), 'overlay-'));
+    const flavour = join(repo, 'my_app');
+    mkdirSync(flavour);
+    writeFileSync(
+      join(flavour, 'flavour.json'),
+      JSON.stringify({
+        extends: 'generic',
+        ios_bundle_id: 'org.example.my-app',
+        appstore_signing: true,
+        ios_team_id: 'AAAAAAAAA1',
+      }),
+    );
+    const git = commitAll(repo);
+    build('--flavour', flavour, '--appstore');
+    expect(readdirSync(join(dir, 'deliverables'))).toEqual([
+      `bingle_ios_${version}_1_my_app_mainnet_appstore.ipa`,
+    ]);
+    // Its own files must still be committed.
+    writeFileSync(join(flavour, 'terms.json'), '{}');
+    expect(() => build('--flavour', flavour, '--appstore')).toThrow(
+      /flavour directory with no uncommitted changes/,
+    );
+    writeFileSync(join(repo, '.gitignore'), 'terms.json\n');
+    git('add', '.gitignore');
+    git('commit', '-q', '-m', 'ignore');
+    expect(() => build('--flavour', flavour, '--appstore')).toThrow(
+      /needs terms\.json committed/,
+    );
+  });
+
   it('uploads with the team and takes the notes from another directory', () => {
     const { dir, build } = checkout();
     const { repo, flavour } = overlay();

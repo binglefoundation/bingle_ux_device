@@ -145,7 +145,13 @@ if [[ "$SIGNING" == "appstore" ]]; then
     echo "$FLAVOUR_CHANGES" >&2
     exit 1
   fi
+  # A file a flavour that extends another lacks is the base's, in this checkout,
+  # which has no uncommitted changes.
+  BASE_DIR="$(flavour_base_dir "$PROJECT_DIR" "$FLAVOUR")" || exit 1
   for flavour_file in flavour.json "environment_$NETWORK.json" terms.json; do
+    if [[ -n "$BASE_DIR" && ! -e "$FLAVOUR_DIR/$flavour_file" ]]; then
+      continue
+    fi
     if ! git -C "$FLAVOUR_DIR" ls-files --error-unmatch -- "$flavour_file" >/dev/null 2>&1; then
       echo "Error: an App Store build needs $flavour_file committed in $FLAVOUR_DIR." >&2
       exit 1
