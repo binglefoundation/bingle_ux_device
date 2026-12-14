@@ -43,6 +43,7 @@ const withGuidelinesUrl = (
       ipFamily: 'auto',
       ipFamilyControl: 'hide',
       ipv6TriangleTest: false,
+      bestIpFamily: null,
     });
 
 const BASE_VERSION = {

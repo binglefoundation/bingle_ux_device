@@ -338,6 +338,15 @@ builds on that network, and `true` turns it on explicitly. Absent or `null` leav
 default, and so does anything else, with a warning in the log. The generic flavour doesn't set
 it. There is no setting for users.
 
+`"best_ip_family": true` in an environment file has the engine rank IPv4 and IPv6 and register
+with its relay over the family with the best connectivity (from `react-native-bingle-jsi` 0.4.2);
+on a typical dual-stack home network that is IPv6. `false` turns it off for builds on that
+network. Absent or `null` leaves the engine's default, which is off until the ranking has been
+verified on TestNet, and so does anything else, with a warning in the log. The generic flavour
+turns it on for TestNet only; once the engine turns it on by default, the key comes out of the
+TestNet file, and MainNet builds get it with no change here. An `ip_family` of `v4` or `v6` pins
+the family whatever this key says. There is no setting for users.
+
 A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
 config can't be read, the app treats the build as prepaid, so it can never show Algo funding by
