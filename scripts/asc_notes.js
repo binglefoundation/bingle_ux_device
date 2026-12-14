@@ -35,6 +35,7 @@ const {
   validateNotes,
   whatToTestText,
 } = require('./release_notes_lib');
+const { loadFlavour } = require('./flavour_files');
 
 const API = 'https://api.appstoreconnect.apple.com/v1';
 const POLL_SECONDS = 30;
@@ -118,7 +119,9 @@ const flavourBundleId = (flavour, root) => {
     : path.join(root, 'flavours', flavour);
   const file = path.join(dir, 'flavour.json');
   if (!fs.existsSync(file)) throw new Error(`no flavour at ${file}`);
-  const bundleId = JSON.parse(fs.readFileSync(file, 'utf8')).ios_bundle_id;
+  // A flavour that extends another may take its bundle ID from it.
+  const bundleId = loadFlavour(dir, path.join(root, 'flavours')).flavour
+    .ios_bundle_id;
   if (
     typeof bundleId !== 'string' ||
     !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(bundleId)

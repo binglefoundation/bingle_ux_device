@@ -89,11 +89,13 @@ APP_NAME=""
 if [[ -n "$FLAVOUR" ]]; then
   source "$SCRIPT_DIR/select_network.sh"
   FLAVOUR_DIR="$(flavour_dir "$PROJECT_DIR" "$FLAVOUR")"
+  # A flavour that extends another may take its name from it.
   APP_NAME="$(node -e '
-    const { app_name: name } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    const [files, dir, flavoursDir] = process.argv.slice(1);
+    const { app_name: name } = require(files).loadFlavour(dir, flavoursDir).flavour;
     if (typeof name !== "string" || name.trim() === "") process.exit(1);
     console.log(name.trim());
-  ' "$FLAVOUR_DIR/flavour.json" 2>/dev/null)" || {
+  ' "$SCRIPT_DIR/flavour_files.js" "$FLAVOUR_DIR" "$PROJECT_DIR/flavours" 2>/dev/null)" || {
     echo "Error: no app_name in $FLAVOUR_DIR/flavour.json." >&2
     exit 2
   }

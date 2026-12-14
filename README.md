@@ -125,13 +125,37 @@ key. Export the recovery phrase first (**Export Key** in the menu).
 
 ##### Use your own bundle ID
 
-1. **Copy the generic flavour** outside the checkout: `mkdir -p "$HOME/bingle_flavours" && cp -R flavours/generic "$HOME/bingle_flavours/my_app"`
-2. **Find your team ID**: see [Set your Apple team](#set-your-apple-team).
-3. **Edit `flavour.json`** in the copy:
-   - `ios_bundle_id`: an ID of your own, such as `org.example.my-app`. Use letters, digits, `-` and `.` only.
+Your flavour holds only what differs from the generic one, and takes everything else from this
+checkout's `flavours/generic`, so it picks up later changes to generic when you pull.
+
+1. **Find your team ID**: see [Set your Apple team](#set-your-apple-team).
+2. **Make the flavour's directory** outside the checkout: `mkdir -p "$HOME/bingle_flavours/my_app"`
+3. **Create `flavour.json`** in it, with your values:
+
+   ```json
+   {
+     "extends": "generic",
+     "ios_bundle_id": "org.example.my-app",
+     "ios_team_id": "ABCDE12345",
+     "app_name": "My App"
+   }
+   ```
+
+   - `extends`: the flavour under `flavours/` to take the rest from.
+   - `ios_bundle_id`: an ID of your own. Use letters, digits, `-` and `.` only.
    - `ios_team_id`: your team ID.
    - `app_name`: the name to show under the icon.
-   - Leave `push_registration` `off` and `funding_mode` `self_funded`. Other values add entitlements that your account may not be able to sign (see [Build flavours](#build-flavours)).
+
+   Leave out `push_registration` and `funding_mode`, so they stay generic's `off` and
+   `self_funded`. Other values add entitlements that your account may not be able to sign (see
+   [Build flavours](#build-flavours)).
+
+That is the whole flavour: its environment files and Terms of Use are generic's. To change a value
+in one, see [Extending a flavour](#extending-a-flavour).
+
+If you made your flavour by copying `flavours/generic`, it doesn't get generic's later changes.
+Keep its `flavour.json`, reduced to `extends` and the keys you changed, and delete the other files
+unless you changed them on purpose.
 
 You change the ID only there. The notification extension's ID (`org.example.my-app.NotificationService`)
 and the app group (`group.org.example.my-app`) follow from it, and Xcode registers them when it
@@ -242,8 +266,8 @@ Connect upload (`build:ipa -- --flavour /path/to/my_app --appstore`) uses produc
 `--flavour` also takes the path of a directory holding your own flavour, which can be outside the
 checkout (bingle_ux_rn#227): `npm run run:ios -- --testnet --flavour /path/to/my_app`. A path must contain a
 `/`. Make it absolute, as npm resolves a relative one against the project root. To start one,
-copy `flavours/generic` and edit its files. Nothing is written to it, and what the scripts write
-in the checkout is gitignored.
+[extend the generic flavour](#extending-a-flavour). Nothing is written to it, and what the scripts
+write in the checkout is gitignored.
 
 The bundled `application_build_config.json` is two files in the flavour's directory
 (`flavours/generic`, or yours) merged by
@@ -278,6 +302,23 @@ The iOS entitlements follow from these settings (bingle_ux_rn#226): push with `p
 Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
 only the app group, as free Apple developer accounts can't sign push. To sign a device build
 with your own team, [use your own bundle ID](#use-your-own-bundle-id).
+
+#### Extending a flavour
+
+A flavour whose `flavour.json` has `"extends": "generic"` holds only what it changes, and takes
+the rest from `flavours/generic` in the checkout it is built from (any other flavour under
+`flavours/` can be named instead, but not one that itself extends another):
+
+- `flavour.json`: generic's, with your keys on top. `extends` isn't bundled.
+- `environment_<testnet|mainnet>.json`: generic's, or, if your directory has one, generic's with
+  your keys on top. A file holding only `{"notify_gateway_url": null}` changes that one value and
+  keeps the rest, including keys generic adds later.
+- `terms.json`: generic's, or yours, whole. Terms aren't merged, as a mix of two wouldn't be
+  anyone's terms.
+- `icons/`: yours, or generic's if it has them.
+
+Every check below applies to the merged result. A flavour without `extends` is used as it is: each
+of its files must be in its directory, and nothing comes from generic.
 
 #### Device alerts
 
@@ -347,7 +388,8 @@ turns it on for TestNet only; once the engine turns it on by default, the key co
 TestNet file, and MainNet builds get it with no change here. An `ip_family` of `v4` or `v6` pins
 the family whatever this key says. There is no setting for users.
 
-A key may be in only one of the two files, and neither may set `env`; the merge refuses either.
+A key may be in only one of the two files (after any [extending](#extending-a-flavour)), and
+neither may set `env`; the merge refuses either.
 It also refuses a flavour with a missing or blank name or a malformed app ID. If the bundled
 config can't be read, the app treats the build as prepaid, so it can never show Algo funding by
 mistake.

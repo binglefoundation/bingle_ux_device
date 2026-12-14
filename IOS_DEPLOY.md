@@ -33,8 +33,9 @@ targets production APNs. `scripts/select_network.sh` writes the matching `env` i
 config.
 
 The flavour's settings live in the flavour directory's `flavour.json`, merged with
-the network's `environment_<testnet|mainnet>.json` beside it by `scripts/select_network.sh`
-(see the README).
+the network's `environment_<testnet|mainnet>.json` beside it by `scripts/select_network.sh`.
+A flavour that extends generic takes what it lacks from the checkout's `flavours/generic`
+(see [Extending a flavour](README.md#extending-a-flavour)).
 
 > **iOS only.** Android is in development and unsupported (see the README).
 
