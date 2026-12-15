@@ -740,7 +740,12 @@ const ChatScreen = ({ route, navigation }: any) => {
           style={styles.thread}
           inverted
           contentContainerStyle={styles.threadContent}
-          keyboardDismissMode="interactive"
+          // Dragging the thread hides the keyboard. "interactive" is iOS-only: on
+          // Android it does nothing, so the keyboard could only be hidden with
+          // Back (#42).
+          keyboardDismissMode={
+            Platform.OS === 'ios' ? 'interactive' : 'on-drag'
+          }
         />
 
         <View style={[styles.inputToolbar, inputToolbarStyle]}>
