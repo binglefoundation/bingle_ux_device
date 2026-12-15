@@ -140,7 +140,10 @@ const ChatScreen = ({ route, navigation }: any) => {
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
   const { isActive: isKeypairActive } = useAccount();
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  // The on-screen keyboard's height, 0 while it's hidden. A floating keyboard, a
+  // hardware keyboard's toolbar or a stylus toolbar (Android) reports little or no
+  // height, so the bottom inset still applies (#42).
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isSending, setIsSending] = useState(false);
   // The back button sizes to its content; the right-hand column takes the
   // same width, so the name between them stays centred (bingle_ux_rn#42).
@@ -295,12 +298,10 @@ const ChatScreen = ({ route, navigation }: any) => {
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent =
       Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSub = Keyboard.addListener(showEvent, () =>
-      setIsKeyboardVisible(true),
+    const showSub = Keyboard.addListener(showEvent, event =>
+      setKeyboardHeight(event?.endCoordinates?.height ?? 0),
     );
-    const hideSub = Keyboard.addListener(hideEvent, () =>
-      setIsKeyboardVisible(false),
-    );
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
 
     const subscription = DeviceEventEmitter.addListener(
       'bingle:onMessage',
@@ -656,8 +657,11 @@ const ChatScreen = ({ route, navigation }: any) => {
   // Computed outside JSX: the padding is inherently dynamic (keyboard + safe-area
   // inset), so it cannot live in the .scss module; hoisting it also keeps the
   // literal out of the JSX style prop that the no-inline-styles gate inspects.
+  // The inset is dropped only when the keyboard covers it.
+  const keyboardCoversInset =
+    keyboardHeight > 0 && keyboardHeight >= insets.bottom;
   const inputToolbarStyle = {
-    paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8,
+    paddingBottom: keyboardCoversInset ? 8 : insets.bottom + 8,
   };
 
   return (
