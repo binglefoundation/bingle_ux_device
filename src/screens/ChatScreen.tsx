@@ -57,6 +57,7 @@ import { getReportingConfig } from '../api/report';
 import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
+import { isCompactChatHeader } from './chatHeaderLayout';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
@@ -663,6 +664,14 @@ const ChatScreen = ({ route, navigation }: any) => {
   const inputToolbarStyle = {
     paddingBottom: keyboardCoversInset ? 8 : insets.bottom + 8,
   };
+  // On Android in landscape a docked keyboard leaves little height, so the header
+  // drops the avatar and the network and version row to show more of the thread (#42).
+  const compactHeader = isCompactChatHeader({
+    os: Platform.OS,
+    width: viewportWidth,
+    height: viewportHeight,
+    keyboardCoversInset,
+  });
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -678,26 +687,28 @@ const ChatScreen = ({ route, navigation }: any) => {
           <Text style={styles.backText}> {APP_NAME}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <AvatarPlaceholder size={30} />
+          {!compactHeader && <AvatarPlaceholder size={30} />}
           <HandleText style={styles.headerName} testID="chat-header-name">
             {name}
           </HandleText>
-          <View style={styles.headerSubtitleRow}>
-            <Text
-              style={styles.headerSubtitle}
-              numberOfLines={1}
-              testID="chat-network-label"
-            >
-              {network ?? ''}
-            </Text>
-            <Text
-              style={styles.headerVersion}
-              numberOfLines={1}
-              testID="chat-version-label"
-            >
-              {APP_VERSION}
-            </Text>
-          </View>
+          {!compactHeader && (
+            <View style={styles.headerSubtitleRow}>
+              <Text
+                style={styles.headerSubtitle}
+                numberOfLines={1}
+                testID="chat-network-label"
+              >
+                {network ?? ''}
+              </Text>
+              <Text
+                style={styles.headerVersion}
+                numberOfLines={1}
+                testID="chat-version-label"
+              >
+                {APP_VERSION}
+              </Text>
+            </View>
+          )}
         </View>
         <View style={[styles.headerRight, { width: backWidth }]}>
           <NatIndicator
