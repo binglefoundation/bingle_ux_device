@@ -26,6 +26,7 @@ import {
   withSyncedKeyConsent,
 } from '../api/syncedKeyGuard';
 import { BingleIcon } from '../components/Icons';
+import { RECOVERY_PHRASE_INPUT_PROPS } from '../components/recoveryPhraseInput';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 import { APP_NAME } from '../branding';
@@ -222,60 +223,57 @@ const ActivationScreen = ({
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
       >
-        <KeyboardAvoidingView
-          style={styles.importPage}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Text style={styles.title}>Import account</Text>
-          <Text style={styles.description}>
-            Enter the 25-word recovery phrase of an existing Bingle account.
-          </Text>
-          <TextInput
-            style={styles.importInput}
-            placeholder="word1 word2 … word25"
-            placeholderTextColor="#8E8E93"
-            value={importPassphrase}
-            onChangeText={value => {
-              setImportPassphrase(value);
-              if (importError) {
+        <KeyboardAvoidingView style={styles.importPage} behavior="padding">
+          <ScrollView
+            contentContainerStyle={styles.importContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.title}>Import account</Text>
+            <Text style={styles.description}>
+              Enter the 25-word recovery phrase of an existing Bingle account.
+            </Text>
+            <TextInput
+              style={styles.importInput}
+              placeholder="word1 word2 … word25"
+              placeholderTextColor="#8E8E93"
+              value={importPassphrase}
+              onChangeText={value => {
+                setImportPassphrase(value);
+                if (importError) {
+                  setImportError(null);
+                }
+              }}
+              {...RECOVERY_PHRASE_INPUT_PROPS}
+              multiline
+              textAlignVertical="top"
+              editable={!loading}
+              testID="import-passphrase-input"
+            />
+            {importError && <Text style={styles.errorText}>{importError}</Text>}
+            <TouchableOpacity
+              style={styles.button}
+              onPress={handleImport}
+              disabled={loading}
+              testID="import-passphrase-submit"
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Import</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                setImporting(false);
                 setImportError(null);
-              }
-            }}
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            autoComplete="off"
-            textContentType="none"
-            keyboardType="default"
-            multiline
-            textAlignVertical="top"
-            editable={!loading}
-            testID="import-passphrase-input"
-          />
-          {importError && <Text style={styles.errorText}>{importError}</Text>}
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleImport}
-            disabled={loading}
-            testID="import-passphrase-submit"
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Import</Text>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              setImporting(false);
-              setImportError(null);
-            }}
-            style={[styles.linkButton, styles.importCancel]}
-            disabled={loading}
-            testID="import-passphrase-cancel"
-          >
-            <Text style={styles.linkText}>Cancel</Text>
-          </TouchableOpacity>
+              }}
+              style={[styles.linkButton, styles.importCancel]}
+              disabled={loading}
+              testID="import-passphrase-cancel"
+            >
+              <Text style={styles.linkText}>Cancel</Text>
+            </TouchableOpacity>
+          </ScrollView>
         </KeyboardAvoidingView>
       </View>
     );

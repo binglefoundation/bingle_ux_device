@@ -147,6 +147,12 @@
 
 .importPage {
   flex: 1;
+}
+
+// Scrolls, so the Import button can be reached above the keyboard on a short screen,
+// such as a tablet in landscape (#42).
+.importContent {
+  flex-grow: 1;
   padding: 24px;
   align-items: center;
 }

@@ -729,7 +729,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="padding"
         style={styles.keyboardAvoidingView}
         keyboardVerticalOffset={0}
       >

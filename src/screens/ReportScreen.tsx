@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
@@ -363,10 +362,7 @@ const ReportScreen = ({ route, navigation }: any) => {
           <ActivityIndicator size="large" color={ACCENT_COLOR} />
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={styles.body}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardAvoidingView style={styles.body} behavior="padding">
           <ScrollView
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
