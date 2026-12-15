@@ -25,30 +25,6 @@ Checks that need a released build: a production-signed app on a real device. Con
   4. Join the Mac's NAT64 share, then rejoin the dual-stack Wi-Fi, without turning Wi-Fi off.
 - **Passes when:** steps 2, 3 and both switches in step 4 each log `Network may have changed (...); telling the engine` (`wifi address changed`, unless the connection type changed), followed by the engine's `[Engine::network_change] rediscovering NAT64 and re-resolving STUN servers`, and no address appears in the app's own line.
 
-### #30 a pending message doesn't rewrite the state file
-
-- **Merged in:** the PR for #30; first ships in the next build. Run it with the 0.4.2 device checks, on the same build.
-- **Needs:** a TestNet Debug build on an iPhone, run from Xcode, so the engine's log lines appear; a second account to chat with (`bingle_cli chat` on a Mac).
-- **Steps:**
-  1. Open a chat and send a message that stays pending, for example with the other account offline, and leave the chat open for a minute.
-  2. Start the other account, so the message is delivered.
-  3. From the other account, send a message while the chat is still open on the phone.
-- **Passes when:**
-  - in step 1, the Xcode console shows no `Saving state to` lines, apart from one when the message's status changes;
-  - in step 3 the message appears, and the conversation shows no unread count when you go back to the list.
-
-### #31 a TestNet build registers over the IP family with the best connectivity
-
-- **Merged in:** the PR for #31; `react-native-bingle-jsi` 0.4.2 has the engine side (binglefoundation/bingle_rust#664). This is the app step (d2) of the 0.4.2 device checks for binglefoundation/bingle_rust#601. Run it on the same TestNet Debug build as #26, before its network changes. Part of #31.
-- **Needs:** a TestNet Debug build from the generic flavour, whose `environment_testnet.json` sets `"best_ip_family": true`, on an iPhone run from Xcode, since the engine's `info` lines appear only in a Debug build's log; a dual-stack Wi-Fi network (IPv4 behind a NAT, native IPv6); a second TestNet account to message. MainNet builds leave the key out, which jest checks, so they need no device step.
-- **Steps:**
-  1. On the dual-stack Wi-Fi, open the app signed in and wait until it shows it is connected.
-  2. Search the log for `best IP family`, `ip_family_in_use` and `keep-alive to relay`.
-  3. Leave the app in the foreground, idle, for three minutes, then send it a message from the second account.
-- **Passes when:**
-  - the TestNet build logs `best IP family for the relay registration is V6`, then `ip_family_in_use=V6` with the IPv4 NAT type it found, and `keep-alive to relay … every 20s`;
-  - the message in step 3 arrives at once.
-
 ### #17 the connection indicator shows the family: "6" on IPv6, "4" on IPv4 only
 
 - **Merged in:** the PR for #17; first ships in the next build. Needs `react-native-bingle-jsi` 0.4.2 or later. It can run on the same build and networks as #26 above.
