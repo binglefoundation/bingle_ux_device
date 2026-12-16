@@ -178,8 +178,13 @@ function formatTime(ms: number | null): string {
   return ms === null ? 'unknown time' : new Date(ms).toLocaleString();
 }
 
-/** The human-readable report shown on the confirm step. */
-export function describeReport(payload: ReportPayload): string {
+/** The human-readable report shown on the confirm step. `includeContext` is
+ * the reporter's choice, so an empty context reads differently when they asked
+ * for it but the reported message had nothing before it on this device. */
+export function describeReport(
+  payload: ReportPayload,
+  includeContext: boolean,
+): string {
   const lines = [
     `Reported user: ${payload.reported.handle}`,
     `Reason: ${categoryLabel(payload.category)}`,
@@ -193,6 +198,11 @@ export function describeReport(payload: ReportPayload): string {
     for (const m of payload.context) {
       lines.push(`  ${m.sender_handle}: ${m.text}`);
     }
+  } else if (includeContext) {
+    lines.push(
+      '',
+      'Conversation context: none: there are no earlier messages in this conversation on this device',
+    );
   } else {
     lines.push('', 'Conversation context: not included');
   }

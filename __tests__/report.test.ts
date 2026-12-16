@@ -161,6 +161,7 @@ describe('report', () => {
           details: 'asked for money',
           includeContext: true,
         }),
+        true,
       );
       expect(text).toContain('Reported user: bob');
       expect(text).toContain('Reason: Scam or fraud');
@@ -168,6 +169,42 @@ describe('report', () => {
       expect(text).toContain('text reported');
       expect(text).toContain('Conversation context (2):');
       expect(text).toContain('alice: text m1');
+    });
+
+    // The three context cases on the confirm step (#12).
+    const review = (index: number, includeContext: boolean) =>
+      describeReport(
+        buildReportPayload({
+          reporter: REPORTER,
+          reportedHandle: 'bob',
+          message: conversation[index],
+          conversation,
+          category: 'spam',
+          details: '',
+          includeContext,
+        }),
+        includeContext,
+      );
+
+    it('says context was not included when the switch is off', () => {
+      const text = review(2, false);
+      expect(text).toContain('Conversation context: not included');
+      expect(text).not.toContain('no earlier messages');
+    });
+
+    it('says there were no earlier messages when the switch is on but nothing precedes the message', () => {
+      const text = review(0, true);
+      expect(text).toContain(
+        'Conversation context: none: there are no earlier messages in this conversation on this device',
+      );
+      expect(text).not.toContain('not included');
+    });
+
+    it('lists the context when the switch is on and earlier messages exist', () => {
+      const text = review(2, true);
+      expect(text).toContain('Conversation context (2):');
+      expect(text).not.toContain('not included');
+      expect(text).not.toContain('no earlier messages');
     });
   });
 
