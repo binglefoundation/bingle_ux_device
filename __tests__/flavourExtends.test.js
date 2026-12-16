@@ -233,8 +233,12 @@ describe('a flavour that extends generic', () => {
   it('refuses a key the base environment has, set in its flavour.json', () => {
     const dir = scratch();
     expect(() =>
-      select(dir, 'testnet', personal({ ...OVERRIDES, best_ip_family: false })),
-    ).toThrow(/best_ip_family set in both/);
+      select(
+        dir,
+        'testnet',
+        personal({ ...OVERRIDES, report_handle: '@@my_report' }),
+      ),
+    ).toThrow(/report_handle set in both/);
   });
 
   it('refuses a flavour.json that is not an object', () => {

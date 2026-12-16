@@ -660,7 +660,7 @@ function getLegacyStateFilePath() {
 }
 
 // The STUN servers come from the default list built into the native core
-// (bingle_rust #496: Cloudflare, Google and Twilio by hostname, resolved in both
+// (bingle_rust #496 and #695: Cloudflare, Google and Nextcloud by hostname, resolved in both
 // address families, so they work on an IPv6-only NAT64 network). A release
 // build passes no `stun_servers_file` (issue bingle_ux_rn#204). The bundled stunservers.txt
 // remains only as a developer override, for example a LocalNet STUN server: a
