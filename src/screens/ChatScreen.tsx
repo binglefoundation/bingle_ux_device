@@ -53,7 +53,12 @@ import {
   type NatStatus,
 } from '../api/client';
 import { loadContentFilter } from '../api/contentFilter';
-import { getReportingConfig } from '../api/report';
+import {
+  getReportingConfig,
+  isReportAccount,
+  moderatorsMessageText,
+} from '../api/report';
+import { MODERATORS_NAME } from '../branding';
 import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
@@ -149,6 +154,9 @@ const ChatScreen = ({ route, navigation }: any) => {
     useState<MetadataPopoverState | null>(null);
   const [reportingEnabled, setReportingEnabled] = useState(false);
   const [blockEnabled, setBlockEnabled] = useState(false);
+  // The build's report account: the moderators' conversation (#13), where
+  // block and report make no sense and sent reports show as summaries.
+  const [isModerators, setIsModerators] = useState(false);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const { showBoundary } = useErrorBoundary();
   const inputRef = useRef<TextInputInstance>(null);
@@ -358,10 +366,21 @@ const ChatScreen = ({ route, navigation }: any) => {
         }
       })
       .catch(e => console.warn('Failed to read blocking config:', e));
+    isReportAccount(handle)
+      .then(moderators => {
+        if (!cancelled) {
+          setIsModerators(moderators);
+        }
+      })
+      .catch(e => console.warn('Failed to read the report handle:', e));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [handle]);
+
+  // Block and report aren't offered in the moderators' conversation.
+  const canReport = reportingEnabled && !isModerators;
+  const canBlock = blockEnabled && !isModerators;
 
   // Block this conversation's user (issue bingle_ux_rn#34), then leave the conversation.
   // Every message carries the peer's address, so any one identifies them.
@@ -417,14 +436,14 @@ const ChatScreen = ({ route, navigation }: any) => {
   const handleMessageLongPress = useCallback(
     (item: Message, event: GestureResponderEvent) => {
       const { pageX, pageY } = event.nativeEvent;
-      if (!reportingEnabled && !blockEnabled) {
+      if (!canReport && !canBlock) {
         openInfo(item, pageX, pageY);
         return;
       }
       const buttons: AlertButton[] = [
         { text: 'Info', onPress: () => openInfo(item, pageX, pageY) },
       ];
-      if (reportingEnabled) {
+      if (canReport) {
         buttons.push({
           text: 'Report',
           style: 'destructive',
@@ -432,7 +451,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             navigation.navigate('Report', { handle, messageId: item.id }),
         });
       }
-      if (blockEnabled) {
+      if (canBlock) {
         buttons.push({
           text: 'Block',
           style: 'destructive',
@@ -448,7 +467,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       }
       Alert.alert('Message', undefined, buttons, { cancelable: true });
     },
-    [blockEnabled, handle, handleBlock, navigation, openInfo, reportingEnabled],
+    [canBlock, canReport, handle, handleBlock, navigation, openInfo],
   );
 
   // Derive rows from the live message list so the popup reflects status
@@ -611,7 +630,7 @@ const ChatScreen = ({ route, navigation }: any) => {
                   isMe ? styles.sentText : styles.receivedText,
                 ]}
               >
-                {item.text}
+                {isModerators ? moderatorsMessageText(item.text) : item.text}
               </Text>
               <TouchableOpacity
                 style={[
@@ -676,7 +695,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         <View style={styles.headerCenter}>
           <AvatarPlaceholder size={30} />
           <HandleText style={styles.headerName} testID="chat-header-name">
-            {name}
+            {isModerators ? MODERATORS_NAME : name}
           </HandleText>
           <View style={styles.headerSubtitleRow}>
             <Text
@@ -800,7 +819,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             ? () => navigation.navigate('DeleteAccount')
             : undefined
         }
-        onBlock={blockEnabled ? handleBlock : undefined}
+        onBlock={canBlock ? handleBlock : undefined}
         blockLabel={`Block ${handle}`}
       />
     </View>

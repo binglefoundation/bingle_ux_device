@@ -31,3 +31,7 @@ export function resolveAppName(config: unknown): string {
 export const APP_NAME: string = resolveAppName(
   require('../application_build_config.json'),
 );
+
+// The name the report account's conversation goes by (#13): the moderators of
+// this app, rather than the account's raw handle.
+export const MODERATORS_NAME = `${APP_NAME} moderators`;

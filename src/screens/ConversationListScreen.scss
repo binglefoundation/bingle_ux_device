@@ -128,6 +128,16 @@
   margin-right: 8px;
 }
 
+.nameRow {
+  flex-direction: row;
+  align-items: center;
+}
+
+// The shield before the moderators' conversation name (#13).
+.moderatorsMarker {
+  margin-right: 4px;
+}
+
 .handleTitle {
   font-size: 13px;
   color: $ios-gray;

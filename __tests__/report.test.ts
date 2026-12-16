@@ -11,6 +11,9 @@ import {
   CONTEXT_MAX_MESSAGES,
   describeReport,
   getReportingConfig,
+  isReportAccount,
+  moderatorsMessageText,
+  parseReportPayload,
   RATE_LIMIT_COUNT,
   RATE_LIMIT_WINDOW_MS,
   ReportBlockedError,
@@ -205,6 +208,64 @@ describe('report', () => {
       expect(text).toContain('Conversation context (2):');
       expect(text).not.toContain('not included');
       expect(text).not.toContain('no earlier messages');
+    });
+  });
+
+  // Sent reports in the moderators' conversation (#13).
+  describe('moderators conversation text', () => {
+    const payload = buildReportPayload({
+      reporter: REPORTER,
+      reportedHandle: 'bob',
+      message: msg('reported', 2),
+      conversation: [msg('reported', 2)],
+      category: 'scam',
+      details: '',
+      includeContext: false,
+    });
+    const json = JSON.stringify(payload);
+
+    it('reads a sent report back from its JSON', () => {
+      expect(parseReportPayload(json)).toEqual(payload);
+    });
+
+    it('treats other text, and other JSON, as an ordinary message', () => {
+      expect(parseReportPayload('hello')).toBeNull();
+      expect(parseReportPayload('{not json')).toBeNull();
+      expect(parseReportPayload('{"type":"other"}')).toBeNull();
+    });
+
+    it('shows a sent report as a summary naming the reported user', () => {
+      const text = moderatorsMessageText(json);
+      expect(text).toMatch(/^Report sent: a message from bob \(/);
+      expect(text).toContain('Reason: Scam or fraud');
+      expect(text).not.toContain('{');
+    });
+
+    it('leaves a moderator message as it is', () => {
+      expect(moderatorsMessageText('thanks for your report')).toBe(
+        'thanks for your report',
+      );
+    });
+  });
+
+  describe('isReportAccount', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    const withReportHandle = (reportHandle: string | null) =>
+      jest
+        .spyOn(buildConfigModule, 'loadApplicationBuildConfig')
+        .mockResolvedValue({ reportHandle } as ApplicationBuildConfig);
+
+    it('matches by engine handle key, whatever the punctuation or case', async () => {
+      withReportHandle('@@admin_report');
+      await expect(isReportAccount('adminreport')).resolves.toBe(true);
+      await expect(isReportAccount('@@Admin_Report')).resolves.toBe(true);
+      await expect(isReportAccount('bob')).resolves.toBe(false);
+    });
+
+    it('matches nothing when the build has no report handle', async () => {
+      withReportHandle(null);
+      await expect(isReportAccount('adminreport')).resolves.toBe(false);
     });
   });
 
