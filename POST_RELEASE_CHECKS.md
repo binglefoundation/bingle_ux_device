@@ -40,6 +40,21 @@ Checks that need a released build: a production-signed app on a real device. Con
   - on the IPv4-only network the icon carries a "4", and the IPv6 row reads "No IPv6" or "No connection";
   - the icon is never the red "No connection" while messages go through, and every message arrives.
 
+### #13 a moderator reply shows as the moderators' conversation
+
+- **Merged in:** the PR for #13; first ships in the next build. It can run on the same build as #17 above.
+- **Needs:** a build with reporting on and a `report_handle` set, on an iPhone with an account that has received another account's message; the report account's monitor (bingle_ux_rn#158) to send from it.
+- **Steps:**
+  1. Long-press a received message, choose **Report**, and send the report. Check the conversation list.
+  2. From the report account's monitor, send the reporting user a message, with the app open on the conversation list.
+  3. Open the new conversation, and long-press the moderator's message.
+  4. Search for the report account's handle.
+- **Passes when:**
+  - after step 1, no conversation with the report account appears;
+  - in step 2, a conversation named "<app name> moderators", with a shield before the name, appears without a restart, previewing the moderator's message;
+  - in step 3, the report from step 1 shows as "Report sent: a message from …", not JSON, under the moderators' name; the long-press offers no Report or Block, and the header menu has no Block;
+  - in step 4, the search shows that same entry once, not the raw handle.
+
 ### bingle_ux_rn#223 an upgrade keeps the account, and doesn't ask for the terms again
 
 - **Merged in:** bingle_ux_rn#232 (terms by flavour), bingle_ux_rn#235, bingle_ux_rn#236 and bingle_ux_rn#240; first ships in the next MainNet App Store build.

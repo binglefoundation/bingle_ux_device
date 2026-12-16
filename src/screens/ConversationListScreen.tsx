@@ -13,6 +13,7 @@ import {
   AvatarPlaceholder,
   BingleIcon,
   MenuIcon,
+  ShieldIcon,
 } from '../components/Icons';
 import {
   NatIndicator,
@@ -36,7 +37,8 @@ import { useNudge } from '../context/NudgeContext';
 import { useTransportNonce } from '../hooks/useTransportNonce';
 import AppMenu from '../components/AppMenu';
 import styles from './ConversationListScreen.scss';
-import { APP_NAME } from '../branding';
+import { APP_NAME, MODERATORS_NAME } from '../branding';
+import { isReportAccount, moderatorsMessageText } from '../api/report';
 
 export const normalizeHandleForMatch = (handle: string): string =>
   handle.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -202,13 +204,28 @@ const ConversationListScreen = ({ navigation }: any) => {
         // match first (bingle_ux_rn#145), under its canonical handle rather than whatever
         // prefix the user typed.
         const matches = await client.handleLookupMatches(registeredHandle);
-        setLookupResults(
-          matches.map(match => ({
-            id: match.id,
-            name: match.canonicalHandle,
-            handle: match.canonicalHandle,
-          })),
+        // The report account shows as the moderators' entry (#13), as it
+        // does in the list.
+        const results = await Promise.all(
+          matches.map(async (match): Promise<Contact> => {
+            const moderators = await isReportAccount(
+              match.canonicalHandle,
+            ).catch(() => false);
+            return moderators
+              ? {
+                  id: match.id,
+                  name: MODERATORS_NAME,
+                  handle: match.canonicalHandle,
+                  moderators: true,
+                }
+              : {
+                  id: match.id,
+                  name: match.canonicalHandle,
+                  handle: match.canonicalHandle,
+                };
+          }),
         );
+        setLookupResults(results);
       } catch {
         setLookupResults([]);
       }
@@ -281,12 +298,23 @@ const ConversationListScreen = ({ navigation }: any) => {
       <View style={styles.itemContent}>
         <View style={styles.itemHeader}>
           <View style={styles.nameContainer}>
-            <HandleText style={styles.name}>{item.contact.name}</HandleText>
-            {item.contact.name !== item.contact.handle && (
-              <HandleText style={styles.handleTitle}>
-                {`@${item.contact.handle}`}
-              </HandleText>
-            )}
+            <View style={styles.nameRow}>
+              {item.contact.moderators ? (
+                <View
+                  style={styles.moderatorsMarker}
+                  testID={`conversation-moderators-${item.contact.handle}`}
+                >
+                  <ShieldIcon size={16} />
+                </View>
+              ) : null}
+              <HandleText style={styles.name}>{item.contact.name}</HandleText>
+            </View>
+            {!item.contact.moderators &&
+              item.contact.name !== item.contact.handle && (
+                <HandleText style={styles.handleTitle}>
+                  {`@${item.contact.handle}`}
+                </HandleText>
+              )}
           </View>
           <View style={styles.timeContainer}>
             <Text style={styles.time}>
@@ -304,7 +332,11 @@ const ConversationListScreen = ({ navigation }: any) => {
             ]}
             numberOfLines={2}
           >
-            {item.lastMessage ? item.lastMessage.text : 'Tap to chat'}
+            {item.lastMessage
+              ? item.contact.moderators
+                ? moderatorsMessageText(item.lastMessage.text)
+                : item.lastMessage.text
+              : 'Tap to chat'}
           </Text>
           {!!item.unreadCount && (
             <View

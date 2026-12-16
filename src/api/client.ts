@@ -27,6 +27,7 @@ import {
 import { appRecordStore, type AppRecords } from './appRecords';
 import { prepareDeviceStorage } from './deviceStorage';
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
+import { MODERATORS_NAME } from '../branding';
 import { getEffectiveIpFamily } from './ipFamily';
 import { isUnread, ReadStateStore, sanitizeReadState } from './readState';
 
@@ -97,6 +98,9 @@ export interface Contact {
   name: string;
   handle: string;
   avatarUrl?: string;
+  /** The build's report account, shown as the moderators' conversation
+   * (#13). */
+  moderators?: boolean;
 }
 
 /** One result of a handle search (bingle_ux_rn#145). */
@@ -587,10 +591,33 @@ function normalizeHandleForKey(handle: string | null | undefined): string {
 }
 
 // The engine's handle comparison key (bingle_core `normalize_handle`).
-function engineHandleKey(handle: string | null | undefined): string {
+export function engineHandleKey(handle: string | null | undefined): string {
   return typeof handle === 'string'
     ? handle.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
     : '';
+}
+
+// The engine handle key of the build's report account, or '' when the build
+// has none.
+async function reportHandleKey(): Promise<string> {
+  const { reportHandle } = await loadApplicationBuildConfig();
+  return engineHandleKey(reportHandle);
+}
+
+// Whether a message handle belongs to the conversation with `handle`. The
+// report account's conversation matches by engine key (#13), so a report sent
+// to "@@admin_report" and a reply from "adminreport" are one conversation;
+// any other conversation matches `normalize` as before.
+function conversationHandleMatcher(
+  handle: string,
+  reportKey: string,
+  normalize: (h: string | null | undefined) => string,
+): (h: string | null | undefined) => boolean {
+  if (reportKey !== '' && engineHandleKey(handle) === reportKey) {
+    return h => engineHandleKey(h) === reportKey;
+  }
+  const key = normalize(handle);
+  return h => normalize(h) === key;
 }
 
 // Engine handle keys of users the app hides: the user's own blocks (issue
@@ -1373,10 +1400,15 @@ class JsiBingleClient implements BingleClient {
     const { all, status, contacts } = await getMessagesSnapshot();
     const myHandle = status.handle;
     const contactIdByHandle = new Map(contacts.map(c => [c.handle, c.id]));
+    const matches = conversationHandleMatcher(
+      handle,
+      await reportHandleKey(),
+      h => h ?? '',
+    );
 
     return (all as NativeStoredMessage[])
       .filter(
-        m => m.sender_handle === handle || m.recipient_handles.includes(handle),
+        m => matches(m.sender_handle) || m.recipient_handles.some(matches),
       )
       .sort((a, b) => sentTime(a) - sentTime(b))
       .map(m => {
@@ -1471,18 +1503,30 @@ class JsiBingleClient implements BingleClient {
       allNormalizedHandles.add(normalizedHandle);
     });
 
-    // Content reports (issue bingle_ux_rn#33) are sent as messages to the report handle;
-    // keep that exchange out of the conversation list. Matched the way the
-    // engine resolves handles (alphanumerics only, lowercased), so
-    // "@@admin_report" also hides "adminreport".
-    const { reportHandle } = await loadApplicationBuildConfig();
-    const reportKey = engineHandleKey(reportHandle);
+    // Content reports (issue bingle_ux_rn#33) are sent as messages to the
+    // report handle. Keep that exchange out of the conversation list until the
+    // report account sends something: then it is the moderators' conversation
+    // (#13). Matched the way the engine resolves handles (alphanumerics only,
+    // lowercased), so "@@admin_report" also matches "adminreport".
+    const reportKey = await reportHandleKey();
+    // The handle the report account last wrote from: the conversation's handle.
+    const moderatorsHandle =
+      reportKey === ''
+        ? undefined
+        : [...allMessages]
+            .filter(m => engineHandleKey(m.sender_handle) === reportKey)
+            .sort((a, b) => sentTime(b) - sentTime(a))[0]?.sender_handle;
     if (reportKey) {
       allNormalizedHandles.forEach(normalizedHandle => {
         if (engineHandleKey(normalizedHandle) === reportKey) {
           allNormalizedHandles.delete(normalizedHandle);
         }
       });
+      if (moderatorsHandle !== undefined) {
+        const normalizedModerators = normalizeHandleForKey(moderatorsHandle);
+        allNormalizedHandles.add(normalizedModerators);
+        firstSeenHandleByNormalized.set(normalizedModerators, moderatorsHandle);
+      }
     }
 
     return Array.from(allNormalizedHandles)
@@ -1493,18 +1537,24 @@ class JsiBingleClient implements BingleClient {
           firstSeenHandleByNormalized.get(normalizedHandle) ??
           normalizedHandle;
 
-        const contact = existingContact || {
+        const isModerators =
+          reportKey !== '' && engineHandleKey(normalizedHandle) === reportKey;
+        const baseContact = existingContact || {
           id: displayHandle, // Use handle as ID if no contact exists
           name: displayHandle,
           handle: displayHandle,
         };
+        const contact: Contact = isModerators
+          ? { ...baseContact, name: MODERATORS_NAME, moderators: true }
+          : baseContact;
 
+        const belongs = conversationHandleMatcher(
+          normalizedHandle,
+          reportKey,
+          normalizeHandleForKey,
+        );
         const contactMessages = allMessages.filter(
-          m =>
-            normalizeHandleForKey(m.sender_handle) === normalizedHandle ||
-            m.recipient_handles.some(
-              h => normalizeHandleForKey(h) === normalizedHandle,
-            ),
+          m => belongs(m.sender_handle) || m.recipient_handles.some(belongs),
         );
 
         let lastMessage: Message | undefined;
@@ -1553,13 +1603,17 @@ class JsiBingleClient implements BingleClient {
     const key = normalizeHandleForKey(handle);
     const { all, status } = await getMessagesSnapshot();
     const normalizedMyHandle = normalizeHandleForKey(status.handle);
+    const matches = conversationHandleMatcher(
+      handle,
+      await reportHandleKey(),
+      normalizeHandleForKey,
+    );
     // The messages getConversations counts as unread for this conversation.
     const newestReceivedAt = all
       .filter(
         m =>
           normalizeHandleForKey(m.sender_handle) !== normalizedMyHandle &&
-          (normalizeHandleForKey(m.sender_handle) === key ||
-            m.recipient_handles.some(h => normalizeHandleForKey(h) === key)),
+          (matches(m.sender_handle) || m.recipient_handles.some(matches)),
       )
       .reduce<number | null>(
         (newest, m) => Math.max(newest ?? 0, receivedTime(m)),
