@@ -85,13 +85,13 @@ describe('build flavour files', () => {
     expect(generic).not.toHaveProperty('ipv6_triangle_test');
   });
 
-  // Issue #31: TestNet builds register over the IP family with the best connectivity
-  // (bingle_rust #601) while it is verified; MainNet builds leave the engine's default.
-  it('turn the best IP family on for generic TestNet builds only', () => {
-    expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
-      'best_ip_family',
-      true,
-    );
+  // Issue #31: TestNet builds turned the best IP family on while bingle_rust #601 was
+  // verified. From react-native-bingle-jsi 0.4.4 the engine turns it on by default, so
+  // both networks leave the key out and take the default.
+  it('leave the best IP family to the engine default on both networks', () => {
+    expect(
+      read('flavours/generic/environment_testnet.json'),
+    ).not.toHaveProperty('best_ip_family');
     expect(
       read('flavours/generic/environment_mainnet.json'),
     ).not.toHaveProperty('best_ip_family');
