@@ -274,7 +274,7 @@ const ReportScreen = ({ route, navigation }: any) => {
         <Text style={styles.sectionTitle}>Your report</Text>
         <View style={styles.reviewBox}>
           <Text style={styles.reviewText} testID="report-review-text">
-            {payload ? describeReport(payload) : ''}
+            {payload ? describeReport(payload, includeContext) : ''}
           </Text>
         </View>
         {blockEnabled ? (
