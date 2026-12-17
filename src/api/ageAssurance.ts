@@ -203,18 +203,27 @@ export const runAgeCheck = async (
     console.log(`Age range check: ${outcome}, without the requirements.`);
     return outcome;
   }
+  console.log(
+    `Age range requirements: available ${requirements.available}, required ${requirements.required}.`,
+  );
   if (!requirements.available) {
     console.log('Age range: not available on this iOS version.');
     return 'unavailable';
   }
   if (!requirements.required) {
-    await save('notRequired');
+    // Keep an age range read in the last 12 months, so a user who comes back
+    // to a region with requirements isn't asked again within the year.
+    const record = await recent();
+    if (record === null || record.outcome === 'notRequired') {
+      await save('notRequired');
+    }
     return 'notRequired';
   }
   if (!ask) {
     const record = await recent();
     // A region with no requirements when it was saved says nothing now.
     if (record !== null && record.outcome !== 'notRequired') {
+      console.log(`Age range check: ${record.outcome}, saved.`);
       return record.outcome;
     }
   }

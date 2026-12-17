@@ -174,6 +174,35 @@ describe('runAgeCheck (#54)', () => {
     expect(store.written).toEqual([{ outcome: 'notRequired', checkedAt: NOW }]);
   });
 
+  it.each(['allowed', 'under13'] as const)(
+    'keeps a %s range from the last 12 months where the region has no requirements',
+    async recorded => {
+      const module = native({
+        requirements: jest.fn(async () => ({
+          available: true,
+          required: false,
+        })),
+      });
+      const store = memoryStore({
+        outcome: recorded,
+        checkedAt: NOW - DAY,
+      });
+      await expect(
+        runAgeCheck(deps({ native: module, store }), false),
+      ).resolves.toBe('notRequired');
+      expect(store.written).toEqual([]);
+      // Back in a region with requirements, the range is used without asking.
+      (module.requirements as jest.Mock).mockResolvedValue({
+        available: true,
+        required: true,
+      });
+      await expect(
+        runAgeCheck(deps({ native: module, store }), false),
+      ).resolves.toBe(recorded);
+      expect(module.requestAgeRange).not.toHaveBeenCalled();
+    },
+  );
+
   it('asks where the region now has requirements, though it had none when saved', async () => {
     const module = native();
     const store = memoryStore({ outcome: 'notRequired', checkedAt: NOW - DAY });
