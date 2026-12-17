@@ -76,6 +76,7 @@ const start = (
         buildNumber: null,
         ipv6TriangleTest: false,
         bestIpFamily: null,
+        ageRestrictions: false,
         ...build,
       })),
     };
@@ -268,6 +269,7 @@ describe('best IP family', () => {
         ipFamily: 'auto',
         ipFamilyControl: 'hide',
         bestIpFamily: value,
+        ageRestrictions: false,
       });
       await client.getNatType();
       expect(initBingleJsi.mock.calls[0][0].best_ip_family).toBe(value);

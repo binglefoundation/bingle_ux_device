@@ -135,6 +135,11 @@ export interface ApplicationBuildConfig {
   // been verified on TestNet; true or false overrides it for builds on that
   // network. There is no user setting.
   bestIpFamily: boolean | null;
+  // Whether the app reads the user's age range from the App Store (Declared
+  // Age Range, iOS 26 and later) where a region's law requires it, and stops
+  // users under 13 (#54). The flavour's `age_restrictions`; only true turns it
+  // on. Its entitlement follows the same key (scripts/select_network.sh).
+  ageRestrictions: boolean;
 }
 
 // Safe fallback when the bundled config is missing or unreadable: notify on but
@@ -165,6 +170,8 @@ const DORMANT: ApplicationBuildConfig = {
   ipFamilyControl: 'hide',
   ipv6TriangleTest: null,
   bestIpFamily: null,
+  // Fails closed, like the content filter.
+  ageRestrictions: true,
 };
 
 function parsePolicy(
@@ -213,6 +220,20 @@ function parseEngineOverride(key: string, value: unknown): boolean | null {
     );
   }
   return null;
+}
+
+// A feature the flavour turns on, such as age_restrictions (#54). Only true
+// turns it on. Anything but a boolean or absent is off, with a warning.
+function parseFlag(key: string, value: unknown): boolean {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (value !== undefined && value !== null) {
+    console.warn(
+      `${key} ${JSON.stringify(value)} in the build config is not true or false; leaving it off.`,
+    );
+  }
+  return false;
 }
 
 let cached: ApplicationBuildConfig | null = null;
@@ -266,6 +287,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
       ip_family_control?: unknown;
       ipv6_triangle_test?: unknown;
       best_ip_family?: unknown;
+      age_restrictions?: unknown;
     };
     // notify_policy is the current key; fall back to the legacy notify_on_giveup
     // boolean (true/absent -> DefaultOn, false -> DefaultOff) so older bundles
@@ -318,6 +340,7 @@ export async function loadApplicationBuildConfig(): Promise<ApplicationBuildConf
         'best_ip_family',
         parsed.best_ip_family,
       ),
+      ageRestrictions: parseFlag('age_restrictions', parsed.age_restrictions),
     };
   } catch (e) {
     console.warn(

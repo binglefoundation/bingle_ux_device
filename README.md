@@ -298,8 +298,17 @@ bundle IDs of the Apple team whose key it holds.
 The scripts refuse a prepaid flavour without `registrar_url`, or one with `push_registration` on
 and no `notify_gateway_url`.
 
+`age_restrictions` (`true` or `false`, absent means `false`) turns on the age check (#54). Where
+the law of the user's region requires it (Louisiana, and Utah from May 2027), the app asks the user to
+share their Apple Account's age range, through Apple's Declared Age Range API (iOS 26.2 and later),
+before it can be used. A user under 13 is stopped, and so is one who doesn't share a range. The result
+stays on the device, in `device_only/age_check.json`, and a passed check isn't asked again for 12
+months. Where the region has no requirements, or on iOS before 26.2, nothing is asked. It is off in the
+generic flavour. A flavour that turns it on should be rated 13+ in App Store Connect.
+
 The iOS entitlements follow from these settings (bingle_ux_rn#226): push with `push_registration` `on`, App
-Attest with a prepaid `funding_mode`, and the app group always. The generic flavour therefore has
+Attest with a prepaid `funding_mode`, Declared Age Range with `age_restrictions` `true` (#54), and the
+app group always. The generic flavour therefore has
 only the app group, as free Apple developer accounts can't sign push. To sign a device build
 with your own team, [use your own bundle ID](#use-your-own-bundle-id).
 

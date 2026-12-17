@@ -10,6 +10,8 @@
 		0C80B921A6F3F58F76C31292 /* libPods-bingle_ux.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-bingle_ux.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		2378F4DCAB426F5BF1D89A18 /* BingleProtectedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D11F989EF075F232CB564C2 /* BingleProtectedData.swift */; };
+		A335773102CB7C477232A9ED /* BingleAgeRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55C6E418CE4A4E216591BBE1 /* BingleAgeRange.swift */; };
+		03D36443EE9BDDCAF86629D4 /* BingleAgeRange.m in Sources */ = {isa = PBXBuildFile; fileRef = 84F8BBBBACEA28941FAEE6E2 /* BingleAgeRange.m */; };
 		23C3E27E120BF98A84E48C77 /* BingleBadgeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C38D133C7F962A98FB75439 /* BingleBadgeStore.swift */; };
 		49B4A31C9F70EA13257C5D6F /* BingleBadgeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C38D133C7F962A98FB75439 /* BingleBadgeStore.swift */; };
 		4E365438C814E9AECE8E7EBF /* BingleProtectedData.m in Sources */ = {isa = PBXBuildFile; fileRef = FD776C012E2260253CFAE460 /* BingleProtectedData.m */; };
@@ -64,6 +66,8 @@
 		5709B34CF0A7D63546082F79 /* Pods-bingle_ux.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-bingle_ux.release.xcconfig"; path = "Target Support Files/Pods-bingle_ux/Pods-bingle_ux.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-bingle_ux.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-bingle_ux.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D11F989EF075F232CB564C2 /* BingleProtectedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BingleProtectedData.swift; path = bingle_ux/BingleProtectedData.swift; sourceTree = "<group>"; };
+		55C6E418CE4A4E216591BBE1 /* BingleAgeRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BingleAgeRange.swift; path = bingle_ux/BingleAgeRange.swift; sourceTree = "<group>"; };
+		84F8BBBBACEA28941FAEE6E2 /* BingleAgeRange.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = BingleAgeRange.m; path = bingle_ux/BingleAgeRange.m; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = bingle_ux/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EF2CA45674006654EE /* stunservers.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = stunservers.txt; path = ../stunservers.txt; sourceTree = SOURCE_ROOT; };
 		761780F12CA45674006654EE /* nodely_node.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = nodely_node.json; path = ../nodely_node.json; sourceTree = SOURCE_ROOT; };
@@ -129,6 +133,8 @@
 				761780F52CA45674006654EE /* BingleApns.m */,
 				6D11F989EF075F232CB564C2 /* BingleProtectedData.swift */,
 				FD776C012E2260253CFAE460 /* BingleProtectedData.m */,
+				55C6E418CE4A4E216591BBE1 /* BingleAgeRange.swift */,
+				84F8BBBBACEA28941FAEE6E2 /* BingleAgeRange.m */,
 				FD776C0200000000000000A1 /* BingleFileStorage.swift */,
 				FD776C0200000000000000A2 /* BingleFileStorage.m */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
@@ -402,6 +408,8 @@
 				761780F62CA45674006654EE /* BingleApns.m in Sources */,
 				2378F4DCAB426F5BF1D89A18 /* BingleProtectedData.swift in Sources */,
 				4E365438C814E9AECE8E7EBF /* BingleProtectedData.m in Sources */,
+				A335773102CB7C477232A9ED /* BingleAgeRange.swift in Sources */,
+				03D36443EE9BDDCAF86629D4 /* BingleAgeRange.m in Sources */,
 				4E365439000000000000000A /* BingleFileStorage.swift in Sources */,
 				4E365439000000000000000B /* BingleFileStorage.m in Sources */,
 				23C3E27E120BF98A84E48C77 /* BingleBadgeStore.swift in Sources */,

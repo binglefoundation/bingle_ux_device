@@ -14,6 +14,23 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #54 the age check asks where the law requires it, and stops a user under 13
+
+- **Merged in:** the PR for #54; first ships in the next build of a flavour with `age_restrictions` `true`.
+- **Needs:**
+  - an iPhone on iOS 26.4 or later, with Developer Mode on;
+  - a Sandbox Apple Account, signed in only under Settings › Developer (not as the iPhone's main Apple Account);
+  - the Declared Age Range capability on the flavour's App ID (Certificates, Identifiers and Profiles, or automatic signing in Xcode);
+  - a TestNet Debug build of the flavour, run from Xcode, so the app's log is visible.
+- **Steps:** before each step, choose the scenario in Settings › Developer › Sandbox Testing › Age Assurance (as reported by developers; Apple's page "Testing age assurance in sandbox" has the scenario names). Then delete the app's age record by deleting and reinstalling the app, or tap Check again on the age check screen.
+  1. A scenario outside a region with requirements: the app opens with no age sheet.
+  2. A region with requirements, adult: the sheet appears once; share the range. The app goes on, and logs `Age range check: allowed.`. Force-quit and reopen: no sheet.
+  3. A region with requirements, under 13: share the range. The app shows "… is for ages 13 and over" with Check again, and can't be used.
+  4. A region with requirements, 13 to 15 or 16 to 17: share the range. The app goes on.
+  5. A region with requirements: decline to share. The app shows "Share your age range to continue". Check again shows the sheet again.
+  6. The generic flavour on the same iPhone: no sheet in any scenario.
+- **Passes when:** each step behaves as described, and the log shows only the outcome (`Age range check: …`), never the range's ages.
+
 ### #26 the engine is told about a Wi-Fi address change
 
 - **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's device checks (#624, #551), on the same build. On 0.4.1 it fired on the network switch in step 4, but not for the IPv4 changes in steps 2 and 3, which were made in Settings with the app in the background.

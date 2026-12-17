@@ -44,6 +44,7 @@ const withGuidelinesUrl = (
       ipFamilyControl: 'hide',
       ipv6TriangleTest: false,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
 
 const BASE_VERSION = {

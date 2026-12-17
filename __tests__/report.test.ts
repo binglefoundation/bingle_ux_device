@@ -298,6 +298,7 @@ describe('report', () => {
           ipFamilyControl: 'hide',
           ipv6TriangleTest: false,
           bestIpFamily: null,
+          ageRestrictions: false,
           ...over,
         });
 
