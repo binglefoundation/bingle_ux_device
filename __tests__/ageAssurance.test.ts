@@ -1,3 +1,4 @@
+import { NativeModules, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import {
   type AgeCheckDeps,
@@ -6,6 +7,7 @@ import {
   type AgeRecordStore,
   ageRecordFile,
   blocksApp,
+  nativeAgeRange,
   outcomeOfRange,
   runAgeCheck,
 } from '../src/api/ageAssurance';
@@ -114,19 +116,53 @@ describe('runAgeCheck (#54)', () => {
     expect(module.requestAgeRange).not.toHaveBeenCalled();
   });
 
-  it('is unavailable when the requirements can’t be read', async () => {
-    const module = native({
-      requirements: jest.fn(async () => {
-        throw new Error('no entitlement');
-      }),
+  describe('when the requirements can’t be read', () => {
+    const failing = () =>
+      native({
+        requirements: jest.fn(async () => {
+          throw new Error('no entitlement');
+        }),
+      });
+
+    it('fails closed with no saved outcome', async () => {
+      const module = failing();
+      await expect(runAgeCheck(deps({ native: module }), false)).resolves.toBe(
+        'failed',
+      );
+      expect(module.requestAgeRange).not.toHaveBeenCalled();
     });
-    await expect(runAgeCheck(deps({ native: module }), false)).resolves.toBe(
-      'unavailable',
+
+    it.each(['allowed', 'under13', 'notRequired'] as const)(
+      'uses a %s outcome saved in the last 12 months',
+      async recorded => {
+        const store = memoryStore({
+          outcome: recorded,
+          checkedAt: NOW - 364 * DAY,
+        });
+        await expect(
+          runAgeCheck(deps({ native: failing(), store }), false),
+        ).resolves.toBe(recorded);
+      },
     );
-    expect(module.requestAgeRange).not.toHaveBeenCalled();
+
+    it('fails closed when the saved outcome is 12 months old', async () => {
+      const store = memoryStore({
+        outcome: 'notRequired',
+        checkedAt: NOW - 365 * DAY,
+      });
+      await expect(
+        runAgeCheck(deps({ native: failing(), store }), false),
+      ).resolves.toBe('failed');
+    });
+
+    it('fails closed on Check again too, with no saved outcome', async () => {
+      await expect(
+        runAgeCheck(deps({ native: failing() }), true),
+      ).resolves.toBe('failed');
+    });
   });
 
-  it('asks nothing where the region has no requirements', async () => {
+  it('asks nothing where the region has no requirements, and saves that', async () => {
     const module = native({
       requirements: jest.fn(async () => ({ available: true, required: false })),
     });
@@ -135,7 +171,16 @@ describe('runAgeCheck (#54)', () => {
       runAgeCheck(deps({ native: module, store }), false),
     ).resolves.toBe('notRequired');
     expect(module.requestAgeRange).not.toHaveBeenCalled();
-    expect(store.written).toEqual([]);
+    expect(store.written).toEqual([{ outcome: 'notRequired', checkedAt: NOW }]);
+  });
+
+  it('asks where the region now has requirements, though it had none when saved', async () => {
+    const module = native();
+    const store = memoryStore({ outcome: 'notRequired', checkedAt: NOW - DAY });
+    await expect(
+      runAgeCheck(deps({ native: module, store }), false),
+    ).resolves.toBe('allowed');
+    expect(module.requestAgeRange).toHaveBeenCalledTimes(1);
   });
 
   it('asks, and records an allowed range with the time', async () => {
@@ -246,6 +291,32 @@ describe('runAgeCheck (#54)', () => {
     const text = log.mock.calls.flat().join(' ');
     expect(text).toContain('allowed');
     expect(text).not.toMatch(/13|15/);
+  });
+});
+
+describe('nativeAgeRange (#54)', () => {
+  const originalOS = Platform.OS;
+
+  afterEach(() => {
+    Platform.OS = originalOS;
+    delete NativeModules.BingleAgeRange;
+    jest.restoreAllMocks();
+  });
+
+  it('fails closed on an iOS build without the native module', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    Platform.OS = 'ios';
+    delete NativeModules.BingleAgeRange;
+    await expect(
+      runAgeCheck(deps({ native: nativeAgeRange() }), false),
+    ).resolves.toBe('failed');
+  });
+
+  it('has no age data to read on Android', () => {
+    Platform.OS = 'android';
+    NativeModules.BingleAgeRange = native();
+    expect(nativeAgeRange()).toBeNull();
   });
 });
 

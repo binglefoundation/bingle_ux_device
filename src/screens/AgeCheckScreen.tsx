@@ -1,5 +1,5 @@
 // Shown when the age check (#54) stops the app: the user is under 13, didn't
-// share an age range where the law requires one, or the range couldn't be read.
+// share an age range where the law requires one, or the check couldn't run.
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { ShieldAlert } from 'lucide-react-native';
@@ -23,7 +23,7 @@ const TEXT: Record<BlockingOutcome, { title: string; message: string }> = {
   },
   failed: {
     title: "Your age range couldn't be checked",
-    message: `The law where you live requires ${APP_NAME} to check the age range on your Apple Account before you use it, and the check didn't work. Check your internet connection, then try again.`,
+    message: `Where the law requires it, ${APP_NAME} checks the age range on your Apple Account before you use it, and the check didn't work. Check your internet connection, then try again.`,
   },
 };
 

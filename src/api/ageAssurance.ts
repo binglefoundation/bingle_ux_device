@@ -14,6 +14,12 @@
 // device-only file. It is never sent anywhere, and it is deleted with the
 // account. A passed check isn't asked again for 12 months, the most often
 // Utah's law lets an app ask.
+//
+// The check fails closed: when iOS can't say whether the region has
+// requirements (an error, or the native module missing from an iOS build),
+// the app uses the last outcome it saved in the past 12 months, and stops
+// without one. iOS versions without the framework can't give the store's age
+// data at all, so they go on.
 import { NativeModules, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { deviceFilePath } from './deviceStorage';
@@ -45,9 +51,11 @@ export type AgeRangeModule = {
 // The outcome of a check, as the app acts on it:
 // - `allowed`: in a region with requirements, a shared range of 13 or over;
 // - `notRequired`: the region has no requirements;
-// - `unavailable`: iOS can't say (before iOS 26.2), so the store has no age
-//   data to give;
-// - `under13`, `declined`, `failed`: stop at the age check screen.
+// - `unavailable`: iOS can't say (before iOS 26.2, or not iOS), so the store
+//   has no age data to give;
+// - `under13`, `declined`, `failed`: stop at the age check screen. `failed`
+//   covers both an error from the sheet and requirements that couldn't be
+//   read with no saved outcome to fall back on.
 export type AgeOutcome =
   'allowed' | 'notRequired' | 'unavailable' | 'under13' | 'declined' | 'failed';
 
@@ -71,8 +79,10 @@ export const outcomeOfRange = (result: AgeRangeResult): AgeOutcome => {
   }
 };
 
+export type RecordedOutcome = 'allowed' | 'under13' | 'notRequired';
+
 export type AgeRecord = {
-  outcome: 'allowed' | 'under13';
+  outcome: RecordedOutcome;
   // When the range was read, in milliseconds since the epoch.
   checkedAt: number;
 };
@@ -91,7 +101,9 @@ const parseRecord = (text: string): AgeRecord | null => {
     }
     const record = value as Record<string, unknown>;
     if (
-      (record.outcome !== 'allowed' && record.outcome !== 'under13') ||
+      (record.outcome !== 'allowed' &&
+        record.outcome !== 'under13' &&
+        record.outcome !== 'notRequired') ||
       typeof record.checkedAt !== 'number'
     ) {
       return null;
@@ -127,9 +139,22 @@ export const ageRecordFile = (): AgeRecordStore => ({
   },
 });
 
+// An iOS build without the native module can't check, so it stands in a
+// module that fails, and the check fails closed. Elsewhere there's no store
+// age data to read, so it returns null.
+const missingModule: AgeRangeModule = {
+  requirements: async () => {
+    throw new Error('The BingleAgeRange native module is missing');
+  },
+  requestAgeRange: async () => {
+    throw new Error('The BingleAgeRange native module is missing');
+  },
+};
+
 export const nativeAgeRange = (): AgeRangeModule | null =>
   Platform.OS === 'ios'
-    ? ((NativeModules.BingleAgeRange as AgeRangeModule | undefined) ?? null)
+    ? ((NativeModules.BingleAgeRange as AgeRangeModule | undefined) ??
+      missingModule)
     : null;
 
 export type AgeCheckDeps = {
@@ -149,28 +174,47 @@ export const runAgeCheck = async (
   if (native === null) {
     return 'unavailable';
   }
+  // The saved outcome, if it is from the last 12 months.
+  const recent = async (): Promise<AgeRecord | null> => {
+    try {
+      const record = await store.read();
+      return record !== null && now() - record.checkedAt < RECHECK_MS
+        ? record
+        : null;
+    } catch (error) {
+      console.warn('Could not read the age check record:', error);
+      return null;
+    }
+  };
+  const save = async (outcome: RecordedOutcome) => {
+    try {
+      await store.write({ outcome, checkedAt: now() });
+    } catch (error) {
+      console.warn('Could not save the age check record:', error);
+    }
+  };
   let requirements: AgeRequirements;
   try {
     requirements = await native.requirements();
   } catch (error) {
     console.warn('Could not read the age range requirements:', error);
-    return 'unavailable';
+    const record = await recent();
+    const outcome = record === null ? 'failed' : record.outcome;
+    console.log(`Age range check: ${outcome}, without the requirements.`);
+    return outcome;
   }
   if (!requirements.available) {
     console.log('Age range: not available on this iOS version.');
     return 'unavailable';
   }
   if (!requirements.required) {
+    await save('notRequired');
     return 'notRequired';
   }
   if (!ask) {
-    let record: AgeRecord | null = null;
-    try {
-      record = await store.read();
-    } catch (error) {
-      console.warn('Could not read the age check record:', error);
-    }
-    if (record !== null && now() - record.checkedAt < RECHECK_MS) {
+    const record = await recent();
+    // A region with no requirements when it was saved says nothing now.
+    if (record !== null && record.outcome !== 'notRequired') {
       return record.outcome;
     }
   }
@@ -183,11 +227,7 @@ export const runAgeCheck = async (
   }
   console.log(`Age range check: ${outcome}.`);
   if (outcome === 'allowed' || outcome === 'under13') {
-    try {
-      await store.write({ outcome, checkedAt: now() });
-    } catch (error) {
-      console.warn('Could not save the age check record:', error);
-    }
+    await save(outcome);
   }
   return outcome;
 };

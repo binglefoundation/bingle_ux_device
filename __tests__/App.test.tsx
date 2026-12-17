@@ -1118,6 +1118,26 @@ describe('age restrictions (#54)', () => {
     });
   });
 
+  test('stops the app when the age range requirements can’t be read', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const requestAgeRange = ageRange(true, []);
+    NativeModules.BingleAgeRange.requirements = jest.fn(async () => {
+      throw new Error('no entitlement');
+    });
+
+    const testRenderer = await render();
+
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'age-check-failed' }),
+    ).not.toHaveLength(0);
+    expect(requestAgeRange).not.toHaveBeenCalled();
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
   test('asks nothing when the flavour has age restrictions off', async () => {
     jest
       .spyOn(buildConfig, 'loadApplicationBuildConfig')
