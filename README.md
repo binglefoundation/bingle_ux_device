@@ -301,7 +301,8 @@ and no `notify_gateway_url`.
 `age_restrictions` (`true` or `false`, absent means `false`) turns on the age check (#54). Where
 the law of the user's region requires it (Louisiana, and Utah from May 2027), the app asks the user to
 share their Apple Account's age range, through Apple's Declared Age Range API (iOS 26.2 and later),
-before it can be used. A user under 13 is stopped, and so is one who doesn't share a range. The result
+before it can be used. A user under 13 is stopped, and so is one who doesn't share a range, or a minor
+whose parent has turned on Screen Time's Communication Limits (#56). The result
 stays on the device, in `device_only/age_check.json`, and a passed check isn't asked again for 12
 months. Where the region has no requirements, or on iOS before 26.2, nothing is asked. It is off in the
 generic flavour. A flavour that turns it on should be rated 13+ in App Store Connect.

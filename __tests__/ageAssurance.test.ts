@@ -63,6 +63,17 @@ describe('outcomeOfRange (#54)', () => {
     [{ lowerBound: 18, upperBound: null }, 'allowed'],
     // No bounds at all says nothing about being under 13.
     [{ lowerBound: null, upperBound: null }, 'allowed'],
+    // Communication Limits (#56) stop the app over 13; under 13 says so first.
+    [
+      { lowerBound: 13, upperBound: 15, communicationLimits: true },
+      'communicationLimits',
+    ],
+    [
+      { lowerBound: 18, upperBound: null, communicationLimits: true },
+      'communicationLimits',
+    ],
+    [{ lowerBound: 0, upperBound: 12, communicationLimits: true }, 'under13'],
+    [{ lowerBound: 16, upperBound: 17, communicationLimits: false }, 'allowed'],
   ])('reads %j as %s', (bounds, outcome) => {
     expect(outcomeOfRange({ kind: 'shared', ...bounds })).toBe(outcome);
   });
@@ -72,7 +83,7 @@ describe('outcomeOfRange (#54)', () => {
     expect(outcomeOfRange({ kind: 'unavailable' })).toBe('unavailable');
   });
 
-  it('blocks the app only for under 13, declined and failed', () => {
+  it('blocks the app only for under 13, Communication Limits, declined and failed', () => {
     expect(
       [
         'allowed',
@@ -80,10 +91,11 @@ describe('outcomeOfRange (#54)', () => {
         'unavailable',
         'pending',
         'under13',
+        'communicationLimits',
         'declined',
         'failed',
       ].filter(blocksApp),
-    ).toEqual(['under13', 'declined', 'failed']);
+    ).toEqual(['under13', 'communicationLimits', 'declined', 'failed']);
   });
 });
 
@@ -132,7 +144,12 @@ describe('runAgeCheck (#54)', () => {
       expect(module.requestAgeRange).not.toHaveBeenCalled();
     });
 
-    it.each(['allowed', 'under13', 'notRequired'] as const)(
+    it.each([
+      'allowed',
+      'under13',
+      'communicationLimits',
+      'notRequired',
+    ] as const)(
       'uses a %s outcome saved in the last 12 months',
       async recorded => {
         const store = memoryStore({
@@ -233,6 +250,24 @@ describe('runAgeCheck (#54)', () => {
     expect(store.written).toEqual([{ outcome: 'under13', checkedAt: NOW }]);
   });
 
+  it('records a range with Communication Limits on (#56)', async () => {
+    const store = memoryStore();
+    const module = native({
+      requestAgeRange: jest.fn(async () => ({
+        kind: 'shared' as const,
+        lowerBound: 13,
+        upperBound: 15,
+        communicationLimits: true,
+      })),
+    });
+    await expect(
+      runAgeCheck(deps({ native: module, store }), false),
+    ).resolves.toBe('communicationLimits');
+    expect(store.written).toEqual([
+      { outcome: 'communicationLimits', checkedAt: NOW },
+    ]);
+  });
+
   it('records nothing when the user declines', async () => {
     const store = memoryStore();
     const module = native({
@@ -260,6 +295,7 @@ describe('runAgeCheck (#54)', () => {
   it.each([
     ['allowed', 'allowed'],
     ['under13', 'under13'],
+    ['communicationLimits', 'communicationLimits'],
   ] as const)(
     'uses a %s record from the last 12 months without asking',
     async (recorded, outcome) => {
@@ -366,6 +402,13 @@ describe('ageRecordFile (#54)', () => {
     expect(JSON.parse(text)).toEqual(record);
     fs.exists.mockResolvedValueOnce(true);
     fs.readFile.mockResolvedValueOnce(text);
+    await expect(ageRecordFile().read()).resolves.toEqual(record);
+  });
+
+  it('reads back a Communication Limits record', async () => {
+    const record = { outcome: 'communicationLimits', checkedAt: NOW };
+    fs.exists.mockResolvedValueOnce(true);
+    fs.readFile.mockResolvedValueOnce(JSON.stringify(record));
     await expect(ageRecordFile().read()).resolves.toEqual(record);
   });
 

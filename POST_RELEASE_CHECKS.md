@@ -14,6 +14,15 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #56 a minor with Communication Limits on is stopped
+
+- **Merged in:** the PR for #56; first ships in the next build of a flavour with `age_restrictions` `true`.
+- **Needs:** the #54 setup below. The sandbox's Age Assurance scenarios don't set Communication Limits, so this needs a real child Apple Account in a Family Sharing group, with Screen Time's Communication Limits turned on by the organiser, signed in on a test iPhone in a region with requirements. Without one, the jest tests are the only check.
+- **Steps:**
+  1. Launch a Debug build of the flavour on the child's iPhone, and share the age range when asked.
+  2. Turn Communication Limits off in Screen Time, and tap Check again.
+- **Passes when:** step 1 shows "… can't be used with Communication Limits on" with Check again, and logs `Age range check: communicationLimits.`; step 2 opens the app.
+
 ### #54 the age check asks where the law requires it, and stops a user under 13
 
 - **Merged in:** the PR for #54; first ships in the next build of a flavour with `age_restrictions` `true`.
