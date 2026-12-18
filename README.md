@@ -307,6 +307,27 @@ stays on the device, in `device_only/age_check.json`, and a passed check isn't a
 months. Where the region has no requirements, or on iOS before 26.2, nothing is asked. It is off in the
 generic flavour. A flavour that turns it on should be rated 13+ in App Store Connect.
 
+**Significant changes.** The same laws (Utah's and Louisiana's App Store Accountability Acts) make an
+app get a minor's parent's consent again, and tell adults, when a version makes a *significant change*:
+a material change to the app's terms of service or privacy policy that
+
+- changes the categories of personal data it collects, stores or shares;
+- changes its age rating or content descriptors; or
+- adds in-app purchases or advertising where it had none.
+
+Louisiana's original text also counted a material change to the app's functionality or user experience;
+Utah's amendment (HB 498) dropped it, so treat such a change as significant until the Louisiana text says
+otherwise. Bug fixes, new settings and changes that leave the terms, privacy policy, rating and
+monetisation as they were are not significant.
+
+A flavour with `age_restrictions` on should record, for each version it ships, whether the version makes
+a significant change and why. The app doesn't have the consent and notice flow yet (Apple's
+`PermissionKit` significant-update question for minors and
+`AgeRangeService.showSignificantUpdateAcknowledgment` for adults; the design is in #56), so **don't ship
+a significant change in a flavour with `age_restrictions` on until that flow is built**. Building it
+then means a flavour setting with the change's description, shown once per version before the change is
+used.
+
 The iOS entitlements follow from these settings (bingle_ux_rn#226): push with `push_registration` `on`, App
 Attest with a prepaid `funding_mode`, Declared Age Range with `age_restrictions` `true` (#54), and the
 app group always. The generic flavour therefore has
