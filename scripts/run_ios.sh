@@ -131,13 +131,20 @@ if $REBUILD; then
   echo "Cleaning CocoaPods artifacts..."
   rm -rf "$PROJECT_DIR/ios/Pods" "$PROJECT_DIR/ios/Podfile.lock"
 
-  echo "Rebuilding bingle_jsi iOS native libraries..."
-  # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
-  # exact checkout the app links against, not a stale sibling.
-  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
-  cd "$JSI_DIR"
-  bash scripts/build_ios.sh
-  cd "$PROJECT_DIR"
+  # The bingle_jsi native libraries are rebuilt only when the app links a local checkout
+  # (local-backend mode); the npm package ships them prebuilt (see jsi_mode.sh).
+  source "$SCRIPT_DIR/jsi_mode.sh"
+  if jsi_is_local_backend; then
+    echo "Rebuilding bingle_jsi iOS native libraries..."
+    # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
+    # exact checkout the app links against, not a stale sibling.
+    source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+    cd "$JSI_DIR"
+    bash scripts/build_ios.sh
+    cd "$PROJECT_DIR"
+  else
+    echo "Skipping the bingle_jsi native build (the npm package ships prebuilt libraries)."
+  fi
   echo ""
 
   echo "Cleaning Metro cache..."

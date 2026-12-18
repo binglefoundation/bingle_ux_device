@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { client } from '../api/client';
 import { APP_NAME } from '../branding';
 import { LinkButton, PrimaryButton } from '../components/KeyStorageButtons';
+import { RECOVERY_PHRASE_INPUT_PROPS } from '../components/recoveryPhraseInput';
 import styles from './KeyStorage.scss';
 
 const RestoredStateScreen = ({ onDone }: { onDone: () => void }) => {
@@ -77,11 +78,7 @@ const RestoredStateScreen = ({ onDone }: { onDone: () => void }) => {
             placeholderTextColor="#8E8E93"
             value={phrase}
             onChangeText={setPhrase}
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            autoComplete="off"
-            textContentType="none"
+            {...RECOVERY_PHRASE_INPUT_PROPS}
             multiline
             textAlignVertical="top"
             editable={!busy}

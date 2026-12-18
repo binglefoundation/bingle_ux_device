@@ -62,11 +62,15 @@ import { MODERATORS_NAME } from '../branding';
 import { confirmAndBlock, isLocalBlockEnabled } from '../api/blocking';
 import { APP_VERSION } from '../constants';
 import styles from './ChatScreen.scss';
+import { isCompactChatHeader } from './chatHeaderLayout';
 import { useErrorBoundary } from 'react-error-boundary';
 import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import { useNudge } from '../context/NudgeContext';
 import AppMenu from '../components/AppMenu';
+import MessageActionSheet, {
+  type MessageAction,
+} from '../components/MessageActionSheet';
 import { APP_NAME } from '../branding';
 import { ACCENT_COLOR } from '../theme';
 
@@ -145,13 +149,20 @@ const ChatScreen = ({ route, navigation }: any) => {
   // ACTIVE state comes from AccountContext (resolved once at startup); no per-fetch
   // keypair-status / blockchain read is needed here.
   const { isActive: isKeypairActive } = useAccount();
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  // The on-screen keyboard's height, 0 while it's hidden. A floating keyboard, a
+  // hardware keyboard's toolbar or a stylus toolbar (Android) reports little or no
+  // height, so the bottom inset still applies (#42).
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isSending, setIsSending] = useState(false);
   // The back button sizes to its content; the right-hand column takes the
   // same width, so the name between them stays centred (bingle_ux_rn#42).
   const [backWidth, setBackWidth] = useState<number | undefined>(undefined);
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
+  // The long-press menu's actions while it shows on Android, or null.
+  const [messageActions, setMessageActions] = useState<MessageAction[] | null>(
+    null,
+  );
   const [reportingEnabled, setReportingEnabled] = useState(false);
   const [blockEnabled, setBlockEnabled] = useState(false);
   // The build's report account: the moderators' conversation (#13), where
@@ -303,12 +314,10 @@ const ChatScreen = ({ route, navigation }: any) => {
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent =
       Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSub = Keyboard.addListener(showEvent, () =>
-      setIsKeyboardVisible(true),
+    const showSub = Keyboard.addListener(showEvent, event =>
+      setKeyboardHeight(event?.endCoordinates?.height ?? 0),
     );
-    const hideSub = Keyboard.addListener(hideEvent, () =>
-      setIsKeyboardVisible(false),
-    );
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
 
     const subscription = DeviceEventEmitter.addListener(
       'bingle:onMessage',
@@ -432,7 +441,8 @@ const ChatScreen = ({ route, navigation }: any) => {
   );
 
   // Long-press a received message: Info, plus Report (issue bingle_ux_rn#33) and Block
-  // (issue bingle_ux_rn#34) when this build enables them.
+  // (issue bingle_ux_rn#34) when this build enables them. iOS shows them in an
+  // Alert; Android, whose Alert lays them out in a row with no Cancel, in a sheet.
   const handleMessageLongPress = useCallback(
     (item: Message, event: GestureResponderEvent) => {
       const { pageX, pageY } = event.nativeEvent;
@@ -440,31 +450,36 @@ const ChatScreen = ({ route, navigation }: any) => {
         openInfo(item, pageX, pageY);
         return;
       }
-      const buttons: AlertButton[] = [
-        { text: 'Info', onPress: () => openInfo(item, pageX, pageY) },
+      const actions: MessageAction[] = [
+        { label: 'Info', onPress: () => openInfo(item, pageX, pageY) },
       ];
       if (canReport) {
-        buttons.push({
-          text: 'Report',
-          style: 'destructive',
+        actions.push({
+          label: 'Report',
+          destructive: true,
           onPress: () =>
             navigation.navigate('Report', { handle, messageId: item.id }),
         });
       }
       if (canBlock) {
-        buttons.push({
-          text: 'Block',
-          style: 'destructive',
+        actions.push({
+          label: 'Block',
+          destructive: true,
           onPress: () => {
             handleBlock();
           },
         });
       }
-      // Android alerts show at most three buttons; there the alert is also
-      // dismissed by tapping outside it.
-      if (Platform.OS === 'ios' || buttons.length < 3) {
-        buttons.push({ text: 'Cancel', style: 'cancel' });
+      if (Platform.OS === 'android') {
+        setMessageActions(actions);
+        return;
       }
+      const buttons: AlertButton[] = actions.map(action => ({
+        text: action.label,
+        style: action.destructive ? 'destructive' : 'default',
+        onPress: action.onPress,
+      }));
+      buttons.push({ text: 'Cancel', style: 'cancel' });
       Alert.alert('Message', undefined, buttons, { cancelable: true });
     },
     [canBlock, canReport, handle, handleBlock, navigation, openInfo],
@@ -675,9 +690,20 @@ const ChatScreen = ({ route, navigation }: any) => {
   // Computed outside JSX: the padding is inherently dynamic (keyboard + safe-area
   // inset), so it cannot live in the .scss module; hoisting it also keeps the
   // literal out of the JSX style prop that the no-inline-styles gate inspects.
+  // The inset is dropped only when the keyboard covers it.
+  const keyboardCoversInset =
+    keyboardHeight > 0 && keyboardHeight >= insets.bottom;
   const inputToolbarStyle = {
-    paddingBottom: isKeyboardVisible ? 8 : insets.bottom + 8,
+    paddingBottom: keyboardCoversInset ? 8 : insets.bottom + 8,
   };
+  // On Android in landscape a docked keyboard leaves little height, so the header
+  // drops the avatar and the network and version row to show more of the thread (#42).
+  const compactHeader = isCompactChatHeader({
+    os: Platform.OS,
+    width: viewportWidth,
+    height: viewportHeight,
+    keyboardCoversInset,
+  });
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -693,26 +719,28 @@ const ChatScreen = ({ route, navigation }: any) => {
           <Text style={styles.backText}> {APP_NAME}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <AvatarPlaceholder size={30} />
+          {!compactHeader && <AvatarPlaceholder size={30} />}
           <HandleText style={styles.headerName} testID="chat-header-name">
             {isModerators ? MODERATORS_NAME : name}
           </HandleText>
-          <View style={styles.headerSubtitleRow}>
-            <Text
-              style={styles.headerSubtitle}
-              numberOfLines={1}
-              testID="chat-network-label"
-            >
-              {network ?? ''}
-            </Text>
-            <Text
-              style={styles.headerVersion}
-              numberOfLines={1}
-              testID="chat-version-label"
-            >
-              {APP_VERSION}
-            </Text>
-          </View>
+          {!compactHeader && (
+            <View style={styles.headerSubtitleRow}>
+              <Text
+                style={styles.headerSubtitle}
+                numberOfLines={1}
+                testID="chat-network-label"
+              >
+                {network ?? ''}
+              </Text>
+              <Text
+                style={styles.headerVersion}
+                numberOfLines={1}
+                testID="chat-version-label"
+              >
+                {APP_VERSION}
+              </Text>
+            </View>
+          )}
         </View>
         <View style={[styles.headerRight, { width: backWidth }]}>
           <NatIndicator
@@ -744,7 +772,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="padding"
         style={styles.keyboardAvoidingView}
         keyboardVerticalOffset={0}
       >
@@ -755,7 +783,12 @@ const ChatScreen = ({ route, navigation }: any) => {
           style={styles.thread}
           inverted
           contentContainerStyle={styles.threadContent}
-          keyboardDismissMode="interactive"
+          // Dragging the thread hides the keyboard. "interactive" is iOS-only: on
+          // Android it does nothing, so the keyboard could only be hidden with
+          // Back (#42).
+          keyboardDismissMode={
+            Platform.OS === 'ios' ? 'interactive' : 'on-drag'
+          }
         />
 
         <View style={[styles.inputToolbar, inputToolbarStyle]}>
@@ -806,6 +839,12 @@ const ChatScreen = ({ route, navigation }: any) => {
         top={metadataPopover?.top ?? 0}
         left={metadataPopover?.left ?? 0}
         onDismiss={closeMetadataPopover}
+      />
+
+      <MessageActionSheet
+        actions={messageActions}
+        bottomInset={insets.bottom}
+        onClose={() => setMessageActions(null)}
       />
 
       <AppMenu

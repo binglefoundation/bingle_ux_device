@@ -48,15 +48,28 @@ mkdir -p "$SAFE_TMPDIR"
 chmod 700 "$SAFE_TMPDIR" 2>/dev/null || true
 export TMPDIR="$SAFE_TMPDIR"
 
-# Optionally rebuild native libraries
+# JDK 17 and the Android SDK (issue #42).
+source "$SCRIPT_DIR/android_env.sh"
+android_env || exit 1
+
+# Optionally rebuild: the bingle_jsi native libraries when the app links a local
+# checkout (local-backend mode; the npm package ships them prebuilt, see jsi_mode.sh),
+# then a clean Gradle build.
 if $REBUILD; then
-  echo "Rebuilding bingle_jsi Android native libraries..."
-  # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
-  # exact checkout the app links against, not a stale sibling.
-  source "$SCRIPT_DIR/resolve_jsi_dir.sh"
-  cd "$JSI_DIR"
-  bash scripts/build_android.sh
-  cd "$PROJECT_DIR"
+  source "$SCRIPT_DIR/jsi_mode.sh"
+  if jsi_is_local_backend; then
+    echo "Rebuilding bingle_jsi Android native libraries..."
+    # Resolve JSI_DIR from package.json (single source of truth) so we rebuild the
+    # exact checkout the app links against, not a stale sibling.
+    source "$SCRIPT_DIR/resolve_jsi_dir.sh"
+    cd "$JSI_DIR"
+    bash scripts/build_android.sh
+    cd "$PROJECT_DIR"
+  else
+    echo "Skipping the bingle_jsi native build (the npm package ships prebuilt libraries)."
+  fi
+  echo "Cleaning the Gradle build..."
+  (cd "$PROJECT_DIR/android" && ./gradlew clean)
   echo ""
 fi
 
