@@ -323,7 +323,7 @@ monetisation as they were are not significant.
 A flavour with `age_restrictions` on should record, for each version it ships, whether the version makes
 a significant change and why. The app doesn't have the consent and notice flow yet (Apple's
 `PermissionKit` significant-update question for minors and
-`AgeRangeService.showSignificantUpdateAcknowledgment` for adults; the design is in #56), so **don't ship
+`AgeRangeService.showSignificantUpdateAcknowledgment` for adults; #59), so **don't ship
 a significant change in a flavour with `age_restrictions` on until that flow is built**. Building it
 then means a flavour setting with the change's description, shown once per version before the change is
 used.
