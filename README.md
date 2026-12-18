@@ -204,6 +204,8 @@ names another version, and fails with a message when either is missing. It takes
 npm run run:android -- --testnet
 ```
 
+The manual checks for an Android change are in **[ANDROID_CHECKS.md](ANDROID_CHECKS.md)**.
+
 ### Development Scripts
 
 For convenience, especially when working with the native Rust JSI module, you can use the following
