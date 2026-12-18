@@ -85,13 +85,13 @@ describe('build flavour files', () => {
     expect(generic).not.toHaveProperty('ipv6_triangle_test');
   });
 
-  // Issue #31: TestNet builds register over the IP family with the best connectivity
-  // (bingle_rust #601) while it is verified; MainNet builds leave the engine's default.
-  it('turn the best IP family on for generic TestNet builds only', () => {
-    expect(read('flavours/generic/environment_testnet.json')).toHaveProperty(
-      'best_ip_family',
-      true,
-    );
+  // Issue #31: TestNet builds turned the best IP family on while bingle_rust #601 was
+  // verified. From react-native-bingle-jsi 0.4.4 the engine turns it on by default, so
+  // both networks leave the key out and take the default.
+  it('leave the best IP family to the engine default on both networks', () => {
+    expect(
+      read('flavours/generic/environment_testnet.json'),
+    ).not.toHaveProperty('best_ip_family');
     expect(
       read('flavours/generic/environment_mainnet.json'),
     ).not.toHaveProperty('best_ip_family');
@@ -861,6 +861,7 @@ describe('select_network', () => {
     const PUSH = 'aps-environment';
     const ATTEST = 'com.apple.developer.devicecheck.appattest-environment';
     const GROUP = 'com.apple.security.application-groups';
+    const AGE = 'com.apple.developer.declared-age-range';
 
     it.each([
       ['generic', 'development', [GROUP]],
@@ -895,12 +896,44 @@ describe('select_network', () => {
       },
     );
 
+    // Issue #54: Declared Age Range when the flavour has age restrictions.
+    it.each([
+      [true, 'on', 'prepaid', [PUSH, AGE, ATTEST, GROUP]],
+      [true, 'off', 'self_funded', [AGE, GROUP]],
+      [true, 'on', 'self_funded', [PUSH, AGE, GROUP]],
+      [true, 'off', 'prepaid', [AGE, ATTEST, GROUP]],
+      [false, 'on', 'prepaid', [PUSH, ATTEST, GROUP]],
+    ])(
+      'signs a directory with age_restrictions %p, push %s and %s funding with %j',
+      (age, push, funding, keys) => {
+        const dir = scratch();
+        select(
+          dir,
+          'testnet',
+          external('my_app', {
+            age_restrictions: age,
+            push_registration: push,
+            funding_mode: funding,
+          }),
+        );
+        expect(entitlementKeys(xcconfig(dir))).toEqual(keys);
+      },
+    );
+
+    it('keeps age restrictions out of the generic flavour', () => {
+      expect(
+        read('flavours/generic/flavour.json').age_restrictions,
+      ).toBeUndefined();
+    });
+
     it.each([
       ['push_registration', 'On'],
       ['push_registration', true],
       ['push_registration', null],
       ['funding_mode', 'selfFunded'],
       ['funding_mode', ''],
+      ['age_restrictions', 'true'],
+      ['age_restrictions', 1],
     ])('refuses a %s of %j, keeping the last settings', (key, value) => {
       const dir = scratch();
       select(dir, 'testnet', 'locked');
@@ -928,7 +961,14 @@ describe('select_network', () => {
     });
 
     it('signs push and App Attest for development, as exports replace them', () => {
-      for (const name of ['_push', '_attest', '_push_attest']) {
+      for (const name of [
+        '_push',
+        '_attest',
+        '_push_attest',
+        '_push_age',
+        '_attest_age',
+        '_push_attest_age',
+      ]) {
         const text = readFileSync(
           join(ROOT, `ios/bingle_ux/bingle_ux${name}.entitlements`),
           'utf8',
@@ -936,7 +976,7 @@ describe('select_network', () => {
         const values = [
           ...text.matchAll(/-environment<\/key>\s*<string>([^<]*)</g),
         ];
-        expect(values.length).toBe(name === '_push_attest' ? 2 : 1);
+        expect(values.length).toBe(name.startsWith('_push_attest') ? 2 : 1);
         expect(values.map(match => match[1])).toEqual(
           values.map(() => 'development'),
         );

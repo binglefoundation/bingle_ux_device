@@ -14,7 +14,7 @@
 import { appRecordStore } from './appRecords';
 
 import { loadApplicationBuildConfig } from './applicationBuildConfig';
-import { client, getStateDir, Message } from './client';
+import { client, engineHandleKey, getStateDir, Message } from './client';
 import { APP_VERSION } from '../constants';
 
 export const REPORT_TYPE = 'bingle_report';
@@ -178,8 +178,13 @@ function formatTime(ms: number | null): string {
   return ms === null ? 'unknown time' : new Date(ms).toLocaleString();
 }
 
-/** The human-readable report shown on the confirm step. */
-export function describeReport(payload: ReportPayload): string {
+/** The human-readable report shown on the confirm step. `includeContext` is
+ * the reporter's choice, so an empty context reads differently when they asked
+ * for it but the reported message had nothing before it on this device. */
+export function describeReport(
+  payload: ReportPayload,
+  includeContext: boolean,
+): string {
   const lines = [
     `Reported user: ${payload.reported.handle}`,
     `Reason: ${categoryLabel(payload.category)}`,
@@ -193,10 +198,63 @@ export function describeReport(payload: ReportPayload): string {
     for (const m of payload.context) {
       lines.push(`  ${m.sender_handle}: ${m.text}`);
     }
+  } else if (includeContext) {
+    lines.push(
+      '',
+      'Conversation context: none: there are no earlier messages in this conversation on this device',
+    );
   } else {
     lines.push('', 'Conversation context: not included');
   }
   return lines.join('\n');
+}
+
+/** The report a message carries, when its text is a report payload this
+ * client sent, or null for any other text. */
+export function parseReportPayload(text: string): ReportPayload | null {
+  if (!text.startsWith('{')) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      (parsed as { type?: unknown }).type === REPORT_TYPE
+    ) {
+      return parsed as ReportPayload;
+    }
+  } catch {
+    // Not JSON: an ordinary message.
+  }
+  return null;
+}
+
+/** A sent report as the moderators' conversation shows it (#13): who was
+ * reported and when their message was sent, instead of the raw JSON. */
+export function reportSentSummary(payload: ReportPayload): string {
+  const handle = payload.reported?.handle ?? 'unknown user';
+  const sentTime = payload.message?.sent_time ?? null;
+  const reason =
+    typeof payload.category === 'string'
+      ? `\nReason: ${categoryLabel(payload.category)}`
+      : '';
+  return `Report sent: a message from ${handle} (${formatTime(sentTime)})${reason}`;
+}
+
+/** The text to show for a message in the moderators' conversation: a sent
+ * report as its summary, anything else as it is. */
+export function moderatorsMessageText(text: string): string {
+  const payload = parseReportPayload(text);
+  return payload ? reportSentSummary(payload) : text;
+}
+
+/** Whether `handle` is the build's report account, matched by engine handle
+ * key, whether or not reporting is switched on. */
+export async function isReportAccount(handle: string): Promise<boolean> {
+  const { reportHandle } = await loadApplicationBuildConfig();
+  const key = engineHandleKey(reportHandle);
+  return key !== '' && engineHandleKey(handle) === key;
 }
 
 /** Whether reporting is available in this build, and where reports go. */

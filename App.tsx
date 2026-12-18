@@ -34,6 +34,9 @@ import UpgradeRequiredScreen from './src/screens/UpgradeRequiredScreen';
 import KeySyncScreen from './src/screens/KeySyncScreen';
 import StoredKeyScreen, { type StoredKey } from './src/screens/StoredKeyScreen';
 import RestoredStateScreen from './src/screens/RestoredStateScreen';
+import AgeCheckScreen from './src/screens/AgeCheckScreen';
+import { ageRecordFile, blocksApp } from './src/api/ageAssurance';
+import { useAgeCheck } from './src/hooks/useAgeCheck';
 import { isProtectedDataAvailable } from './src/api/protectedData';
 import { useProtectedData } from './src/hooks/useProtectedData';
 import { BingleJsi } from 'react-native-bingle-jsi';
@@ -110,6 +113,12 @@ function App() {
 
   // Keep the app icon badge at the unread count (issue bingle_ux_rn#180) once ACTIVE.
   useUnreadBadge(isActivated === true);
+
+  // The age check (#54), for a flavour with age restrictions: pending until the
+  // build config is loaded.
+  const ageCheck = useAgeCheck(
+    buildConfig === null ? null : buildConfig.ageRestrictions,
+  );
 
   // Tell the engine when the network changes (bingle_ux_rn#211), once ACTIVE, which is
   // when the engine is started.
@@ -220,6 +229,12 @@ function App() {
       await progressFile().clear();
     } catch (error) {
       console.warn('Could not clear onboarding progress:', error);
+    }
+    // The age check's record goes with the account (#54).
+    try {
+      await ageRecordFile().clear();
+    } catch (error) {
+      console.warn('Could not clear the age check record:', error);
     }
     await checkActivation();
   };
@@ -453,6 +468,11 @@ function App() {
           <UpgradeRequiredScreen />
         ) : termsRequired === true ? (
           <TermsScreen onAccepted={() => setTermsRequired(false)} />
+        ) : blocksApp(ageCheck.status) ? (
+          <AgeCheckScreen
+            reason={ageCheck.status}
+            onCheckAgain={ageCheck.checkAgain}
+          />
         ) : restoredState ? (
           <RestoredStateScreen
             onDone={() => {
@@ -464,7 +484,8 @@ function App() {
           <BlockchainErrorScreen onRecovered={checkActivation} />
         ) : isActivated === null ||
           termsRequired === null ||
-          fundingMode === null ? (
+          fundingMode === null ||
+          ageCheck.status === 'pending' ? (
           <SafeAreaView
             style={[
               styles.loadingContainer,

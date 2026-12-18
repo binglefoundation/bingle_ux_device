@@ -32,6 +32,7 @@ const config = (localBlockPolicy: ApplicationBuildConfig['localBlockPolicy']) =>
       ipFamilyControl: 'hide',
       ipv6TriangleTest: false,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
 
 const pressAlertButton = (text: string) => {
