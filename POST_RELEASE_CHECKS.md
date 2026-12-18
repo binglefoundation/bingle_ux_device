@@ -17,19 +17,21 @@ Checks that need a released build: a production-signed app on a real device. Con
 ### #54 the age check asks where the law requires it, and stops a user under 13
 
 - **Merged in:** the PR for #54; first ships in the next build of a flavour with `age_restrictions` `true`.
+- **Checked before merge:** on an iPhone 15 on iOS 27.2.1, with a MainNet Debug build of the Bingler flavour and an existing account, on 18 December 2026. Steps 1 to 5 below passed. The sandbox showed no sheet to decline, so the declined screen is covered only by the jest tests.
 - **Needs:**
   - an iPhone on iOS 26.4 or later, with Developer Mode on;
-  - a Sandbox Apple Account, signed in only under Settings › Developer (not as the iPhone's main Apple Account);
-  - the Declared Age Range capability on the flavour's App ID (Certificates, Identifiers and Profiles, or automatic signing in Xcode);
-  - a TestNet Debug build of the flavour, run from Xcode, so the app's log is visible.
-- **Steps:** before each step, choose the scenario in Settings › Developer › Sandbox Testing › Age Assurance (as reported by developers; Apple's page "Testing age assurance in sandbox" has the scenario names). Then delete the app's age record by deleting and reinstalling the app, or tap Check again on the age check screen.
-  1. A scenario outside a region with requirements: the app opens with no age sheet.
-  2. A region with requirements, adult: the sheet appears once; share the range. The app goes on, and logs `Age range check: allowed.`. Force-quit and reopen: no sheet.
-  3. A region with requirements, under 13: share the range. The app shows "… is for ages 13 and over" with Check again, and can't be used.
-  4. A region with requirements, 13 to 15 or 16 to 17: share the range. The app goes on.
-  5. A region with requirements: decline to share. The app shows "Share your age range to continue". Check again shows the sheet again.
-  6. The generic flavour on the same iPhone: no sheet in any scenario.
-- **Passes when:** each step behaves as described, and the log shows only the outcome (`Age range check: …`), never the range's ages.
+  - a Sandbox Apple Account, signed in only under Settings › Developer › Sandbox Apple Account (not as the iPhone's main Apple Account);
+  - the Declared Age Range capability on the flavour's App ID (Certificates, Identifiers and Profiles);
+  - a Debug build of the flavour, run from Xcode, with Metro started from the same checkout, so the app's log is visible. A MainNet build keeps the existing account; don't delete the app during the check, since that deletes the account.
+- **The sandbox:** scenarios are under Settings › Developer › Sandbox Apple Account › Manage › Age Assurance ("Off", "User under 13", "User 13-15", "User 16-17", "User 18+", each with a significant-change outcome for #56). The sandbox reports a region with requirements only on the first launch after a scenario is chosen; after that it reports none. So before each step that needs requirements, choose Off and then the scenario.
+- **Steps:**
+  1. Choose User under 13 and launch: Apple's sheet (if shown) is answered by the scenario. The app shows "… is for ages 13 and over" with Check again, and logs `required true` and `Age range check: under13.`
+  2. Choose Off then User under 13, and relaunch: still blocked with no sheet; the log shows `Age range check: under13, saved.`
+  3. Choose Off then User 13-15, and tap Check again: the app opens; the log shows `Age range check: allowed.`
+  4. Choose Off then User 13-15, and relaunch: the app opens with no sheet; the log shows `allowed, saved`.
+  5. Choose Off and relaunch: the app opens; the log shows `required false`.
+  6. The generic flavour on the same iPhone: no age calls in any scenario.
+- **Passes when:** each step behaves as described, and the log shows only the requirements and the outcome, never the range's ages.
 
 ### #26 the engine is told about a Wi-Fi address change
 
