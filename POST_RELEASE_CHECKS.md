@@ -14,6 +14,25 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #54 the age check asks where the law requires it, and stops a user under 13
+
+- **Merged in:** the PR for #54; first ships in the next build of a flavour with `age_restrictions` `true`.
+- **Checked before merge:** on an iPhone 15 on iOS 27.2.1, with a MainNet Debug build of a flavour with `age_restrictions` on, and an existing account, on 18 December 2026. Steps 1 to 5 below passed. The sandbox showed no sheet to decline, so the declined screen is covered only by the jest tests.
+- **Needs:**
+  - an iPhone on iOS 26.4 or later, with Developer Mode on;
+  - a Sandbox Apple Account, signed in only under Settings › Developer › Sandbox Apple Account (not as the iPhone's main Apple Account);
+  - the Declared Age Range capability on the flavour's App ID (Certificates, Identifiers and Profiles);
+  - a Debug build of the flavour, run from Xcode, with Metro started from the same checkout, so the app's log is visible. A MainNet build keeps the existing account; don't delete the app during the check, since that deletes the account.
+- **The sandbox:** scenarios are under Settings › Developer › Sandbox Apple Account › Manage › Age Assurance ("Off", "User under 13", "User 13-15", "User 16-17", "User 18+", each with a significant-change outcome for #56). The sandbox reports a region with requirements only on the first launch after a scenario is chosen; after that it reports none. So before each step that needs requirements, choose Off and then the scenario.
+- **Steps:**
+  1. Choose User under 13 and launch: Apple's sheet (if shown) is answered by the scenario. The app shows "… is for ages 13 and over" with Check again, and logs `required true` and `Age range check: under13.`
+  2. Choose Off then User under 13, and relaunch: still blocked with no sheet; the log shows `Age range check: under13, saved.`
+  3. Choose Off then User 13-15, and tap Check again: the app opens; the log shows `Age range check: allowed.`
+  4. Choose Off then User 13-15, and relaunch: the app opens with no sheet; the log shows `allowed, saved`.
+  5. Choose Off and relaunch: the app opens; the log shows `required false`.
+  6. The generic flavour on the same iPhone: no age calls in any scenario.
+- **Passes when:** each step behaves as described, and the log shows only the requirements and the outcome, never the range's ages.
+
 ### #26 the engine is told about a Wi-Fi address change
 
 - **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's device checks (#624, #551), on the same build. On 0.4.1 it fired on the network switch in step 4, but not for the IPv4 changes in steps 2 and 3, which were made in Settings with the app in the background.

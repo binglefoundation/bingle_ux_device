@@ -127,6 +127,7 @@ const developmentBuildConfig = (
   ipFamilyControl: 'hide',
   ipv6TriangleTest: false,
   bestIpFamily: null,
+  ageRestrictions: false,
   ...over,
 });
 
@@ -1025,6 +1026,129 @@ describe('sealed state file', () => {
     await flush();
 
     expect(open).toHaveBeenCalledWith('the phrase');
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+});
+
+describe('age restrictions (#54)', () => {
+  const { NativeModules } = require('react-native');
+
+  const render = async () => {
+    let testRenderer: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      testRenderer = ReactTestRenderer.create(<App />);
+    });
+    await flush();
+    return testRenderer!;
+  };
+
+  const ageRange = (
+    required: boolean,
+    ranges: Array<{ lowerBound: number | null; upperBound: number | null }>,
+  ) => {
+    const requestAgeRange = jest.fn();
+    for (const range of ranges) {
+      requestAgeRange.mockResolvedValueOnce({ kind: 'shared', ...range });
+    }
+    NativeModules.BingleAgeRange = {
+      requirements: jest.fn(async () => ({ available: true, required })),
+      requestAgeRange,
+    };
+    return requestAgeRange;
+  };
+
+  beforeEach(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+      status: 'ACTIVE',
+      address: 'TEST_ADDRESS',
+      handle: 'alice',
+    });
+    jest.spyOn(BingleJsi, 'start').mockResolvedValue(undefined);
+    jest
+      .spyOn(buildConfig, 'loadApplicationBuildConfig')
+      .mockResolvedValue(developmentBuildConfig({ ageRestrictions: true }));
+  });
+
+  afterEach(() => {
+    delete NativeModules.BingleAgeRange;
+  });
+
+  test('stops a user under 13, and goes on once Check again reads 13 or over', async () => {
+    const requestAgeRange = ageRange(true, [
+      { lowerBound: null, upperBound: 12 },
+      { lowerBound: 13, upperBound: 15 },
+    ]);
+
+    const testRenderer = await render();
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'age-check-under13' }),
+    ).not.toHaveLength(0);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'age-check-again' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(requestAgeRange).toHaveBeenCalledTimes(2);
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('asks nothing where the region has no requirements', async () => {
+    const requestAgeRange = ageRange(false, []);
+
+    const testRenderer = await render();
+
+    expect(requestAgeRange).not.toHaveBeenCalled();
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('stops the app when the age range requirements can’t be read', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const requestAgeRange = ageRange(true, []);
+    NativeModules.BingleAgeRange.requirements = jest.fn(async () => {
+      throw new Error('no entitlement');
+    });
+
+    const testRenderer = await render();
+
+    expect(
+      testRenderer.root.findAllByProps({ testID: 'age-check-failed' }),
+    ).not.toHaveLength(0);
+    expect(requestAgeRange).not.toHaveBeenCalled();
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('asks nothing when the flavour has age restrictions off', async () => {
+    jest
+      .spyOn(buildConfig, 'loadApplicationBuildConfig')
+      .mockResolvedValue(developmentBuildConfig());
+    const requestAgeRange = ageRange(true, []);
+    const requirements = NativeModules.BingleAgeRange.requirements;
+
+    const testRenderer = await render();
+
+    expect(requirements).not.toHaveBeenCalled();
+    expect(requestAgeRange).not.toHaveBeenCalled();
     expect(textValues(testRenderer)).toContain('CONVO_LIST');
 
     ReactTestRenderer.act(() => {

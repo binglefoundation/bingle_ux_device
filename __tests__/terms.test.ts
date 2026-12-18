@@ -36,6 +36,7 @@ const config = (over: Partial<ApplicationBuildConfig>) =>
       ipFamilyControl: 'hide',
       ipv6TriangleTest: false,
       bestIpFamily: null,
+      ageRestrictions: false,
       ...over,
     });
 

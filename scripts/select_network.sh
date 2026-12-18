@@ -55,8 +55,9 @@
 # team, which is enough for a simulator.
 #
 # The app's entitlements (bingle_ux_rn#226) follow the settings that use them: push when
-# `push_registration` is on, and App Attest unless `funding_mode` is self_funded (the
-# app treats any other as prepaid). Every app has the app group. The generated xcconfig
+# `push_registration` is on, App Attest unless `funding_mode` is self_funded (the
+# app treats any other as prepaid), and Declared Age Range when `age_restrictions` is
+# true (#54). Every app has the app group. The generated xcconfig
 # names the file in ios/bingle_ux as BINGLE_ENTITLEMENTS.
 #
 # The flavour's look (bingle_ux_rn#229) is optional: colours in flavour.json (see flavour_theme.js),
@@ -275,6 +276,7 @@ select_network() {
     const choices = {
       push_registration: ["on", "off", undefined],
       funding_mode: ["prepaid", "self_funded", undefined],
+      age_restrictions: [true, false, undefined],
     };
     for (const [key, values] of Object.entries(choices)) {
       if (!values.includes(merged[key])) {
@@ -302,6 +304,7 @@ select_network() {
       "bingle_ux",
       ...(merged.push_registration === "on" ? ["push"] : []),
       ...(merged.funding_mode !== "self_funded" ? ["attest"] : []),
+      ...(merged.age_restrictions === true ? ["age"] : []),
     ].join("_");
     const colourError = require(path.join(scriptsDir, "flavour_theme.js")).themeError(merged);
     if (colourError !== null) {

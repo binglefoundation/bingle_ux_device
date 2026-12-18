@@ -1,0 +1,44 @@
+@use '../styles/variables' as *;
+
+.container {
+  flex: 1;
+  background-color: $ios-background;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  margin-bottom: 32px;
+}
+
+.title {
+  @include flavour-text;
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.message {
+  font-size: 17px;
+  color: $ios-gray;
+  text-align: center;
+  margin-bottom: 32px;
+  line-height: 22px;
+}
+
+.button {
+  background-color: $ios-blue;
+  padding-horizontal: 32px;
+  padding-vertical: 14px;
+  border-radius: 12px;
+  min-width: 200px;
+  align-items: center;
+}
+
+.buttonText {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}

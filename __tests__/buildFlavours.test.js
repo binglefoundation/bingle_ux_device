@@ -861,6 +861,7 @@ describe('select_network', () => {
     const PUSH = 'aps-environment';
     const ATTEST = 'com.apple.developer.devicecheck.appattest-environment';
     const GROUP = 'com.apple.security.application-groups';
+    const AGE = 'com.apple.developer.declared-age-range';
 
     it.each([
       ['generic', 'development', [GROUP]],
@@ -895,12 +896,44 @@ describe('select_network', () => {
       },
     );
 
+    // Issue #54: Declared Age Range when the flavour has age restrictions.
+    it.each([
+      [true, 'on', 'prepaid', [PUSH, AGE, ATTEST, GROUP]],
+      [true, 'off', 'self_funded', [AGE, GROUP]],
+      [true, 'on', 'self_funded', [PUSH, AGE, GROUP]],
+      [true, 'off', 'prepaid', [AGE, ATTEST, GROUP]],
+      [false, 'on', 'prepaid', [PUSH, ATTEST, GROUP]],
+    ])(
+      'signs a directory with age_restrictions %p, push %s and %s funding with %j',
+      (age, push, funding, keys) => {
+        const dir = scratch();
+        select(
+          dir,
+          'testnet',
+          external('my_app', {
+            age_restrictions: age,
+            push_registration: push,
+            funding_mode: funding,
+          }),
+        );
+        expect(entitlementKeys(xcconfig(dir))).toEqual(keys);
+      },
+    );
+
+    it('keeps age restrictions out of the generic flavour', () => {
+      expect(
+        read('flavours/generic/flavour.json').age_restrictions,
+      ).toBeUndefined();
+    });
+
     it.each([
       ['push_registration', 'On'],
       ['push_registration', true],
       ['push_registration', null],
       ['funding_mode', 'selfFunded'],
       ['funding_mode', ''],
+      ['age_restrictions', 'true'],
+      ['age_restrictions', 1],
     ])('refuses a %s of %j, keeping the last settings', (key, value) => {
       const dir = scratch();
       select(dir, 'testnet', 'locked');
@@ -928,7 +961,14 @@ describe('select_network', () => {
     });
 
     it('signs push and App Attest for development, as exports replace them', () => {
-      for (const name of ['_push', '_attest', '_push_attest']) {
+      for (const name of [
+        '_push',
+        '_attest',
+        '_push_attest',
+        '_push_age',
+        '_attest_age',
+        '_push_attest_age',
+      ]) {
         const text = readFileSync(
           join(ROOT, `ios/bingle_ux/bingle_ux${name}.entitlements`),
           'utf8',
@@ -936,7 +976,7 @@ describe('select_network', () => {
         const values = [
           ...text.matchAll(/-environment<\/key>\s*<string>([^<]*)</g),
         ];
-        expect(values.length).toBe(name === '_push_attest' ? 2 : 1);
+        expect(values.length).toBe(name.startsWith('_push_attest') ? 2 : 1);
         expect(values.map(match => match[1])).toEqual(
           values.map(() => 'development'),
         );

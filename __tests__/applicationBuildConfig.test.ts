@@ -64,6 +64,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
   });
 
@@ -135,6 +136,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
   });
 
@@ -173,6 +175,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
 
     const bogus = setup({
@@ -193,6 +196,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
 
     const off = setup({
@@ -232,6 +236,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
   });
 
@@ -265,6 +270,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: true,
     });
   });
   it.each([['274'], [0], [-3], [2.5], [null]])(
@@ -339,6 +345,7 @@ describe('application build config loader', () => {
       ipFamilyControl: 'hide',
       ipv6TriangleTest: null,
       bestIpFamily: null,
+      ageRestrictions: false,
     });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -354,6 +361,32 @@ describe('application build config loader', () => {
       expect((await loadApplicationBuildConfig()).ipFamily).toBe('auto');
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('Unknown ip_family'),
+      );
+      warn.mockRestore();
+    },
+  );
+
+  // Issue #54: age restrictions, which a flavour turns on. Only true turns them on.
+  it.each([true, false])('accepts an age_restrictions of %p', async value => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { loadApplicationBuildConfig } = setup({
+      readFile: async () => JSON.stringify({ age_restrictions: value }),
+    });
+    expect((await loadApplicationBuildConfig()).ageRestrictions).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each([['true'], [1], [{}]])(
+    'leaves age restrictions off with a warning for %p',
+    async value => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { loadApplicationBuildConfig } = setup({
+        readFile: async () => JSON.stringify({ age_restrictions: value }),
+      });
+      expect((await loadApplicationBuildConfig()).ageRestrictions).toBe(false);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('age_restrictions'),
       );
       warn.mockRestore();
     },

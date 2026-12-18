@@ -199,6 +199,7 @@ describe('colours', () => {
       'components/AppMenu.scss',
       'screens/AboutScreen.scss',
       'screens/ActivationScreen.scss',
+      'screens/AgeCheckScreen.scss',
       'screens/BlockchainErrorScreen.scss',
       'screens/ChatScreen.scss',
       'screens/ConversationListScreen.scss',
