@@ -68,6 +68,9 @@ import { useAccount } from '../context/AccountContext';
 import { useAppMenu } from '../hooks/useAppMenu';
 import { useNudge } from '../context/NudgeContext';
 import AppMenu from '../components/AppMenu';
+import MessageActionSheet, {
+  type MessageAction,
+} from '../components/MessageActionSheet';
 import { APP_NAME } from '../branding';
 import { ACCENT_COLOR } from '../theme';
 
@@ -156,6 +159,10 @@ const ChatScreen = ({ route, navigation }: any) => {
   const [backWidth, setBackWidth] = useState<number | undefined>(undefined);
   const [metadataPopover, setMetadataPopover] =
     useState<MetadataPopoverState | null>(null);
+  // The long-press menu's actions while it shows on Android, or null.
+  const [messageActions, setMessageActions] = useState<MessageAction[] | null>(
+    null,
+  );
   const [reportingEnabled, setReportingEnabled] = useState(false);
   const [blockEnabled, setBlockEnabled] = useState(false);
   // The build's report account: the moderators' conversation (#13), where
@@ -434,7 +441,8 @@ const ChatScreen = ({ route, navigation }: any) => {
   );
 
   // Long-press a received message: Info, plus Report (issue bingle_ux_rn#33) and Block
-  // (issue bingle_ux_rn#34) when this build enables them.
+  // (issue bingle_ux_rn#34) when this build enables them. iOS shows them in an
+  // Alert; Android, whose Alert lays them out in a row with no Cancel, in a sheet.
   const handleMessageLongPress = useCallback(
     (item: Message, event: GestureResponderEvent) => {
       const { pageX, pageY } = event.nativeEvent;
@@ -442,31 +450,36 @@ const ChatScreen = ({ route, navigation }: any) => {
         openInfo(item, pageX, pageY);
         return;
       }
-      const buttons: AlertButton[] = [
-        { text: 'Info', onPress: () => openInfo(item, pageX, pageY) },
+      const actions: MessageAction[] = [
+        { label: 'Info', onPress: () => openInfo(item, pageX, pageY) },
       ];
       if (canReport) {
-        buttons.push({
-          text: 'Report',
-          style: 'destructive',
+        actions.push({
+          label: 'Report',
+          destructive: true,
           onPress: () =>
             navigation.navigate('Report', { handle, messageId: item.id }),
         });
       }
       if (canBlock) {
-        buttons.push({
-          text: 'Block',
-          style: 'destructive',
+        actions.push({
+          label: 'Block',
+          destructive: true,
           onPress: () => {
             handleBlock();
           },
         });
       }
-      // Android alerts show at most three buttons; there the alert is also
-      // dismissed by tapping outside it.
-      if (Platform.OS === 'ios' || buttons.length < 3) {
-        buttons.push({ text: 'Cancel', style: 'cancel' });
+      if (Platform.OS === 'android') {
+        setMessageActions(actions);
+        return;
       }
+      const buttons: AlertButton[] = actions.map(action => ({
+        text: action.label,
+        style: action.destructive ? 'destructive' : 'default',
+        onPress: action.onPress,
+      }));
+      buttons.push({ text: 'Cancel', style: 'cancel' });
       Alert.alert('Message', undefined, buttons, { cancelable: true });
     },
     [canBlock, canReport, handle, handleBlock, navigation, openInfo],
@@ -826,6 +839,12 @@ const ChatScreen = ({ route, navigation }: any) => {
         top={metadataPopover?.top ?? 0}
         left={metadataPopover?.left ?? 0}
         onDismiss={closeMetadataPopover}
+      />
+
+      <MessageActionSheet
+        actions={messageActions}
+        bottomInset={insets.bottom}
+        onClose={() => setMessageActions(null)}
       />
 
       <AppMenu
