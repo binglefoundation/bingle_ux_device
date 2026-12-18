@@ -14,7 +14,8 @@ import DeclaredAgeRange
 //   versions the framework is missing or can't say, so it reports
 //   `available: false`.
 // - `requestAgeRange` shows the system sheet with gates at 13, 16 and 18, and
-//   reports whether the user shared a range, and its bounds.
+//   reports whether the user shared a range, its bounds, and whether a parent
+//   has turned on Communication Limits (#56).
 //
 // The app still runs on iOS 15.1 and later. The linker weak-links the
 // framework because the deployment target is older than it, so the app starts
@@ -88,6 +89,7 @@ class BingleAgeRange: NSObject {
               "lowerBound": range.lowerBound.map { NSNumber(value: $0) } ?? NSNull(),
               "upperBound": range.upperBound.map { NSNumber(value: $0) } ?? NSNull(),
               "declaration": declaration,
+              "communicationLimits": range.activeParentalControls.contains(.communicationLimits),
             ])
           @unknown default:
             reject("age_range_unknown", "Unknown age range response", nil)

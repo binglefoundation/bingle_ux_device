@@ -15,6 +15,11 @@
 // account. A passed check isn't asked again for 12 months, the most often
 // Utah's law lets an app ask.
 //
+// Screen Time's Communication Limits (#56): a parent can limit whom a child
+// talks to, and a shared range says when that's on. A handle has no contact
+// behind it for the parent to approve, so the app doesn't run with the limits
+// on, rather than asking the parent about each new conversation.
+//
 // The check fails closed: when iOS can't say whether the region has
 // requirements (an error, or the native module missing from an iOS build),
 // the app uses the last outcome it saved in the past 12 months, and stops
@@ -41,6 +46,9 @@ export type AgeRangeResult =
       kind: 'shared';
       lowerBound: number | null;
       upperBound: number | null;
+      // Whether a parent has turned on Communication Limits. Missing from an
+      // older native module, which is read as off.
+      communicationLimits?: boolean;
     };
 
 export type AgeRangeModule = {
@@ -53,19 +61,32 @@ export type AgeRangeModule = {
 // - `notRequired`: the region has no requirements;
 // - `unavailable`: iOS can't say (before iOS 26.2, or not iOS), so the store
 //   has no age data to give;
-// - `under13`, `declined`, `failed`: stop at the age check screen. `failed`
+// - `under13`, `communicationLimits`, `declined`, `failed`: stop at the age
+//   check screen. `communicationLimits` is a minor whose parent has turned on
+//   Screen Time's Communication Limits. `failed`
 //   covers both an error from the sheet and requirements that couldn't be
 //   read with no saved outcome to fall back on.
 export type AgeOutcome =
-  'allowed' | 'notRequired' | 'unavailable' | 'under13' | 'declined' | 'failed';
+  | 'allowed'
+  | 'notRequired'
+  | 'unavailable'
+  | 'under13'
+  | 'communicationLimits'
+  | 'declined'
+  | 'failed';
 
-export type BlockingOutcome = 'under13' | 'declined' | 'failed';
+export type BlockingOutcome =
+  'under13' | 'communicationLimits' | 'declined' | 'failed';
 
 export const blocksApp = (outcome: string): outcome is BlockingOutcome =>
-  outcome === 'under13' || outcome === 'declined' || outcome === 'failed';
+  outcome === 'under13' ||
+  outcome === 'communicationLimits' ||
+  outcome === 'declined' ||
+  outcome === 'failed';
 
 // A shared range is under 13 when its upper bound is below 13. With gates at
-// 13, 16 and 18, an under-13 range is 0 to 12.
+// 13, 16 and 18, an under-13 range is 0 to 12. Over 13, Communication Limits
+// stop the app.
 export const outcomeOfRange = (result: AgeRangeResult): AgeOutcome => {
   switch (result.kind) {
     case 'unavailable':
@@ -73,13 +94,24 @@ export const outcomeOfRange = (result: AgeRangeResult): AgeOutcome => {
     case 'declined':
       return 'declined';
     case 'shared':
-      return result.upperBound !== null && result.upperBound < MINIMUM_AGE
-        ? 'under13'
+      if (result.upperBound !== null && result.upperBound < MINIMUM_AGE) {
+        return 'under13';
+      }
+      return result.communicationLimits === true
+        ? 'communicationLimits'
         : 'allowed';
   }
 };
 
-export type RecordedOutcome = 'allowed' | 'under13' | 'notRequired';
+export type RecordedOutcome =
+  'allowed' | 'under13' | 'communicationLimits' | 'notRequired';
+
+const RECORDED: readonly string[] = [
+  'allowed',
+  'under13',
+  'communicationLimits',
+  'notRequired',
+];
 
 export type AgeRecord = {
   outcome: RecordedOutcome;
@@ -101,14 +133,16 @@ const parseRecord = (text: string): AgeRecord | null => {
     }
     const record = value as Record<string, unknown>;
     if (
-      (record.outcome !== 'allowed' &&
-        record.outcome !== 'under13' &&
-        record.outcome !== 'notRequired') ||
+      typeof record.outcome !== 'string' ||
+      !RECORDED.includes(record.outcome) ||
       typeof record.checkedAt !== 'number'
     ) {
       return null;
     }
-    return { outcome: record.outcome, checkedAt: record.checkedAt };
+    return {
+      outcome: record.outcome as RecordedOutcome,
+      checkedAt: record.checkedAt,
+    };
   } catch {
     return null;
   }
@@ -235,7 +269,11 @@ export const runAgeCheck = async (
     return 'failed';
   }
   console.log(`Age range check: ${outcome}.`);
-  if (outcome === 'allowed' || outcome === 'under13') {
+  if (
+    outcome === 'allowed' ||
+    outcome === 'under13' ||
+    outcome === 'communicationLimits'
+  ) {
     await save(outcome);
   }
   return outcome;

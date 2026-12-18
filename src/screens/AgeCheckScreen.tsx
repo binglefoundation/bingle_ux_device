@@ -1,5 +1,6 @@
-// Shown when the age check (#54) stops the app: the user is under 13, didn't
-// share an age range where the law requires one, or the check couldn't run.
+// Shown when the age check (#54) stops the app: the user is under 13, has
+// Screen Time's Communication Limits on (#56), didn't share an age range where
+// the law requires one, or the check couldn't run.
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { ShieldAlert } from 'lucide-react-native';
@@ -16,6 +17,10 @@ const TEXT: Record<BlockingOutcome, { title: string; message: string }> = {
   under13: {
     title: `${APP_NAME} is for ages ${MINIMUM_AGE} and over`,
     message: `Your Apple Account's age range is under ${MINIMUM_AGE}, so ${APP_NAME} can't be used on it. If the age range is wrong, a parent or guardian can change it in Family Sharing, then tap Check again.`,
+  },
+  communicationLimits: {
+    title: `${APP_NAME} can't be used with Communication Limits on`,
+    message: `A parent or guardian has turned on Communication Limits in Screen Time for your Apple Account. ${APP_NAME} can't check who you talk to against them, so it can't be used while they're on. A parent or guardian can turn them off in Screen Time, then tap Check again.`,
   },
   declined: {
     title: 'Share your age range to continue',

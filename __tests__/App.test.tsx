@@ -1048,7 +1048,11 @@ describe('age restrictions (#54)', () => {
 
   const ageRange = (
     required: boolean,
-    ranges: Array<{ lowerBound: number | null; upperBound: number | null }>,
+    ranges: Array<{
+      lowerBound: number | null;
+      upperBound: number | null;
+      communicationLimits?: boolean;
+    }>,
   ) => {
     const requestAgeRange = jest.fn();
     for (const range of ranges) {
@@ -1087,6 +1091,35 @@ describe('age restrictions (#54)', () => {
     const testRenderer = await render();
     expect(
       testRenderer.root.findAllByProps({ testID: 'age-check-under13' }),
+    ).not.toHaveLength(0);
+    expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
+
+    await ReactTestRenderer.act(async () => {
+      testRenderer.root
+        .findByProps({ testID: 'age-check-again' })
+        .props.onPress();
+    });
+    await flush();
+
+    expect(requestAgeRange).toHaveBeenCalledTimes(2);
+    expect(textValues(testRenderer)).toContain('CONVO_LIST');
+
+    ReactTestRenderer.act(() => {
+      testRenderer.unmount();
+    });
+  });
+
+  test('stops a minor with Communication Limits on, and goes on once they are off (#56)', async () => {
+    const requestAgeRange = ageRange(true, [
+      { lowerBound: 13, upperBound: 15, communicationLimits: true },
+      { lowerBound: 13, upperBound: 15, communicationLimits: false },
+    ]);
+
+    const testRenderer = await render();
+    expect(
+      testRenderer.root.findAllByProps({
+        testID: 'age-check-communicationLimits',
+      }),
     ).not.toHaveLength(0);
     expect(textValues(testRenderer)).not.toContain('CONVO_LIST');
 
