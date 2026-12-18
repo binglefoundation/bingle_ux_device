@@ -8,6 +8,7 @@ Continuous integration (CI) runs the jest tests but no Android build, and the en
 - Two Android Virtual Devices (AVDs) from Android Studio's Device Manager, both on Android 16 (API 36):
   - a phone with gesture navigation (for example a Pixel 6);
   - a tablet with three-button navigation, used in landscape.
+- A real phone where you have one, in place of the phone AVD. An emulator has only stock Gboard and Pixel system bars, so it can't show how another maker's keyboard (Samsung's, with its toolbar) or navigation bar meets the composer and the Report field. Run the phone checks on the device before an Android release.
 - A TestNet recovery phrase for an account that already holds a handle, for the import check. Never use the only copy of an account.
 
 Two builds, one per AVD, both the generic flavour on TestNet in debug: `npm run run:android -- --testnet`. Metro must run from the same checkout. Only debug builds can reach Algorand until binglefoundation/bingle_rust#701 is fixed; a release build shows the blockchain connection error.
