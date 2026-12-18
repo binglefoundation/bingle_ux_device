@@ -17,7 +17,7 @@ Checks that need a released build: a production-signed app on a real device. Con
 ### #54 the age check asks where the law requires it, and stops a user under 13
 
 - **Merged in:** the PR for #54; first ships in the next build of a flavour with `age_restrictions` `true`.
-- **Checked before merge:** on an iPhone 15 on iOS 27.2.1, with a MainNet Debug build of the Bingler flavour and an existing account, on 18 December 2026. Steps 1 to 5 below passed. The sandbox showed no sheet to decline, so the declined screen is covered only by the jest tests.
+- **Checked before merge:** on an iPhone 15 on iOS 27.2.1, with a MainNet Debug build of a flavour with `age_restrictions` on, and an existing account, on 18 December 2026. Steps 1 to 5 below passed. The sandbox showed no sheet to decline, so the declined screen is covered only by the jest tests.
 - **Needs:**
   - an iPhone on iOS 26.4 or later, with Developer Mode on;
   - a Sandbox Apple Account, signed in only under Settings › Developer › Sandbox Apple Account (not as the iPhone's main Apple Account);
