@@ -5,11 +5,17 @@
   background-color: $ios-background;
 }
 
+.page {
+  flex: 1;
+}
+
+// Grows to the page, which shrinks above the keyboard, and scrolls, so the handle
+// field and Register Handle stay reachable on a short screen (#42).
 .scrollContent {
+  flex-grow: 1;
   padding: 24px;
   align-items: center;
   justify-content: center;
-  min-height: 100%;
 }
 
 .section {
