@@ -299,7 +299,7 @@ The scripts refuse a prepaid flavour without `registrar_url`, or one with `push_
 and no `notify_gateway_url`.
 
 `age_restrictions` (`true` or `false`, absent means `false`) turns on the age check (#54). Where
-the law of the user's region requires it (Louisiana, and Utah from May 2027), the app asks the user to
+the law of the user's region requires it (Apple says where, as each law takes effect), the app asks the user to
 share their Apple Account's age range, through Apple's Declared Age Range API (iOS 26.2 and later),
 before it can be used. A user under 13 is stopped, and so is one who doesn't share a range, or a minor
 whose parent has turned on Screen Time's Communication Limits (#56). The result
