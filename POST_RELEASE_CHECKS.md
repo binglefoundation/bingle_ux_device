@@ -14,6 +14,19 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #71 the app works with notifications declined (guideline 4.5.4)
+
+- **Merged in:** nothing new: this checks the current behaviour before App Store submission (the private guidelines task, bingle_admin 43).
+- **Needs:** a TestNet build of any flavour on an iPhone; `bingle_cli chat` on the Mac as a second account; for step 1, a phone where the app hasn't asked for notifications yet (a fresh install, or after **Settings, General, Transfer or Reset iPhone, Reset, Reset Location & Privacy**).
+- **Steps:**
+  1. On a fresh install, register or restore an account, and tap **Don't Allow** at the notifications prompt.
+  2. Close the app. Send it a message from `bingle_cli chat`, wait a minute, then open the app.
+  3. Turn notifications on in **Settings, Bingle Client, Notifications**, close the app, and send another message. Look at the notification on the lock screen.
+- **Passes when:**
+  - step 1 asks only once, after onboarding, and declining doesn't block anything or ask again;
+  - in step 2, no notification appears, and the message shows within a few seconds of opening the app;
+  - in step 3, the notification names no sender and shows no message text.
+
 ### #69 no reachability request to Google on iOS
 
 - **Merged in:** the PR for #69; first ships in the next build of any flavour.
