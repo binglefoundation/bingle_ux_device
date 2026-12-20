@@ -9,10 +9,10 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { client, Message } from '../api/client';
 import {
   buildReportPayload,
@@ -50,6 +50,7 @@ type Step = 'compose' | 'review';
  */
 const ReportScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const { handle, messageId } = route.params as {
     handle: string;
     messageId: string;
@@ -340,8 +341,14 @@ const ReportScreen = ({ route, navigation }: any) => {
   );
 
   // Computed outside JSX: the padding depends on the safe-area inset, so it
-  // cannot live in the .scss module.
-  const footerPadding = { paddingBottom: insets.bottom + 12 };
+  // cannot live in the .scss module. A keyboard that covers the inset drops it,
+  // which leaves the form more room on a short screen, such as a tablet in
+  // landscape (#42).
+  const keyboardCoversInset =
+    keyboardHeight > 0 && keyboardHeight >= insets.bottom;
+  const footerPadding = {
+    paddingBottom: keyboardCoversInset ? 12 : insets.bottom + 12,
+  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -363,10 +370,7 @@ const ReportScreen = ({ route, navigation }: any) => {
           <ActivityIndicator size="large" color={ACCENT_COLOR} />
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={styles.body}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardAvoidingView style={styles.body} behavior="padding">
           <ScrollView
             style={styles.body}
             contentContainerStyle={styles.bodyContent}

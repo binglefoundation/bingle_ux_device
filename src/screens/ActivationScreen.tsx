@@ -26,6 +26,7 @@ import {
   withSyncedKeyConsent,
 } from '../api/syncedKeyGuard';
 import { BingleIcon } from '../components/Icons';
+import { RECOVERY_PHRASE_INPUT_PROPS } from '../components/recoveryPhraseInput';
 import { useErrorBoundary } from 'react-error-boundary';
 import styles from './ActivationScreen.scss';
 import { APP_NAME } from '../branding';
@@ -222,60 +223,57 @@ const ActivationScreen = ({
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
       >
-        <KeyboardAvoidingView
-          style={styles.importPage}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Text style={styles.title}>Import account</Text>
-          <Text style={styles.description}>
-            Enter the 25-word recovery phrase of an existing Bingle account.
-          </Text>
-          <TextInput
-            style={styles.importInput}
-            placeholder="word1 word2 … word25"
-            placeholderTextColor="#8E8E93"
-            value={importPassphrase}
-            onChangeText={value => {
-              setImportPassphrase(value);
-              if (importError) {
+        <KeyboardAvoidingView style={styles.importPage} behavior="padding">
+          <ScrollView
+            contentContainerStyle={styles.importContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.title}>Import account</Text>
+            <Text style={styles.description}>
+              Enter the 25-word recovery phrase of an existing Bingle account.
+            </Text>
+            <TextInput
+              style={styles.importInput}
+              placeholder="word1 word2 … word25"
+              placeholderTextColor="#8E8E93"
+              value={importPassphrase}
+              onChangeText={value => {
+                setImportPassphrase(value);
+                if (importError) {
+                  setImportError(null);
+                }
+              }}
+              {...RECOVERY_PHRASE_INPUT_PROPS}
+              multiline
+              textAlignVertical="top"
+              editable={!loading}
+              testID="import-passphrase-input"
+            />
+            {importError && <Text style={styles.errorText}>{importError}</Text>}
+            <TouchableOpacity
+              style={styles.button}
+              onPress={handleImport}
+              disabled={loading}
+              testID="import-passphrase-submit"
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Import</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                setImporting(false);
                 setImportError(null);
-              }
-            }}
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            autoComplete="off"
-            textContentType="none"
-            keyboardType="default"
-            multiline
-            textAlignVertical="top"
-            editable={!loading}
-            testID="import-passphrase-input"
-          />
-          {importError && <Text style={styles.errorText}>{importError}</Text>}
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleImport}
-            disabled={loading}
-            testID="import-passphrase-submit"
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Import</Text>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              setImporting(false);
-              setImportError(null);
-            }}
-            style={[styles.linkButton, styles.importCancel]}
-            disabled={loading}
-            testID="import-passphrase-cancel"
-          >
-            <Text style={styles.linkText}>Cancel</Text>
-          </TouchableOpacity>
+              }}
+              style={[styles.linkButton, styles.importCancel]}
+              disabled={loading}
+              testID="import-passphrase-cancel"
+            >
+              <Text style={styles.linkText}>Cancel</Text>
+            </TouchableOpacity>
+          </ScrollView>
         </KeyboardAvoidingView>
       </View>
     );
@@ -288,178 +286,186 @@ const ActivationScreen = ({
         { paddingTop: insets.top, paddingBottom: insets.bottom },
       ]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <BingleIcon size={60} />
-        <Text style={styles.title}>Activate {APP_NAME}</Text>
+      <KeyboardAvoidingView style={styles.page} behavior="padding">
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <BingleIcon size={60} />
+          <Text style={styles.title}>Activate {APP_NAME}</Text>
 
-        {status === 'None' && prepaid && (
-          <View style={styles.section} testID="activation-prepaid-none">
-            <Text style={styles.description}>
-              Restore your {APP_NAME} account with its recovery phrase.
-            </Text>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => {
-                setImportError(null);
-                setImporting(true);
-              }}
-              testID="import-passphrase-toggle"
-            >
-              <Text style={styles.buttonText}>Restore account</Text>
-            </TouchableOpacity>
-            <Text style={styles.description}>
-              Creating a new account isn't available in this build yet.
-            </Text>
-          </View>
-        )}
-
-        {status === 'UNFUNDED' && prepaid && (
-          <View style={styles.section} testID="activation-prepaid-inactive">
-            <Text style={styles.description}>
-              This account hasn't been set up yet, and setting up new accounts
-              isn't available in this build yet.
-            </Text>
-          </View>
-        )}
-
-        {status === 'None' && !prepaid && (
-          <View style={styles.section}>
-            <Text style={styles.description}>
-              You need to generate a new Algorand keypair to use {APP_NAME}.
-            </Text>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={handleGenerate}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Generate Keypair</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                setImportError(null);
-                setImporting(true);
-              }}
-              style={[styles.linkButton, styles.importToggle]}
-              testID="import-passphrase-toggle"
-            >
-              <Text style={styles.linkText}>Import existing passphrase</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {status === 'UNFUNDED' && !prepaid && address && (
-          <View style={styles.section}>
-            <Text style={styles.subtitle}>Activation Required</Text>
-            <Text style={styles.description}>
-              To activate {APP_NAME}, top up this Algorand address with{' '}
-              {fundAmountDisplay} Algo to reach the required balance
-            </Text>
-
-            <View
-              style={[
-                styles.qrContainer,
-                {
-                  shadowOffset: { width: 0, height: 4 },
-                },
-              ]}
-            >
-              <Image source={{ uri: qrCodeUrl }} style={styles.qrCode} />
-            </View>
-
-            <View style={styles.addressBox}>
-              <View style={styles.addressTextContainer}>
-                <Text
-                  style={[
-                    styles.addressText,
-                    { fontFamily: monospaceFontFamily },
-                  ]}
-                >
-                  {address}
-                </Text>
-              </View>
+          {status === 'None' && prepaid && (
+            <View style={styles.section} testID="activation-prepaid-none">
+              <Text style={styles.description}>
+                Restore your {APP_NAME} account with its recovery phrase.
+              </Text>
               <TouchableOpacity
-                onPress={handleCopyAddress}
-                style={styles.copyButton}
+                style={styles.button}
+                onPress={() => {
+                  setImportError(null);
+                  setImporting(true);
+                }}
+                testID="import-passphrase-toggle"
               >
-                {copiedAddress ? (
-                  <Check size={20} color={ACCENT_COLOR} />
+                <Text style={styles.buttonText}>Restore account</Text>
+              </TouchableOpacity>
+              <Text style={styles.description}>
+                Creating a new account isn't available in this build yet.
+              </Text>
+            </View>
+          )}
+
+          {status === 'UNFUNDED' && prepaid && (
+            <View style={styles.section} testID="activation-prepaid-inactive">
+              <Text style={styles.description}>
+                This account hasn't been set up yet, and setting up new accounts
+                isn't available in this build yet.
+              </Text>
+            </View>
+          )}
+
+          {status === 'None' && !prepaid && (
+            <View style={styles.section}>
+              <Text style={styles.description}>
+                You need to generate a new Algorand keypair to use {APP_NAME}.
+              </Text>
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleGenerate}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
                 ) : (
-                  <Copy size={20} color={ACCENT_COLOR} />
+                  <Text style={styles.buttonText}>Generate Keypair</Text>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => {
+                  setImportError(null);
+                  setImporting(true);
+                }}
+                style={[styles.linkButton, styles.importToggle]}
+                testID="import-passphrase-toggle"
+              >
+                <Text style={styles.linkText}>Import existing passphrase</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {status === 'UNFUNDED' && !prepaid && address && (
+            <View style={styles.section}>
+              <Text style={styles.subtitle}>Activation Required</Text>
+              <Text style={styles.description}>
+                To activate {APP_NAME}, top up this Algorand address with{' '}
+                {fundAmountDisplay} Algo to reach the required balance
+              </Text>
+
+              <View
+                style={[
+                  styles.qrContainer,
+                  {
+                    shadowOffset: { width: 0, height: 4 },
+                  },
+                ]}
+              >
+                <Image source={{ uri: qrCodeUrl }} style={styles.qrCode} />
+              </View>
+
+              <View style={styles.addressBox}>
+                <View style={styles.addressTextContainer}>
+                  <Text
+                    style={[
+                      styles.addressText,
+                      { fontFamily: monospaceFontFamily },
+                    ]}
+                  >
+                    {address}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={handleCopyAddress}
+                  style={styles.copyButton}
+                >
+                  {copiedAddress ? (
+                    <Check size={20} color={ACCENT_COLOR} />
+                  ) : (
+                    <Copy size={20} color={ACCENT_COLOR} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                onPress={handleOpenWallet}
+                style={styles.linkButton}
+              >
+                <Text style={styles.linkText}>Open in Algorand Wallet</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleCopyUrl}
+                style={styles.linkButton}
+              >
+                <View style={styles.linkWithIcon}>
+                  {copiedUrl ? (
+                    <Check size={18} color={ACCENT_COLOR} />
+                  ) : (
+                    <Copy size={18} color={ACCENT_COLOR} />
+                  )}
+                  <Text style={styles.linkText}>
+                    {copiedUrl ? 'Copied Link' : 'Copy Link'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <Text style={styles.status}>Status: Waiting for funding...</Text>
+              <ActivityIndicator style={styles.spinner} />
+            </View>
+          )}
+
+          {status === 'FUNDED' && (
+            <View style={styles.section}>
+              <Text style={styles.description}>
+                {prepaid
+                  ? 'Choose your handle to start messaging.'
+                  : 'Account funded! Now register your handle to start messaging.'}
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your handle (e.g. alice)"
+                value={handle}
+                onChangeText={value => {
+                  setHandle(value);
+                  if (registerError) {
+                    setRegisterError(null);
+                  }
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
+                textContentType="none"
+                testID="activation-handle-input"
+              />
+              {registerError && (
+                <Text style={styles.errorText}>{registerError}</Text>
+              )}
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleRegister}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.buttonText}>Register Handle</Text>
                 )}
               </TouchableOpacity>
             </View>
-
-            <TouchableOpacity
-              onPress={handleOpenWallet}
-              style={styles.linkButton}
-            >
-              <Text style={styles.linkText}>Open in Algorand Wallet</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={handleCopyUrl} style={styles.linkButton}>
-              <View style={styles.linkWithIcon}>
-                {copiedUrl ? (
-                  <Check size={18} color={ACCENT_COLOR} />
-                ) : (
-                  <Copy size={18} color={ACCENT_COLOR} />
-                )}
-                <Text style={styles.linkText}>
-                  {copiedUrl ? 'Copied Link' : 'Copy Link'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <Text style={styles.status}>Status: Waiting for funding...</Text>
-            <ActivityIndicator style={styles.spinner} />
-          </View>
-        )}
-
-        {status === 'FUNDED' && (
-          <View style={styles.section}>
-            <Text style={styles.description}>
-              {prepaid
-                ? 'Choose your handle to start messaging.'
-                : 'Account funded! Now register your handle to start messaging.'}
-            </Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your handle (e.g. alice)"
-              value={handle}
-              onChangeText={value => {
-                setHandle(value);
-                if (registerError) {
-                  setRegisterError(null);
-                }
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              textContentType="none"
-              testID="activation-handle-input"
-            />
-            {registerError && (
-              <Text style={styles.errorText}>{registerError}</Text>
-            )}
-            <TouchableOpacity
-              style={styles.button}
-              onPress={handleRegister}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Register Handle</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };

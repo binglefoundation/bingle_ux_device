@@ -197,6 +197,7 @@ describe('colours', () => {
     );
     expect(screens.map(([file]) => file).sort()).toEqual([
       'components/AppMenu.scss',
+      'components/MessageActionSheet.scss',
       'screens/AboutScreen.scss',
       'screens/ActivationScreen.scss',
       'screens/AgeCheckScreen.scss',

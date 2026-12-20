@@ -92,6 +92,17 @@ else
   echo ""
 fi
 
+# ── Step 4: Android toolchain ────────────────────────────────────────
+
+# Checked, not required: an iOS-only set-up needs no Android toolchain, and
+# run_android.sh fails with the same message when it builds.
+echo "Step 4: Checking the Android toolchain (JDK 17 and the Android SDK)..."
+source "$SCRIPT_DIR/android_env.sh"
+if ! android_env; then
+  echo "Warning: Android builds won't work until this is fixed; iOS is unaffected." >&2
+fi
+echo ""
+
 echo "=== Setup complete ==="
 echo ""
 echo "To run the app on iOS Simulator:"

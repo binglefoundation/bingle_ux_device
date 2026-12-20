@@ -206,10 +206,17 @@ Android support is **currently in development and unsupported**. The `run:androi
 Gradle project are present, but builds are not yet expected to succeed and Android issues are not
 supported at this time.
 
+It needs JDK 17 and the Android SDK, from Android Studio's SDK Manager, with an emulator or a
+device in developer mode. `run:android` picks the installed JDK 17 on macOS when `JAVA_HOME`
+names another version, and fails with a message when either is missing. It takes the same
+`--network` and `--flavour` options as `run:ios`.
+
 ```sh
 # Not yet supported — provided for development only
-npm run run:android
+npm run run:android -- --testnet
 ```
+
+The manual checks for an Android change are in **[ANDROID_CHECKS.md](ANDROID_CHECKS.md)**.
 
 ### Development Scripts
 

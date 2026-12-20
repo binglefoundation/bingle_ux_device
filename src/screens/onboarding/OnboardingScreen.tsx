@@ -4,7 +4,6 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from '../../branding';
 import { BingleIcon } from '../../components/Icons';
 import { KeySyncChoice } from '../../components/KeySyncChoice';
+import { RECOVERY_PHRASE_INPUT_PROPS } from '../../components/recoveryPhraseInput';
 import type {
   HandleCheck,
   InviteError,
@@ -185,11 +185,7 @@ const RestoreView = ({ state, controller }: ViewProps<'restore'>) => {
         placeholderTextColor="#8E8E93"
         value={phrase}
         onChangeText={setPhrase}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        autoComplete="off"
-        textContentType="none"
+        {...RECOVERY_PHRASE_INPUT_PROPS}
         multiline
         textAlignVertical="top"
         editable={!state.busy}
@@ -474,10 +470,7 @@ const BackupView = ({ state, controller }: ViewProps<'backup'>) => {
                 current.map((answer, j) => (j === i ? value : answer)),
               )
             }
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            autoComplete="off"
+            {...RECOVERY_PHRASE_INPUT_PROPS}
             testID={`onboarding-backup-word-${wordIndex + 1}`}
           />
         </React.Fragment>
@@ -657,10 +650,7 @@ const OnboardingScreen = ({
       ]}
     >
       {step !== null && <StepIndicator step={step} />}
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.container} behavior="padding">
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
