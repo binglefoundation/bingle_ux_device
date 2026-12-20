@@ -7,6 +7,7 @@
     "android": "bash scripts/run_android.sh",
     "ios": "bash scripts/run_ios.sh",
     "lint": "eslint .",
+    "logs": "node scripts/device_logs.js",
     "typecheck": "tsc --noEmit",
     "quality": "bash scripts/run_quality_checks.sh",
     "quality:strict": "bash scripts/run_quality_checks.sh --strict",
