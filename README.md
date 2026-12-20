@@ -109,6 +109,18 @@ the team alone isn't enough. Make a flavour with your own ID once (see
 3. **Select Device**: Choose your connected iPhone from the device list in the top toolbar.
 4. **Run**: Press the Play button or `Cmd + R`.
 
+##### Reading the app's logs
+
+A Debug build sends the engine's `INFO` lines to `console.log`, but this app is on React Native 0.87, which doesn't show `console.log` in Metro's terminal (since 0.77). `xcrun devicectl device process launch --console` captures only native output, and Console.app is unreliable for device runs. Read them from Metro's debugger connection instead. With Metro running and the app loaded from it:
+
+```
+npm run logs
+```
+
+It prints each console message on one line, including those since the app started, and exits when the app's debugger connection closes. `npm run logs -- --filter 'Engine|on_listening'` keeps only the matching lines. React Native DevTools (press `j` in Metro) shows the same messages, and opening it for the same app can displace `npm run logs`.
+
+The app reaches Metro over the Mac's IPv4 address, so a network change that takes IPv4 away also cuts the connection. Run `npm run logs` again once IPv4 is back, and it replays what the app buffered meanwhile.
+
 ##### Set your Apple team
 
 A simulator build needs no team. A device build or an `.ipa` fails without one: `build:ipa` stops
