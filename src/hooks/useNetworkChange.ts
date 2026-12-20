@@ -54,6 +54,14 @@ function loadNetInfo(): typeof NetInfoModule | null {
  * in the background, as iOS may have moved networks while the app was
  * suspended. A failure is only logged (in the client). A build without NetInfo
  * linked keeps the foreground check.
+ *
+ * A change made while the app is in the background, such as IPv4 set to
+ * manual in Settings, isn't reported by NetInfo when the app comes back (#26
+ * part 2). So every return to the foreground calls `NetInfo.refresh()`, which
+ * reads the interfaces again and passes the result to the listener, which
+ * compares it as above. `NetInfo.fetch()` wouldn't do: it returns the last
+ * state NetInfo saw, without asking iOS. After more than 30 s away, the engine
+ * has just been told, so a change the refresh finds isn't reported again.
  */
 export function useNetworkChange(active: boolean): void {
   useEffect(() => {
@@ -70,14 +78,17 @@ export function useNetworkChange(active: boolean): void {
           address: string | null;
         })
       | null = null;
-    const unsubscribe = loadNetInfo()?.addEventListener(state => {
+    // Set while a refresh runs after a return that has already told the engine.
+    let toldOnReturn = false;
+    const netInfo = loadNetInfo();
+    const unsubscribe = netInfo?.addEventListener(state => {
       const previous = last;
       last = {
         type: state.type,
         isConnected: state.isConnected,
         address: addressOf(state),
       };
-      if (previous === null || state.isConnected === false) {
+      if (previous === null || state.isConnected === false || toldOnReturn) {
         return;
       }
       if (state.type !== previous.type) {
@@ -90,6 +101,21 @@ export function useNetworkChange(active: boolean): void {
       }
     });
 
+    const recheck = (alreadyTold: boolean) => {
+      if (!netInfo) {
+        return;
+      }
+      toldOnReturn = alreadyTold;
+      netInfo
+        .refresh()
+        .catch(error =>
+          console.warn('Network not rechecked on return to the app:', error),
+        )
+        .finally(() => {
+          toldOnReturn = false;
+        });
+    };
+
     let backgroundedAt: number | null =
       AppState.currentState === 'background' ? Date.now() : null;
     const subscription = AppState.addEventListener(
@@ -100,12 +126,13 @@ export function useNetworkChange(active: boolean): void {
         } else if (next === 'active') {
           const since = backgroundedAt;
           backgroundedAt = null;
-          if (
+          const longAway =
             since !== null &&
-            Date.now() - since > BACKGROUND_NETWORK_RECHECK_MS
-          ) {
+            Date.now() - since > BACKGROUND_NETWORK_RECHECK_MS;
+          if (longAway) {
             notify('back from the background');
           }
+          recheck(longAway);
         }
       },
     );

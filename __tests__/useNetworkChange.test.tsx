@@ -2,8 +2,8 @@
  * @format
  */
 // Telling the engine about network changes (bingle_ux_rn#211): a connection type change, a
-// reconnect, a Wi-Fi address or subnet change (#26), the skipped first event, and the 30 s
-// foreground threshold.
+// reconnect, a Wi-Fi address or subnet change (#26), the skipped first event, the 30 s
+// foreground threshold, and the recheck on every return to the foreground (#26 part 2).
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
@@ -27,12 +27,23 @@ const unsubscribe = jest.fn();
 const removeAppState = jest.fn();
 let networkChange: jest.SpyInstance;
 let now = 1_000_000;
+// What NetInfo.refresh() reads when the app returns, or null to deliver nothing.
+let current: object | null = null;
 
 beforeEach(() => {
   jest.clearAllMocks();
   (NetInfo.addEventListener as jest.Mock).mockImplementation(listener => {
     netInfoListener = listener;
     return unsubscribe;
+  });
+  current = null;
+  // Like the real refresh(): later, it passes the state it read to every listener.
+  (NetInfo.refresh as jest.Mock).mockImplementation(async () => {
+    await Promise.resolve();
+    if (current !== null) {
+      netInfoListener(current);
+    }
+    return current;
   });
   jest
     .spyOn(AppState, 'addEventListener')
@@ -63,10 +74,22 @@ const network = (
   details: object | null = null,
 ) => netInfoListener({ type, isConnected, details });
 
-const wifi = (
+const wifiState = (
   ipAddress: string | null,
   subnet: string | null = '255.255.255.0',
-) => network('wifi', true, { ipAddress, subnet, ssid: null, bssid: null });
+) => ({
+  type: 'wifi',
+  isConnected: true,
+  details: { ipAddress, subnet, ssid: null, bssid: null },
+});
+
+const wifi = (ipAddress: string | null, subnet?: string | null) =>
+  netInfoListener(wifiState(ipAddress, subnet));
+
+const settle = () =>
+  ReactTestRenderer.act(async () => {
+    await new Promise<void>(resolve => setImmediate(() => resolve()));
+  });
 
 describe('network events', () => {
   it('skips the first event, which is the state at subscription', async () => {
@@ -224,6 +247,108 @@ describe('returning to the foreground', () => {
   });
 });
 
+describe('a change made while the app was in the background (#26 part 2)', () => {
+  // Back after `ms`, with the network NetInfo reads on return set to `state`.
+  const returnTo = async (ms: number, state: object) => {
+    appStateHandler('background');
+    now += ms;
+    current = state;
+    appStateHandler('active');
+    await settle();
+  };
+  const quick = BACKGROUND_NETWORK_RECHECK_MS - 1;
+
+  it('reads the network again on every return to the foreground', async () => {
+    await render();
+    await returnTo(quick, wifiState('192.168.1.20'));
+    await returnTo(quick, wifiState('192.168.1.20'));
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the engine once when a quick return finds a new Wi-Fi address', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(quick, wifiState(null, null));
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (wifi address changed); telling the engine',
+    );
+  });
+
+  it('tells the engine once when a quick return finds a new subnet', async () => {
+    await render();
+    wifi('10.0.0.5', '255.255.255.0');
+    await returnTo(quick, wifiState('10.0.0.5', '255.255.0.0'));
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the engine once when a quick return finds a different connection type', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(quick, {
+      type: 'cellular',
+      isConnected: true,
+      details: null,
+    });
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (connection type wifi to cellular); telling the engine',
+    );
+  });
+
+  it('does nothing when a quick return finds the network unchanged', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(quick, wifiState('192.168.1.20'));
+    expect(networkChange).not.toHaveBeenCalled();
+  });
+
+  it('tells the engine once, not twice, when a long absence also changed the address', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(BACKGROUND_NETWORK_RECHECK_MS + 1, wifiState(null, null));
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (back from the background); telling the engine',
+    );
+  });
+
+  it('reports a later change after a long absence, having stored the state the return found', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(BACKGROUND_NETWORK_RECHECK_MS + 1, wifiState(null, null));
+    wifi(null, null);
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    wifi('192.168.1.21');
+    expect(networkChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not report the same change again when NetInfo delivers it later', async () => {
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(quick, wifiState(null, null));
+    wifi(null, null);
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a failed refresh without throwing, and keeps the 30 s rule', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    (NetInfo.refresh as jest.Mock).mockRejectedValue(new Error('no module'));
+    await render();
+    wifi('192.168.1.20');
+    await returnTo(quick, wifiState(null, null));
+    expect(networkChange).not.toHaveBeenCalled();
+    await returnTo(BACKGROUND_NETWORK_RECHECK_MS + 1, wifiState(null, null));
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      'Network not rechecked on return to the app:',
+      expect.any(Error),
+    );
+    wifi('192.168.1.21');
+    expect(networkChange).toHaveBeenCalledTimes(2);
+  });
+});
+
 it('does nothing until the account is active', async () => {
   await render(false);
   expect(NetInfo.addEventListener).not.toHaveBeenCalled();
@@ -302,5 +427,100 @@ describe('a build without NetInfo linked', () => {
     handler('active');
     expect(fresh).toHaveBeenCalledTimes(1);
     await FreshRenderer.act(async () => renderer.unmount());
+  });
+});
+
+// The mock above stands in for NetInfo. These run NetInfo's own JavaScript
+// against a fake native module, to guard what the hook relies on in the
+// library: refresh() asks the native side again and passes the result to every
+// listener, while fetch() returns the last state without asking. A NetInfo
+// upgrade that changes either fails here.
+describe("NetInfo's own refresh() and fetch() (#26 part 2)", () => {
+  const nativeState = (ipAddress: string | null) => ({
+    type: 'wifi',
+    isConnected: true,
+    // A boolean here keeps NetInfo from making its own reachability request.
+    isInternetReachable: true,
+    details: { ipAddress, subnet: '255.255.255.0', ssid: null, bssid: null },
+  });
+
+  // Loads the real NetInfo and the hook in a fresh module registry, with the
+  // native module reading `read.current`.
+  const loadReal = () => {
+    jest.resetModules();
+    jest.doMock('@react-native-community/netinfo', () =>
+      jest.requireActual('@react-native-community/netinfo'),
+    );
+    const read = { current: nativeState('192.168.1.20') };
+    const RN = require('react-native');
+    RN.NativeModules.RNCNetInfo = {
+      configure: jest.fn(),
+      addListener: jest.fn(),
+      removeListeners: jest.fn(),
+      getCurrentState: jest.fn(async () => read.current),
+    };
+    let handler: (state: string) => void = () => {};
+    jest
+      .spyOn(RN.AppState, 'addEventListener')
+      .mockImplementation((_type: any, cb: any) => {
+        handler = cb;
+        return { remove: jest.fn() } as any;
+      });
+    const { client: freshClient } = require('../src/api/client');
+    const fresh = jest
+      .spyOn(freshClient, 'networkChange')
+      .mockResolvedValue(undefined);
+    return {
+      read,
+      fresh,
+      appState: (state: string) => handler(state),
+      NetInfo: require('@react-native-community/netinfo').default,
+      hook: require('../src/hooks/useNetworkChange').useNetworkChange,
+      React: require('react'),
+      Renderer: require('react-test-renderer'),
+    };
+  };
+
+  const flush = (Renderer: any) =>
+    Renderer.act(async () => {
+      await new Promise<void>(resolve => setImmediate(() => resolve()));
+    });
+
+  it('reports an address changed in the background once the app returns', async () => {
+    const real = loadReal();
+    const FreshProbe = () => {
+      real.hook(true);
+      return null;
+    };
+    let renderer: any;
+    await real.Renderer.act(async () => {
+      renderer = real.Renderer.create(real.React.createElement(FreshProbe));
+    });
+    await flush(real.Renderer);
+
+    real.appState('background');
+    real.read.current = nativeState(null);
+    real.appState('active');
+    await flush(real.Renderer);
+
+    expect(real.fresh).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (wifi address changed); telling the engine',
+    );
+    await real.Renderer.act(async () => renderer.unmount());
+  });
+
+  it('fetch() returns the state NetInfo last saw, without asking again', async () => {
+    const real = loadReal();
+    await expect(real.NetInfo.fetch()).resolves.toMatchObject({
+      details: { ipAddress: '192.168.1.20' },
+    });
+    real.read.current = nativeState(null);
+    await expect(real.NetInfo.fetch()).resolves.toMatchObject({
+      details: { ipAddress: '192.168.1.20' },
+    });
+    await expect(real.NetInfo.refresh()).resolves.toMatchObject({
+      details: { ipAddress: null },
+    });
   });
 });

@@ -42,16 +42,20 @@ Checks that need a released build: a production-signed app on a real device. Con
   6. The generic flavour on the same iPhone: no age calls in any scenario.
 - **Passes when:** each step behaves as described, and the log shows only the requirements and the outcome, never the range's ages.
 
-### #26 the engine is told about a Wi-Fi address change
+### #26 the engine is told about a Wi-Fi address change, including one made while the app is in the background
 
-- **Merged in:** the PR for #26; first ships in the next build. Run it with binglefoundation/bingle_rust's device checks (#624, #551), on the same build. On 0.4.1 it fired on the network switch in step 4, but not for the IPv4 changes in steps 2 and 3, which were made in Settings with the app in the background.
-- **Needs:** a TestNet Debug build on an iPhone, run from Xcode, since the engine's `info` lines appear only in a Debug build's log; a dual-stack Wi-Fi network; a Mac sharing a NAT64 network (Internet Sharing with "Create NAT64 Network").
+- **Merged in:** part 1 (a change NetInfo reports while the app is open) in #27; part 2 (a change made while the app is in the background, found by `NetInfo.refresh()` on return) in the PR for #26 part 2. Both first ship in the next build. On 0.4.4 (17 Dec 2026), on dual-stack Wi-Fi, the IPv4 changes in steps 2 and 3 logged nothing from the app, and the engine caught up through its own polling about 80 s later. Step 4, joining another Wi-Fi in Settings, is the case users hit. Steps 2 and 3 are a test device's way to change the address without a disconnect; in real use, IPv4 going while IPv6 stays mostly comes with a drop first.
+- **Needs:** a TestNet Debug build of the generic flavour on an iPhone with no cellular data, run from Xcode, since the engine's `info` lines appear only in a Debug build's log; `npm run logs` on the Mac to read them; the natlab network lab, whose Wi-Fi network (the lab SSID) gives a known dual-stack network, plus a second Wi-Fi network the iPhone already knows (the home Wi-Fi).
 - **Steps:**
-  1. Start the app signed in on the dual-stack Wi-Fi and wait until it shows it is connected.
-  2. In the iPhone's Wi-Fi settings, set IPv4 to a manual address with no router, and save.
-  3. Set IPv4 back to automatic (DHCP).
-  4. Join the Mac's NAT64 share, then rejoin the dual-stack Wi-Fi, without turning Wi-Fi off.
-- **Passes when:** steps 2, 3 and both switches in step 4 each log `Network may have changed (...); telling the engine` (`wifi address changed`, unless the connection type changed), followed by the engine's `[Engine::network_change] rediscovering NAT64 and re-resolving STUN servers`, and no address appears in the app's own line.
+  1. On the lab's Pi, run `sudo natlab preset dual`, and check `natlab status` shows IPv4 `home` and IPv6 `open`. Join the iPhone to the lab SSID, start the app signed in, and wait until the indicator shows the shield with a "6". Start `npm run logs -- --filter 'Network may have changed|Engine::network_change'`.
+  2. In the iPhone's Wi-Fi settings for the lab SSID, set Configure IP to Manual with address 10.99.99.99, subnet mask 255.255.255.0 and no router, and save. Return to the app within 30 s. Run `npm run logs` again if it stopped, since Metro is reached over IPv4.
+  3. Set Configure IP back to Automatic, and return to the app within 30 s.
+  4. In Settings, join the home Wi-Fi, and return to the app within 30 s.
+  5. With the app in the foreground, open Control Center, long-press the Wi-Fi button, and choose the lab SSID.
+- **Passes when:**
+  - steps 2, 3 and 4 each log `Network may have changed (wifi address changed); telling the engine` within a couple of seconds of the return, followed by the engine's `[Engine::network_change] rediscovering NAT64 and re-resolving STUN servers`, and not 80 s later from the engine's own polling;
+  - step 5 logs the same pair while the app stays in the foreground (`connection type none to wifi` is also a pass, if iOS dropped the connection in between);
+  - each change logs the app's line once, not twice, and no address appears in it.
 
 ### #17 the connection indicator shows the family: "6" on IPv6, "4" on IPv4 only
 
