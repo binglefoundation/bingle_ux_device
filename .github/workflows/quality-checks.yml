@@ -1,11 +1,16 @@
 name: Quality checks
 
-# Runs on pull requests:
+# Runs on pull requests, and on each push to staging or master (#73):
 #   - prettier + eslint + tsc via scripts/run_quality_checks.sh --strict
 #   - the jest test suite
 #   - npm audit (fails the build on high/critical advisories)
+# A pull request is checked against the base as it was when the check ran, so
+# two that pass separately can merge into an untested combination. The push
+# run checks every merge result.
 on:
   pull_request:
+    branches: [staging, master]
+  push:
     branches: [staging, master]
   # Allow manual runs from the Actions tab.
   workflow_dispatch:
