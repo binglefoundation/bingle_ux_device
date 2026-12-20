@@ -9,6 +9,14 @@ import { configureNetInfo } from './netInfoConfig';
 export const BACKGROUND_NETWORK_RECHECK_MS = 30_000;
 
 /**
+ * How long after a return to the foreground the network is read a second
+ * time. iOS can still be getting an address when the app comes back (DHCP took
+ * about a second on the 21 Dec 2026 device run), and NetInfo sends no event
+ * when it arrives.
+ */
+export const RETURN_RECHECK_DELAY_MS = 5_000;
+
+/**
  * The Wi-Fi or Ethernet address and subnet NetInfo reports, as one value to
  * compare, or null for a connection type that has neither. IPv4 coming or
  * going on the same Wi-Fi shows up as the address appearing, disappearing or
@@ -66,6 +74,12 @@ function loadNetInfo(): typeof NetInfoModule | null {
  * compares it as above. `NetInfo.fetch()` wouldn't do: it returns the last
  * state NetInfo saw, without asking iOS. After more than 30 s away, the engine
  * has just been told, so a change the refresh finds isn't reported again.
+ *
+ * The network is read once more `RETURN_RECHECK_DELAY_MS` after the return,
+ * since an address that arrives a moment after it (IPv4 set back to automatic,
+ * with DHCP still running) brings no NetInfo event either. That second read is
+ * reported even after a long absence: the engine was told before the address
+ * arrived. Going back to the background, or unmounting, cancels it.
  */
 export function useNetworkChange(active: boolean): void {
   useEffect(() => {
@@ -105,19 +119,42 @@ export function useNetworkChange(active: boolean): void {
       }
     });
 
-    const recheck = (alreadyTold: boolean) => {
+    const recheck = async (alreadyTold: boolean): Promise<void> => {
       if (!netInfo) {
         return;
       }
       toldOnReturn = alreadyTold;
-      netInfo
-        .refresh()
-        .catch(error =>
-          console.warn('Network not rechecked on return to the app:', error),
-        )
-        .finally(() => {
-          toldOnReturn = false;
-        });
+      try {
+        await netInfo.refresh();
+      } catch (error) {
+        console.warn('Network not rechecked on return to the app:', error);
+      } finally {
+        toldOnReturn = false;
+      }
+    };
+
+    // The second read after a return, and a count of returns and departures,
+    // so a read that settles after the app has left again schedules nothing.
+    let secondRead: ReturnType<typeof setTimeout> | null = null;
+    let visit = 0;
+    const cancelSecondRead = () => {
+      visit += 1;
+      if (secondRead !== null) {
+        clearTimeout(secondRead);
+        secondRead = null;
+      }
+    };
+    const readOnReturn = async (alreadyTold: boolean) => {
+      cancelSecondRead();
+      const thisVisit = visit;
+      await recheck(alreadyTold);
+      if (!netInfo || thisVisit !== visit) {
+        return;
+      }
+      secondRead = setTimeout(() => {
+        secondRead = null;
+        recheck(false);
+      }, RETURN_RECHECK_DELAY_MS);
     };
 
     let backgroundedAt: number | null =
@@ -127,6 +164,7 @@ export function useNetworkChange(active: boolean): void {
       (next: AppStateStatus) => {
         if (next === 'background') {
           backgroundedAt ??= Date.now();
+          cancelSecondRead();
         } else if (next === 'active') {
           const since = backgroundedAt;
           backgroundedAt = null;
@@ -136,12 +174,13 @@ export function useNetworkChange(active: boolean): void {
           if (longAway) {
             notify('back from the background');
           }
-          recheck(longAway);
+          readOnReturn(longAway);
         }
       },
     );
 
     return () => {
+      cancelSecondRead();
       unsubscribe?.();
       subscription.remove();
     };
