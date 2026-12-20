@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import type NetInfoModule from '@react-native-community/netinfo';
 import type { NetInfoState } from '@react-native-community/netinfo';
 import { client } from '../api/client';
+import { configureNetInfo } from './netInfoConfig';
 
 /** How long in the background before a return counts as a possible move. */
 export const BACKGROUND_NETWORK_RECHECK_MS = 30_000;
@@ -25,12 +26,15 @@ export function addressOf(state: NetInfoState): string | null {
   return `${details?.ipAddress ?? '-'} ${details?.subnet ?? '-'}`;
 }
 
-// NetInfo, or null in a build whose pods were installed before it was added:
-// importing it there throws, and at the top of a module App imports, that
-// would stop the app launching.
+// NetInfo, configured (no reachability request: #69), or null in a build whose
+// pods were installed before it was added: importing it there throws, and at
+// the top of a module App imports, that would stop the app launching.
 function loadNetInfo(): typeof NetInfoModule | null {
   try {
-    return require('@react-native-community/netinfo').default;
+    const netInfo: typeof NetInfoModule =
+      require('@react-native-community/netinfo').default;
+    configureNetInfo(netInfo);
+    return netInfo;
   } catch (error) {
     console.error('Network changes not watched: NetInfo is not linked:', error);
     return null;
