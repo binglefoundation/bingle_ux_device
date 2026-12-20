@@ -14,6 +14,16 @@ Checks that need a released build: a production-signed app on a real device. Con
 
 ## Waiting for a release
 
+### #69 no reachability request to Google on iOS
+
+- **Merged in:** the PR for #69; first ships in the next build of any flavour.
+- **Needs:** a Debug build on an iPhone on the natlab Wi-Fi (its `capture` command sees the phone's DNS lookups), with mobile data off.
+- **Steps:**
+  1. Start the app and leave it connected in the foreground.
+  2. On the Mac: `ssh richard@bung-pi4.local sudo natlab capture --seconds 180 --if lab port 53 2>&1 | grep -c clients3.google.com`
+  3. During those three minutes, turn Wi-Fi off and on once, and check the log has `Network may have changed (…); telling the engine`.
+- **Passes when:** step 2 prints `0`, where a build before #69 looks the name up about once a minute, and step 3 shows network changes are still reported.
+
 ### #56 a minor with Communication Limits on is stopped
 
 - **Merged in:** the PR for #56; first ships in the next build of a flavour with `age_restrictions` `true`.
