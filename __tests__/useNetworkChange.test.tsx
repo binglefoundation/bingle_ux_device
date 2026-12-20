@@ -13,6 +13,7 @@ import { BingleJsi } from 'react-native-bingle-jsi';
 import { client } from '../src/api/client';
 import {
   BACKGROUND_NETWORK_RECHECK_MS,
+  RETURN_RECHECK_DELAY_MS,
   useNetworkChange,
 } from '../src/hooks/useNetworkChange';
 
@@ -58,13 +59,24 @@ beforeEach(() => {
     .mockResolvedValue(undefined);
 });
 
-afterEach(() => jest.restoreAllMocks());
+// Probes still mounted, unmounted after each test so no second read outlives it.
+let mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+
+afterEach(async () => {
+  for (const renderer of mounted) {
+    await ReactTestRenderer.act(async () => renderer.unmount());
+  }
+  mounted = [];
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 const render = async (active = true) => {
   let renderer: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(<Probe active={active} />);
   });
+  mounted.push(renderer!);
   return renderer!;
 };
 
@@ -248,6 +260,13 @@ describe('returning to the foreground', () => {
 });
 
 describe('a change made while the app was in the background (#26 part 2)', () => {
+  // Fake timers hold the second read after a return until a test moves time on.
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['setImmediate', 'Date', 'nextTick', 'queueMicrotask'],
+    });
+  });
+
   // Back after `ms`, with the network NetInfo reads on return set to `state`.
   const returnTo = async (ms: number, state: object) => {
     appStateHandler('background');
@@ -349,6 +368,107 @@ describe('a change made while the app was in the background (#26 part 2)', () =>
   });
 });
 
+describe('a second read a few seconds after a return (#26, 21 Dec 2026 device run)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['setImmediate', 'Date', 'nextTick', 'queueMicrotask'],
+    });
+  });
+
+  // Back after `ms`, finding `state` at first; DHCP then gives `later`.
+  const returnTo = async (ms: number, state: object) => {
+    appStateHandler('background');
+    now += ms;
+    current = state;
+    appStateHandler('active');
+    await settle();
+  };
+  const secondRead = async () => {
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(RETURN_RECHECK_DELAY_MS);
+    });
+    await settle();
+  };
+  const quick = BACKGROUND_NETWORK_RECHECK_MS - 1;
+  const manual = '10.99.99.99';
+  const dhcp = '192.168.77.135';
+
+  it('reads the network again a few seconds after the return', async () => {
+    await render();
+    await returnTo(quick, wifiState(manual));
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(1);
+    await secondRead();
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the engine once when the address arrives just after a quick return', async () => {
+    await render();
+    wifi(manual);
+    await returnTo(quick, wifiState(manual));
+    expect(networkChange).not.toHaveBeenCalled();
+    current = wifiState(dhcp);
+    await secondRead();
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    expect(console.log).toHaveBeenCalledWith(
+      'Network may have changed (wifi address changed); telling the engine',
+    );
+  });
+
+  it('tells the engine again when the address arrives just after a long absence', async () => {
+    await render();
+    wifi(manual);
+    await returnTo(BACKGROUND_NETWORK_RECHECK_MS + 1, wifiState(manual));
+    expect(networkChange).toHaveBeenCalledTimes(1);
+    current = wifiState(dhcp);
+    await secondRead();
+    expect(networkChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not report a change the first read already reported', async () => {
+    await render();
+    wifi(manual);
+    await returnTo(quick, wifiState(dhcp));
+    await secondRead();
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the second read when the app goes back to the background first', async () => {
+    await render();
+    await returnTo(quick, wifiState(manual));
+    appStateHandler('background');
+    await secondRead();
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps only the latest return's second read", async () => {
+    await render();
+    await returnTo(quick, wifiState(manual));
+    await returnTo(quick, wifiState(manual));
+    await secondRead();
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it('skips the second read once unmounted', async () => {
+    const renderer = await render();
+    await returnTo(quick, wifiState(manual));
+    await ReactTestRenderer.act(async () => renderer.unmount());
+    mounted = [];
+    await secondRead();
+    expect(NetInfo.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('still reads again after a failed first read', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await render();
+    wifi(manual);
+    (NetInfo.refresh as jest.Mock).mockRejectedValueOnce(new Error('busy'));
+    await returnTo(quick, wifiState(dhcp));
+    expect(warn).toHaveBeenCalled();
+    await secondRead();
+    expect(networkChange).toHaveBeenCalledTimes(1);
+  });
+});
+
 it('does nothing until the account is active', async () => {
   await render(false);
   expect(NetInfo.addEventListener).not.toHaveBeenCalled();
@@ -358,6 +478,7 @@ it('does nothing until the account is active', async () => {
 it('unsubscribes from both when unmounted', async () => {
   const renderer = await render();
   await ReactTestRenderer.act(async () => renderer.unmount());
+  mounted = [];
   expect(unsubscribe).toHaveBeenCalled();
   expect(removeAppState).toHaveBeenCalled();
 });
