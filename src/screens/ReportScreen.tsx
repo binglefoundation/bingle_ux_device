@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
+import { useSheetOffset } from '../hooks/useSheetOffset';
 import { client, Message } from '../api/client';
 import {
   buildReportPayload,
@@ -51,6 +52,7 @@ type Step = 'compose' | 'review';
 const ReportScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
+  const sheetOffset = useSheetOffset();
   const { handle, messageId } = route.params as {
     handle: string;
     messageId: string;
@@ -343,7 +345,9 @@ const ReportScreen = ({ route, navigation }: any) => {
   // Computed outside JSX: the padding depends on the safe-area inset, so it
   // cannot live in the .scss module. A keyboard that covers the inset drops it,
   // which leaves the form more room on a short screen, such as a tablet in
-  // landscape (#42).
+  // landscape (#42). It holds on iOS too: with the sheet's offset given to
+  // KeyboardAvoidingView (#79), the footer meets the keyboard's top, and the
+  // keyboard's height already covers the home indicator.
   const keyboardCoversInset =
     keyboardHeight > 0 && keyboardHeight >= insets.bottom;
   const footerPadding = {
@@ -351,7 +355,10 @@ const ReportScreen = ({ route, navigation }: any) => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View
+      onLayout={sheetOffset.onLayout}
+      style={[styles.container, { paddingTop: insets.top }]}
+    >
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -370,7 +377,12 @@ const ReportScreen = ({ route, navigation }: any) => {
           <ActivityIndicator size="large" color={ACCENT_COLOR} />
         </View>
       ) : (
-        <KeyboardAvoidingView style={styles.body} behavior="padding">
+        <KeyboardAvoidingView
+          style={styles.body}
+          behavior="padding"
+          keyboardVerticalOffset={sheetOffset.offset}
+          testID="report-keyboard-avoiding"
+        >
           <ScrollView
             style={styles.body}
             contentContainerStyle={styles.bodyContent}

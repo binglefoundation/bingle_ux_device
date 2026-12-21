@@ -81,6 +81,15 @@ describe('DeleteAccountScreen', () => {
     expect(queryById('delete-account-mismatch')).toHaveLength(0);
   });
 
+  // Issue #79: the delete button sits below the handle field, so on iOS the
+  // scroll view insets its content by the keyboard to let it scroll clear.
+  it('lets the content scroll clear of the keyboard', async () => {
+    const { byId } = await render();
+    expect(
+      byId('delete-account-scroll').props.automaticallyAdjustKeyboardInsets,
+    ).toBe(true);
+  });
+
   it('says the blockchain address stays funded, as the privacy policy does', async () => {
     const { renderer } = await render();
     const text = renderer.root

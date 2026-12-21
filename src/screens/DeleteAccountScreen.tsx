@@ -91,6 +91,10 @@ const DeleteAccountScreen = ({ navigation }: any) => {
           { paddingBottom: insets.bottom + 24 },
         ]}
         keyboardShouldPersistTaps="handled"
+        // On iOS, inset the content by the keyboard, so the delete button
+        // below the handle field can scroll above it (#79).
+        automaticallyAdjustKeyboardInsets
+        testID="delete-account-scroll"
       >
         <Text style={styles.warning}>
           This permanently deletes your account. It can't be undone.
