@@ -3,7 +3,8 @@
 // entry from a search, and a refresh when a moderator message arrives.
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { DeviceEventEmitter, Text, TextInput } from 'react-native';
+import { DeviceEventEmitter, Text, TextInput, View } from 'react-native';
+import HandleText from '../src/components/HandleText';
 import ConversationListScreen from '../src/screens/ConversationListScreen';
 import { client, Conversation } from '../src/api/client';
 import * as report from '../src/api/report';
@@ -100,6 +101,39 @@ describe('ConversationListScreen moderators conversation', () => {
     expect(shown).not.toContain('@adminreport');
     expect(shown).toContain('thanks for your report');
     expect(markers(testRenderer)).toHaveLength(1);
+    ReactTestRenderer.act(() => testRenderer.unmount());
+  });
+
+  // #80: beside the shield, the name sat in a row that gave it its own width,
+  // so it never shrank and ran into the time. Jest does no layout, so this
+  // checks the name has the row's remaining width (the nameFit style, flex: 1)
+  // and shrinks when that room is less than the name needs.
+  it('fits a long name into the room beside the marker', async () => {
+    const testRenderer = await renderScreen([
+      moderators('thanks for your report'),
+    ]);
+    const [nameFit] = testRenderer.root.findAll(
+      node =>
+        node.props.testID === 'conversation-name-adminreport' &&
+        node.type === View,
+    );
+    expect(nameFit.props.style).toBe('nameFit');
+    const [marker] = markers(testRenderer);
+    expect(nameFit.parent?.children).toContain(marker);
+
+    const name = nameFit.findByType(HandleText);
+    const text = name.findByType(Text);
+    const fontSize = () =>
+      Object.assign({}, ...[text.props.style].flat(Infinity)).fontSize;
+    const fullSize = fontSize();
+    await ReactTestRenderer.act(async () => {
+      name
+        .findByType(View)
+        .props.onLayout({ nativeEvent: { layout: { width: 150 } } });
+      text.props.onTextLayout({ nativeEvent: { lines: [{ width: 180 }] } });
+    });
+    expect(fontSize()).toBeLessThan(fullSize);
+    expect(text.props.numberOfLines).toBe(1);
     ReactTestRenderer.act(() => testRenderer.unmount());
   });
 

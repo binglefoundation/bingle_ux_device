@@ -307,7 +307,12 @@ const ConversationListScreen = ({ navigation }: any) => {
                   <ShieldIcon size={16} />
                 </View>
               ) : null}
-              <HandleText style={styles.name}>{item.contact.name}</HandleText>
+              <View
+                style={styles.nameFit}
+                testID={`conversation-name-${item.contact.handle}`}
+              >
+                <HandleText style={styles.name}>{item.contact.name}</HandleText>
+              </View>
             </View>
             {!item.contact.moderators &&
               item.contact.name !== item.contact.handle && (
