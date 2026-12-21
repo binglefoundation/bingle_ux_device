@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
-import { useWindowTop } from '../hooks/useWindowTop';
+import { useSheetOffset } from '../hooks/useSheetOffset';
 import { client, Message } from '../api/client';
 import {
   buildReportPayload,
@@ -52,7 +52,7 @@ type Step = 'compose' | 'review';
 const ReportScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
-  const windowTop = useWindowTop(navigation);
+  const sheetOffset = useSheetOffset();
   const { handle, messageId } = route.params as {
     handle: string;
     messageId: string;
@@ -356,8 +356,7 @@ const ReportScreen = ({ route, navigation }: any) => {
 
   return (
     <View
-      ref={windowTop.ref}
-      onLayout={windowTop.onLayout}
+      onLayout={sheetOffset.onLayout}
       style={[styles.container, { paddingTop: insets.top }]}
     >
       <View style={styles.header}>
@@ -381,7 +380,7 @@ const ReportScreen = ({ route, navigation }: any) => {
         <KeyboardAvoidingView
           style={styles.body}
           behavior="padding"
-          keyboardVerticalOffset={windowTop.top}
+          keyboardVerticalOffset={sheetOffset.offset}
           testID="report-keyboard-avoiding"
         >
           <ScrollView

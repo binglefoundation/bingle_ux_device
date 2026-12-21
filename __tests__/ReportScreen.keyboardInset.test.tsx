@@ -5,6 +5,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import {
+  Dimensions,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -17,8 +18,8 @@ import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 const BOTTOM_INSET = 48;
-// Where a page sheet's top sits in the window on an iPhone 15.
-const SHEET_TOP = 54;
+// Where a page sheet's top sits in the window, as on an iPhone 17 simulator.
+const SHEET_TOP = 62;
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 48, left: 0, right: 0 }),
@@ -151,15 +152,10 @@ describe('ReportScreen footer bottom inset', () => {
         container = container.parent;
       }
       expect(container?.props.onLayout).toBeDefined();
-      // The preset's mock View stubs measureInWindow; report where native
-      // would place the sheet.
-      if (container) {
-        container.instance.measureInWindow = (
-          callback: (x: number, y: number, w: number, h: number) => void,
-        ) => callback(0, SHEET_TOP, 393, 798);
-      }
+      // Jest does no layout: report a sheet SHEET_TOP short of the window.
+      const height = Dimensions.get('window').height - SHEET_TOP;
       await ReactTestRenderer.act(async () => {
-        container?.props.onLayout();
+        container?.props.onLayout({ nativeEvent: { layout: { height } } });
       });
       return renderer.root.findByType(KeyboardAvoidingView);
     };
