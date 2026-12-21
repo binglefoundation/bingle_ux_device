@@ -1,15 +1,24 @@
 // Issue #42: with the keyboard up, the Report footer drops the bottom inset, which the
 // keyboard covers, so the form keeps more room on a short screen such as a tablet in
-// landscape. A keyboard shorter than the inset leaves it.
+// landscape. A keyboard shorter than the inset leaves it. Issue #79: on iOS the
+// KeyboardAvoidingView gets the page sheet's offset from the top of the window.
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 import ReportScreen from '../src/screens/ReportScreen';
 import { client, Message } from '../src/api/client';
 import * as blocking from '../src/api/blocking';
 import * as report from '../src/api/report';
 
 const BOTTOM_INSET = 48;
+// Where a page sheet's top sits in the window on an iPhone 15.
+const SHEET_TOP = 54;
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 48, left: 0, right: 0 }),
@@ -131,5 +140,43 @@ describe('ReportScreen footer bottom inset', () => {
     await showKeyboard(20);
     expect(footerPaddingBottom(renderer)).toBe(BOTTOM_INSET + 12);
     ReactTestRenderer.act(() => renderer.unmount());
+  });
+
+  describe('keyboard offset', () => {
+    // The screen's container: the KeyboardAvoidingView's parent.
+    const layOut = async (renderer: ReactTestRenderer.ReactTestRenderer) => {
+      const keyboardAvoiding = renderer.root.findByType(KeyboardAvoidingView);
+      let container = keyboardAvoiding.parent;
+      while (container && container.type !== View) {
+        container = container.parent;
+      }
+      expect(container?.props.onLayout).toBeDefined();
+      // The preset's mock View stubs measureInWindow; report where native
+      // would place the sheet.
+      if (container) {
+        container.instance.measureInWindow = (
+          callback: (x: number, y: number, w: number, h: number) => void,
+        ) => callback(0, SHEET_TOP, 393, 798);
+      }
+      await ReactTestRenderer.act(async () => {
+        container?.props.onLayout();
+      });
+      return renderer.root.findByType(KeyboardAvoidingView);
+    };
+
+    it('gives the KeyboardAvoidingView the sheet offset on iOS', async () => {
+      const renderer = await render();
+      const keyboardAvoiding = await layOut(renderer);
+      expect(keyboardAvoiding.props.keyboardVerticalOffset).toBe(SHEET_TOP);
+      ReactTestRenderer.act(() => renderer.unmount());
+    });
+
+    it('leaves the offset at 0 on Android', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      const renderer = await render();
+      const keyboardAvoiding = await layOut(renderer);
+      expect(keyboardAvoiding.props.keyboardVerticalOffset).toBe(0);
+      ReactTestRenderer.act(() => renderer.unmount());
+    });
   });
 });
