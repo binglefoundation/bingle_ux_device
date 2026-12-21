@@ -135,6 +135,12 @@
   align-items: center;
 }
 
+// The room beside the shield, so the name measures that and fits it (#80),
+// rather than its own width, which a row would give it.
+.nameFit {
+  flex: 1;
+}
+
 // The shield before the moderators' conversation name (#13).
 .moderatorsMarker {
   margin-right: 4px;
