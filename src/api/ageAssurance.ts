@@ -197,6 +197,34 @@ export type AgeCheckDeps = {
   now: () => number;
 };
 
+// How long each native call may take before the check gives up on it, so a call
+// that never answers can't hold start-up on the spinner (issue #87). Reading the
+// requirements involves no one, so it gets 20 seconds. The request shows Apple's
+// sheet and waits for the user, so it gets 2 minutes, long enough to read it.
+// A call that runs out takes the same path as one that fails.
+export const REQUIREMENTS_TIMEOUT_MS = 20 * 1000;
+export const REQUEST_TIMEOUT_MS = 2 * 60 * 1000;
+
+// Settles as `call` does, or rejects once `ms` pass with no answer, naming the
+// call. The timer is cleared either way.
+const withTimeout = <T>(call: Promise<T>, ms: number, name: string) =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${name} didn't answer within ${ms / 1000} s`)),
+      ms,
+    );
+    call.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+
 // Runs the check. `ask` is false for the check at launch, which uses a record
 // from the last 12 months when there is one, and true when the user taps Check
 // again, which always asks.
@@ -229,7 +257,11 @@ export const runAgeCheck = async (
   };
   let requirements: AgeRequirements;
   try {
-    requirements = await native.requirements();
+    requirements = await withTimeout(
+      native.requirements(),
+      REQUIREMENTS_TIMEOUT_MS,
+      'requirements()',
+    );
   } catch (error) {
     console.warn('Could not read the age range requirements:', error);
     const record = await recent();
@@ -263,7 +295,13 @@ export const runAgeCheck = async (
   }
   let outcome: AgeOutcome;
   try {
-    outcome = outcomeOfRange(await native.requestAgeRange());
+    outcome = outcomeOfRange(
+      await withTimeout(
+        native.requestAgeRange(),
+        REQUEST_TIMEOUT_MS,
+        'requestAgeRange()',
+      ),
+    );
   } catch (error) {
     console.warn('Could not read the age range:', error);
     return 'failed';
