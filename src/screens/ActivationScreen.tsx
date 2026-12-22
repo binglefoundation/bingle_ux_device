@@ -43,6 +43,10 @@ const monospaceFontFamily = Platform.select({
 // In a prepaid build (issue bingle_ux_rn#106) nothing here mentions Algo or funding: an
 // existing account is restored from its recovery phrase, and new accounts come
 // from the app-store onboarding flow (bingle_ux_rn#89), which replaces this screen for them.
+// Shown when restoring fails for a reason other than the phrase, worded as onboarding's restore.
+export const RESTORE_FAILED_MESSAGE =
+  'Your account could not be restored. Check your connection and try again.';
+
 const ActivationScreen = ({
   onActivated,
   onBlockchainError,
@@ -137,7 +141,10 @@ const ActivationScreen = ({
       } else if (error instanceof InvalidPassphraseError) {
         setImportError(error.message);
       } else {
-        showBoundary(error);
+        // The phrase was fine but restoring failed, for example storing the
+        // key: say so, and keep the phrase in the field to try again (issue #86).
+        console.warn('Could not restore the account:', error?.message);
+        setImportError(RESTORE_FAILED_MESSAGE);
       }
     } finally {
       setLoading(false);

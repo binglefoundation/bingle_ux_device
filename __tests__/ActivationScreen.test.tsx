@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Linking, Text, TextInput, TouchableOpacity } from 'react-native';
-import ActivationScreen from '../src/screens/ActivationScreen';
-import { client } from '../src/api/client';
+import ActivationScreen, {
+  RESTORE_FAILED_MESSAGE,
+} from '../src/screens/ActivationScreen';
+import { client, InvalidPassphraseError } from '../src/api/client';
 
 const textContent = (node: ReactTestRenderer.ReactTestInstance): string => {
   const children = node.props.children;
@@ -390,5 +392,88 @@ describe('ActivationScreen', () => {
     });
 
     jest.runOnlyPendingTimers();
+  });
+
+  // Issue #86: restoring a correct phrase can fail for another reason, such as
+  // storing the key. The screen must say restoring failed, not that the phrase
+  // is wrong, and keep the phrase to try again.
+  describe('when restoring fails', () => {
+    const phrase = Array.from({ length: 25 }, (_, i) => `word${i + 1}`).join(
+      ' ',
+    );
+
+    const restoreWith = async (failure: Error) => {
+      jest.spyOn(client, 'getKeypairStatus').mockResolvedValue({
+        status: 'None',
+        requiredAlgo: 1.5,
+        address: undefined,
+        handle: undefined,
+      });
+      jest.spyOn(client, 'importKeypair').mockRejectedValueOnce(failure);
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.useFakeTimers();
+
+      let testRenderer: ReactTestRenderer.ReactTestRenderer;
+      await ReactTestRenderer.act(async () => {
+        testRenderer = ReactTestRenderer.create(
+          <ActivationScreen
+            fundingMode="prepaid"
+            onActivated={jest.fn()}
+            onBlockchainError={jest.fn()}
+          />,
+        );
+      });
+      await ReactTestRenderer.act(async () => {
+        jest.runOnlyPendingTimers();
+      });
+      const root = testRenderer!.root;
+      ReactTestRenderer.act(() => {
+        root
+          .findByProps({ testID: 'import-passphrase-toggle' })
+          .props.onPress();
+      });
+      ReactTestRenderer.act(() => {
+        root
+          .findByProps({ testID: 'import-passphrase-input' })
+          .props.onChangeText(phrase);
+      });
+      await ReactTestRenderer.act(async () => {
+        await root
+          .findByProps({ testID: 'import-passphrase-submit' })
+          .props.onPress();
+      });
+      const texts = root.findAllByType(Text).map(textContent);
+      const phraseKept = root.findByProps({
+        testID: 'import-passphrase-input',
+      }).props.value;
+      ReactTestRenderer.act(() => {
+        testRenderer!.unmount();
+      });
+      jest.runOnlyPendingTimers();
+      return { texts, phraseKept };
+    };
+
+    it('says restoring failed, not that the phrase is wrong, and keeps the phrase', async () => {
+      const { texts, phraseKept } = await restoreWith(
+        new Error("couldn't store the imported key: keychain unavailable"),
+      );
+
+      expect(texts).toContain(RESTORE_FAILED_MESSAGE);
+      expect(texts.join('\n')).not.toMatch(/not valid/);
+      expect(phraseKept).toBe(phrase);
+    });
+
+    it('still says an invalid phrase is not valid', async () => {
+      const { texts } = await restoreWith(
+        new InvalidPassphraseError(
+          'That recovery phrase is not valid — check the words and their order.',
+        ),
+      );
+
+      expect(texts).toContain(
+        'That recovery phrase is not valid — check the words and their order.',
+      );
+      expect(texts).not.toContain(RESTORE_FAILED_MESSAGE);
+    });
   });
 });
