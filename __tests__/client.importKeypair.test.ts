@@ -35,13 +35,31 @@ describe('client importKeypair', () => {
     expect(BingleJsi.importKeypair).toHaveBeenCalledWith(words25);
   });
 
-  it('maps a backend rejection to InvalidPassphraseError', async () => {
+  it("maps the core's invalid passphrase rejection to InvalidPassphraseError", async () => {
     const { client, BingleJsi, InvalidPassphraseError } = loadClient();
-    BingleJsi.importKeypair.mockRejectedValueOnce(new Error('bad mnemonic'));
+    BingleJsi.importKeypair.mockRejectedValueOnce(
+      new Error(
+        'InternalError(reason: "invalid passphrase: expected a 25-word Algorand mnemonic")',
+      ),
+    );
 
     await expect(client.importKeypair(words25)).rejects.toBeInstanceOf(
       InvalidPassphraseError,
     );
+  });
+
+  // Issue #86: a correct phrase must not be reported as wrong.
+  it('passes on any other failure without calling the phrase invalid', async () => {
+    const { client, BingleJsi, InvalidPassphraseError } = loadClient();
+    const failure = new Error(
+      'InternalError(reason: "couldn\'t store the imported key: keychain unavailable")',
+    );
+    BingleJsi.importKeypair.mockRejectedValueOnce(failure);
+
+    const result = client.importKeypair(words25);
+
+    await expect(result).rejects.toBe(failure);
+    await expect(result).rejects.not.toBeInstanceOf(InvalidPassphraseError);
   });
 
   it('rethrows as NoBlockchain when the blockchain is unavailable', async () => {

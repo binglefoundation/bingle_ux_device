@@ -1143,8 +1143,10 @@ class JsiBingleClient implements BingleClient {
 
   // Import an existing account from its 25-word passphrase and make it the
   // current keypair (issue bingle_ux_rn#3). Whitespace is normalised (mnemonics are
-  // lowercase, space-separated words); the passphrase is never logged. An
-  // invalid mnemonic surfaces as InvalidPassphraseError for the UI.
+  // lowercase, space-separated words); the passphrase is never logged. Only the
+  // core's own "invalid passphrase" rejection surfaces as InvalidPassphraseError;
+  // any other failure, such as a key that can't be stored, is passed on, so a
+  // correct phrase is never reported as wrong (issue #86).
   async importKeypair(passphrase: string, replaceSyncedKey = false) {
     await ensureInitialized();
     const normalized = normalizePassphrase(passphrase);
@@ -1161,9 +1163,12 @@ class JsiBingleClient implements BingleClient {
         DeviceEventEmitter.emit('bingle:blockchainError');
         throw new Error('NoBlockchain');
       }
-      // 25 words but the backend rejected them (checksum/unknown word): the
-      // phrase is well-formed but not a valid Algorand mnemonic.
-      throw new InvalidPassphraseError(INVALID_MNEMONIC_MESSAGE);
+      if (error?.message?.includes('invalid passphrase')) {
+        // 25 words that aren't a valid Algorand mnemonic (an unknown word or
+        // a wrong checksum).
+        throw new InvalidPassphraseError(INVALID_MNEMONIC_MESSAGE);
+      }
+      throw error;
     }
   }
 
