@@ -2,9 +2,14 @@ import { NativeModules, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import {
   type AgeCheckDeps,
+  type AgeOutcome,
   type AgeRangeModule,
+  type AgeRangeResult,
   type AgeRecord,
   type AgeRecordStore,
+  type AgeRequirements,
+  REQUEST_TIMEOUT_MS,
+  REQUIREMENTS_TIMEOUT_MS,
   ageRecordFile,
   blocksApp,
   nativeAgeRange,
@@ -356,6 +361,114 @@ describe('runAgeCheck (#54)', () => {
     const text = log.mock.calls.flat().join(' ');
     expect(text).toContain('allowed');
     expect(text).not.toMatch(/13|15/);
+  });
+
+  // Issue #87: a native call that never answers must not hold start-up on the
+  // spinner for good.
+  describe('when a native call never answers', () => {
+    const never = <T>() => jest.fn(() => new Promise<T>(() => {}));
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    // Runs the check, moving the clock on by `ms`, and gives its outcome.
+    const settleAfter = async (
+      check: Promise<AgeOutcome>,
+      ms: number,
+    ): Promise<AgeOutcome> => {
+      let outcome: AgeOutcome | undefined;
+      check.then(value => {
+        outcome = value;
+      });
+      await jest.advanceTimersByTimeAsync(ms);
+      if (outcome === undefined) {
+        throw new Error(`the check hadn't finished after ${ms} ms`);
+      }
+      return outcome;
+    };
+
+    it('fails closed once the requirements time out, with no saved outcome', async () => {
+      const module = native({ requirements: never<AgeRequirements>() });
+      const check = runAgeCheck(deps({ native: module }), false);
+
+      await expect(settleAfter(check, REQUIREMENTS_TIMEOUT_MS)).resolves.toBe(
+        'failed',
+      );
+      expect(module.requestAgeRange).not.toHaveBeenCalled();
+      expect(
+        (console.warn as jest.Mock).mock.calls.flat().map(String).join(' '),
+      ).toContain('requirements()');
+    });
+
+    it('uses an outcome saved in the last 12 months once the requirements time out', async () => {
+      const store = memoryStore({
+        outcome: 'allowed',
+        checkedAt: NOW - 30 * DAY,
+      });
+      const check = runAgeCheck(
+        deps({
+          native: native({ requirements: never<AgeRequirements>() }),
+          store,
+        }),
+        false,
+      );
+
+      await expect(settleAfter(check, REQUIREMENTS_TIMEOUT_MS)).resolves.toBe(
+        'allowed',
+      );
+    });
+
+    it('is still waiting just before the requirements time out', async () => {
+      const check = runAgeCheck(
+        deps({ native: native({ requirements: never<AgeRequirements>() }) }),
+        false,
+      );
+
+      await expect(
+        settleAfter(check, REQUIREMENTS_TIMEOUT_MS - 1),
+      ).rejects.toThrow("hadn't finished");
+      await jest.advanceTimersByTimeAsync(1);
+    });
+
+    it('fails, recording nothing, once the sheet times out', async () => {
+      const store = memoryStore();
+      const check = runAgeCheck(
+        deps({
+          native: native({ requestAgeRange: never<AgeRangeResult>() }),
+          store,
+        }),
+        true,
+      );
+
+      await expect(settleAfter(check, REQUEST_TIMEOUT_MS)).resolves.toBe(
+        'failed',
+      );
+      expect(store.written).toEqual([]);
+    });
+
+    it('gives the user the sheet longer than the requirements', async () => {
+      const check = runAgeCheck(
+        deps({ native: native({ requestAgeRange: never<AgeRangeResult>() }) }),
+        true,
+      );
+
+      await expect(settleAfter(check, REQUIREMENTS_TIMEOUT_MS)).rejects.toThrow(
+        "hadn't finished",
+      );
+      await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    });
+
+    it('answers as before when the calls answer in time, leaving no timer running', async () => {
+      const check = runAgeCheck(deps(), true);
+
+      await expect(settleAfter(check, 0)).resolves.toBe('allowed');
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });
 
